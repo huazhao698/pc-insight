@@ -1,4 +1,4 @@
-# ============================================================
+﻿# ============================================================
 #  电脑配置检测脚本 (detect_config.ps1) —— 唯一权威检测实现
 #  一键检测当前硬件配置，输出到 data/config.json
 #  用法: powershell -ExecutionPolicy Bypass -File detect_config.ps1
@@ -141,7 +141,13 @@ foreach ($g in $gpus) {
 $out['gpu'] = $gpuList
 
 # --- 硬盘 (含总线/介质/健康度) ---
-$phys = Get-PhysicalDisk -ErrorAction SilentlyContinue
+# 用 CIM 的 MSFT_PhysicalDisk 取代 Get-PhysicalDisk：后者要加载 Storage 模块，首次约 0.9s
+$phys = Get-CimInstance -Namespace 'root/Microsoft/Windows/Storage' -ClassName MSFT_PhysicalDisk -ErrorAction SilentlyContinue
+$BusMap    = @{0='Unknown';1='SCSI';2='ATAPI';3='ATA';4='1394';5='SSA';6='Fibre Channel';7='USB';8='RAID';9='iSCSI';10='SAS';11='SATA';12='SD';13='MMC';14='Virtual';15='File Backed Virtual';16='Storage Spaces';17='NVMe';18='SCM'}
+$MediaMap  = @{0='Unspecified';3='HDD';4='SSD';5='SCM'}
+$HealthMap = @{0='Healthy';1='Warning';2='Unhealthy';5='Unknown'}
+# 注意：Storage 命名空间的 OperationalStatus 枚举与通用 CIM 不同，2 才是 OK
+$OpNameMap = @{0='Unknown';1='Other';2='OK';3='Degraded';4='Stressed';5='Predicting Failure';6='Error';7='Non-Recoverable Error';8='Starting';9='Stopping';10='Empty';11='In Service'}
 $disks = Get-CimInstance Win32_DiskDrive
 $diskList = @()
 foreach ($d in $disks) {
@@ -162,10 +168,11 @@ foreach ($d in $disks) {
   $health = '未知'
   $opstat = $null
   if ($pd) {
-    $bus = [string]$pd.BusType
-    $mtype = [string]$pd.MediaType
-    $health = [string]$pd.HealthStatus
-    $opstat = [string]$pd.OperationalStatus
+    if ($null -ne $pd.BusType -and $BusMap.ContainsKey([int]$pd.BusType)) { $bus = $BusMap[[int]$pd.BusType] }
+    if ($null -ne $pd.MediaType -and $MediaMap.ContainsKey([int]$pd.MediaType)) { $mtype = $MediaMap[[int]$pd.MediaType] }
+    if ($null -ne $pd.HealthStatus -and $HealthMap.ContainsKey([int]$pd.HealthStatus)) { $health = $HealthMap[[int]$pd.HealthStatus] }
+    $firstOp = @($pd.OperationalStatus) | Select-Object -First 1
+    if ($null -ne $firstOp -and $OpNameMap.ContainsKey([int]$firstOp)) { $opstat = $OpNameMap[[int]$firstOp] }
   }
   $diskList += [ordered]@{
     model      = $d.Model
@@ -180,24 +187,27 @@ foreach ($d in $disks) {
 $out['disks'] = $diskList
 
 # --- 分区 ---
-$vols = Get-Volume | Where-Object { $_.DriveLetter }
+# Win32_LogicalDisk（CIM）取代 Get-Volume：后者首次约 0.95s，且会连网络盘一起枚举
+$vols = Get-CimInstance Win32_LogicalDisk -Filter 'DriveType=3' | Sort-Object DeviceID
 $volList = @()
 foreach ($v in $vols) {
   $volList += [ordered]@{
-    drive   = $v.DriveLetter
-    label   = $v.FileSystemLabel
+    drive   = ($v.DeviceID -replace ':', '')
+    label   = $v.VolumeName
     fs      = $v.FileSystem
     size_gb = [math]::Round($v.Size / 1GB, 1)
-    free_gb = [math]::Round($v.SizeRemaining / 1GB, 1)
+    free_gb = [math]::Round($v.FreeSpace / 1GB, 1)
   }
 }
 $out['partitions'] = $volList
 
 # --- 网络 ---
-$net = Get-NetAdapter | Where-Object { $_.Status -eq 'Up' } | Select-Object -First 5
+# Win32_NetworkAdapter（CIM）取代 Get-NetAdapter：后者首次约 0.75s，需加载 NetAdapter 模块
+$net = Get-CimInstance Win32_NetworkAdapter -Filter 'NetConnectionStatus = 2' | Select-Object -First 5
 $netList = @()
 foreach ($n in $net) {
-  $netList += ($n.Name + ' (' + $n.InterfaceDescription + ')')
+  $name = if ($n.NetConnectionID) { $n.NetConnectionID } else { $n.Name }
+  $netList += ($name + ' (' + $n.ProductName + ')')
 }
 $out['network'] = $netList
 

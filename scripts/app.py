@@ -8,7 +8,7 @@
   4. 自动打开浏览器查看报告
 设计: 代码与行情数据全部内置打包; 实时行情缓存写系统临时目录, 桌面/程序目录零文件。
 """
-import os, sys, json, base64, subprocess, tempfile, threading, webbrowser, traceback, time, re, shutil
+import os, sys, json, base64, socket, subprocess, tempfile, threading, webbrowser, traceback, time, re, shutil
 from datetime import datetime
 
 # 统一日志 + 数据契约（scripts/core）
@@ -26,6 +26,8 @@ LOG = get_logger()
 # 用户数据目录：外设编辑落这里，与内置默认库分离（程序目录仍零文件）
 APP_DATA_DIR = os.path.join(os.environ.get("APPDATA") or tempfile.gettempdir(), "pc_config_helper")
 USER_PERIPH_PATH = os.path.join(APP_DATA_DIR, "peripherals.json")
+# 上一次检测结果的本地缓存：只用于启动时先把上次的数据显示出来，再后台刷新（换机/过期则不用）
+LAST_RESULT_PATH = os.path.join(APP_DATA_DIR, "last_result.json")
 PERIPH_DOC = None
 
 # 天梯模块（六类榜单 / 联动对比 / 收藏 / 价格快照与提醒）
@@ -319,7 +321,7 @@ except Exception:
     HAS_TK = False
 
 # ================= 视觉主题 =================
-VERSION = "v2.6.3"
+VERSION = "v2.6.4"
 APP_NAME    = "电脑智评"
 APP_NAME_EN = "PCInsight"
 APP_TAGLINE = "配置评测 · 硬件天梯 · 升级方案"
@@ -783,6 +785,7 @@ class App:
         self._want_report = False
         self._bind_shortcuts()
         self.root.protocol("WM_DELETE_WINDOW", self._on_close)
+        self._prefill_last_result()
         self.root.after(600, self._auto_detect)
         self._theme_ready = True
 
@@ -1014,10 +1017,27 @@ class App:
                 if avail < 80:
                     return
                 base = sum(s[2] for s in spec)
-                extra = max(0, avail - base - 2)
-                wsum = sum(s[3] for s in spec) or 1
-                for c, _t, w, wt, _a in spec:
-                    tree.column(c, width=int(w + extra * wt / wsum))
+                total = avail - 2
+                if total >= base:
+                    # 宽了：剩余宽度按权重分给可伸缩列
+                    extra = total - base
+                    wsum = sum(s[3] for s in spec) or 1
+                    for c, _t, w, wt, _a in spec:
+                        tree.column(c, width=int(w + extra * wt / wsum))
+                    return
+                # 窄了：固定列保原宽，可伸缩列按比例压缩（不低于 minwidth）
+                fixed = sum(s[2] for s in spec if s[3] == 0)
+                flex = [s for s in spec if s[3] != 0]
+                budget = total - fixed
+                flex_base = sum(f[2] for f in flex) or 1
+                mins = int(44 * UI_FONT_SCALE) * len(flex)
+                if budget <= mins or not flex:
+                    for c, _t, _w, _wt, _a in flex:
+                        tree.column(c, width=int(44 * UI_FONT_SCALE))
+                    return
+                scale = budget / flex_base
+                for c, _t, w, _wt, _a in flex:
+                    tree.column(c, width=max(int(44 * UI_FONT_SCALE), int(w * scale)))
             except Exception:
                 pass
 
@@ -2423,6 +2443,48 @@ class App:
         self.dot.configure(fg=C_ACCENT2)
         threading.Thread(target=self._worker, daemon=True).start()
 
+    def _prefill_last_result(self):
+        """启动瞬间先用上次检测结果显示首屏，不必等 PowerShell 跑完。
+        只在同一台机器、且缓存不超过 7 天时使用；随后 _auto_detect 会用真实结果覆盖。"""
+        try:
+            with open(LAST_RESULT_PATH, "r", encoding="utf-8") as f:
+                cache = json.load(f)
+            if not isinstance(cache, dict) or not isinstance(cache.get("cfg"), dict):
+                return
+            if cache.get("host") != socket.gethostname():
+                return
+            at = datetime.strptime(str(cache.get("at", "")), "%Y-%m-%d %H:%M:%S")
+            if (datetime.now() - at).days > 7:
+                return
+            self.cfg = cache["cfg"]
+            self._render_overview()
+            try:
+                self._update_perf_tab()
+            except Exception:
+                LOG.exception("缓存结果刷新性能页失败")
+            self.lbl_last.configure(
+                text=f"上次检测 {at.strftime('%m-%d %H:%M')}（正在后台刷新）\n"
+                     f"{getattr(self, '_rows_n', 0)} 项评测 · {len(self.periphs)} 项外设")
+            self.set_status("已显示上次检测结果，正在后台刷新…")
+        except FileNotFoundError:
+            pass
+        except Exception:
+            LOG.exception("读取上次检测结果失败（不影响本次检测）")
+
+    def _save_last_result(self, cfg):
+        """检测成功后落一份缓存，供下次启动秒开；写失败只记日志"""
+        try:
+            payload = {"host": socket.gethostname(),
+                       "at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+                       "cfg": cfg}
+            os.makedirs(APP_DATA_DIR, exist_ok=True)
+            tmp = LAST_RESULT_PATH + ".tmp"
+            with open(tmp, "w", encoding="utf-8") as f:
+                json.dump(payload, f, ensure_ascii=False)
+            os.replace(tmp, LAST_RESULT_PATH)
+        except Exception:
+            LOG.exception("检测结果缓存写入失败")
+
     def _auto_detect(self):
         if self.cfg:
             return
@@ -2498,6 +2560,7 @@ class App:
         self.btn_detect.config(text="一键检测并生成报告")
         if cfg:
             self.cfg = cfg
+            self._save_last_result(cfg)
             try:
                 snap_dir = os.path.join(tempfile.gettempdir(), "pc_config_helper", "snapshots")
                 os.makedirs(snap_dir, exist_ok=True)

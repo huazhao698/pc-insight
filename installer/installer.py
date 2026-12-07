@@ -19,7 +19,7 @@ from tkinter import ttk, filedialog, messagebox
 
 APP_NAME = "电脑智评"
 APP_NAME_EN = "PCInsight"
-APP_VERSION = "v2.6.3"
+APP_VERSION = "v2.6.4"
 DEFAULT_ROOT = "D:\\"
 FOLDER_NAME = "PCInsight"
 EXE_NAME = "PCInsight.exe"

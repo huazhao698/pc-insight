@@ -144,6 +144,8 @@ class TierData(object):
         self.sku = {}
         self.bench = {}
         self.load_errors = []
+        self._price_flat_cache = None   # 价格表归一化索引，首次 price_of 时建一次
+        self._price_hit = {}            # 型号 -> 价格快照 查询结果缓存
         self._load()
 
     # ---------------- 加载 ----------------
@@ -275,18 +277,26 @@ class TierData(object):
 
     # ---------------- 价格 ----------------
     def price_of(self, name):
-        """取价格快照；先精确、再去空格包含（唯一命中才算），歧义返回 None。"""
+        """取价格快照；先精确、再去空格包含（唯一命中才算），歧义返回 None。
+        归一化后的价格表与查询结果都缓存：天梯一次刷新要查 500+ 次，原实现每次都跑一遍正则。"""
         p = self.price.get(name)
         if isinstance(p, dict):
             return p
+        if name in self._price_hit:
+            return self._price_hit[name]
+        if self._price_flat_cache is None:
+            self._price_flat_cache = [(_flat(k), v) for k, v in self.price.items()]
         key = _flat(name)
-        hit = [v for k, v in self.price.items() if _flat(k) == key]
+        res = None
+        hit = [v for fk, v in self._price_flat_cache if fk == key]
         if len(hit) == 1:
-            return hit[0]
-        hit = [v for k, v in self.price.items() if key and key in _flat(k)]
-        if len(hit) == 1:
-            return hit[0]
-        return None
+            res = hit[0]
+        else:
+            hit = [v for fk, v in self._price_flat_cache if key and key in fk]
+            if len(hit) == 1:
+                res = hit[0]
+        self._price_hit[name] = res
+        return res
 
     def price_age(self, p):
         """快照距今天数；无法解析返回 None"""
