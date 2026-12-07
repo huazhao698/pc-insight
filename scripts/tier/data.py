@@ -1,0 +1,361 @@
+# -*- coding: utf-8 -*-
+"""天梯图数据域（并入电脑配置评测与升级助手）
+
+只读加载六类硬件榜单与价格快照；不写程序目录，不改数据文件。
+数据来源：硬件通天梯数据（data/tier_hardware.json、tier_prices.json、tier_sku_map.json、
+tier_bench/*.json），随程序一起打包。
+"""
+import json
+import os
+import re
+from datetime import datetime
+
+CATS = ("cpu", "gpu", "mbo", "mem", "psu", "cooler")
+CAT_LABEL = {
+    "cpu": "处理器", "gpu": "显卡", "mbo": "主板",
+    "mem": "内存", "psu": "电源", "cooler": "散热器",
+}
+
+# 分数列的真实含义（不把两种口径混成一个“综合分”）
+SCORE_LABEL = {
+    "cpu": "CPU Mark",      # PassMark CPU Mark 公开成绩
+    "gpu": "定位分",         # 0-100 档位估算
+    "mbo": "定位分", "mem": "定位分", "psu": "定位分", "cooler": "定位分",
+}
+
+# 每类字段定义：(内部键, 显示名, 列宽, 对齐)
+FIELDS = {
+    "cpu": [
+        ("name", "型号", 240, "w"),
+        ("score", "定位分", 70, "e"),
+        ("cores", "核心", 55, "center"),
+        ("threads", "线程", 55, "center"),
+        ("base", "基础频率", 85, "center"),
+        ("boost", "加速频率", 85, "center"),
+        ("tier", "阶位", 55, "center"),
+    ],
+    "gpu": [
+        ("name", "型号", 240, "w"),
+        ("score", "定位分", 70, "e"),
+        ("platform", "平台", 60, "center"),
+        ("arch", "架构", 110, "w"),
+        ("year", "年份", 55, "center"),
+        ("tdp", "TDP", 65, "center"),
+        ("vram", "显存", 65, "center"),
+        ("memtype", "显存类型", 80, "center"),
+        ("cores", "核心数", 75, "e"),
+        ("clock", "频率", 85, "center"),
+    ],
+    "mbo": [
+        ("name", "型号", 250, "w"),
+        ("score", "定位分", 70, "e"),
+        ("chipset", "芯片组", 75, "center"),
+        ("platform", "内存平台", 80, "center"),
+        ("brand", "品牌", 95, "w"),
+        ("vrm", "供电相数", 80, "center"),
+        ("slots", "内存插槽", 80, "center"),
+        ("maxmem", "最大内存", 85, "center"),
+        ("form", "板型", 60, "center"),
+        ("iface", "接口要点", 190, "w"),
+    ],
+    "mem": [
+        ("name", "型号", 250, "w"),
+        ("score", "定位分", 70, "e"),
+        ("gen", "代际", 60, "center"),
+        ("cap", "容量", 75, "center"),
+        ("freq", "频率", 100, "center"),
+        ("cl", "时序", 65, "center"),
+        ("brand", "品牌", 100, "w"),
+        ("hs", "类型", 70, "center"),
+    ],
+    "psu": [
+        ("name", "型号", 240, "w"),
+        ("score", "定位分", 70, "e"),
+        ("watt", "额定功率", 90, "center"),
+        ("cert", "认证", 80, "center"),
+        ("mod", "模组", 70, "center"),
+        ("brand", "品牌", 100, "w"),
+        ("fan", "风扇", 70, "center"),
+        ("atx3", "ATX3.0", 70, "center"),
+        ("atx31", "ATX3.1", 70, "center"),
+    ],
+    "cooler": [
+        ("name", "型号", 240, "w"),
+        ("score", "定位分", 70, "e"),
+        ("type", "类型", 60, "center"),
+        ("brand", "品牌", 110, "w"),
+        ("radiator", "规格", 150, "w"),
+        ("socket", "支持接口", 220, "w"),
+        ("tdp", "解热", 65, "center"),
+    ],
+}
+
+# 榜表里只展示的短列（其余进详情）
+SHORT_COLS = {
+    "cpu": ("cores", "boost", "score"),
+    "gpu": ("platform", "vram", "score"),
+    "mbo": ("chipset", "platform", "score"),
+    "mem": ("cap", "freq", "score"),
+    "psu": ("watt", "cert", "score"),
+    "cooler": ("type", "radiator", "score"),
+}
+
+
+def _vendor_of(name):
+    """CPU/显卡行没有品牌字段，按型号前缀归厂商（只做归类，不改数据）"""
+    n = str(name or "")
+    low = n.lower()
+    if low.startswith("intel") or "core" in low or "celeron" in low or "pentium" in low:
+        if "radeon" in low or "ryzen" in low:
+            return "AMD"
+        return "Intel"
+    if low.startswith("amd") or "ryzen" in low or "threadripper" in low or "athlon" in low \
+            or "epyc" in low or "fx-" in low:
+        return "AMD"
+    if "geforce" in low or low.startswith("rtx") or "titan" in low or "quadro" in low \
+            or "tesla" in low or "grid" in low:
+        return "NVIDIA"
+    if "radeon" in low or "firepro" in low or "instinct" in low:
+        return "AMD"
+    if "arc" in low or "iris" in low or "uhd" in low or "graphics" in low or "adreno" in low:
+        return "Intel"
+    return "其他"
+
+
+def _dash(v):
+    """空值统一显示为 —，不猜、不补 0"""
+    if v is None or v == "" or v == "null":
+        return "—"
+    return v
+
+
+def _flat(s):
+    return re.sub(r"\s+", "", str(s or "")).lower()
+
+
+class TierData(object):
+    """六类榜单 + 价格快照 + 公开基准成绩（只读）"""
+
+    def __init__(self, base_dir):
+        self.base_dir = base_dir
+        self.cats = {}
+        self.price = {}
+        self.price_updated = ""
+        self.sku = {}
+        self.bench = {}
+        self.load_errors = []
+        self._load()
+
+    # ---------------- 加载 ----------------
+    def _path(self, *parts):
+        return os.path.join(self.base_dir, *parts)
+
+    def _read_json(self, path, default=None):
+        try:
+            with open(path, "r", encoding="utf-8-sig") as f:
+                return json.load(f)
+        except Exception as exc:
+            self.load_errors.append("%s: %s" % (os.path.basename(path), exc))
+            return default
+
+    def _load(self):
+        hw = self._read_json(self._path("data", "tier_hardware.json"), {}) or {}
+        self.updated_at = hw.get("updatedAt") or "—"
+        for cat in CATS:
+            rows = hw.get(cat) or []
+            self.cats[cat] = [self._norm(cat, r) for r in rows if isinstance(r, (list, tuple))]
+
+        pr = self._read_json(self._path("data", "tier_prices.json"), {}) or {}
+        self.price = pr.get("price") or {}
+        self.price_updated = pr.get("updatedAt") or "—"
+
+        self.sku = self._read_json(self._path("data", "tier_sku_map.json"), {}) or {}
+
+        for name in ("results", "definitions", "sources"):
+            j = self._read_json(self._path("data", "tier_bench", name + ".json"), None)
+            if isinstance(j, dict) and isinstance(j.get("results"), list):
+                self.bench[name] = j["results"]
+            elif isinstance(j, list):
+                self.bench[name] = j
+
+        # crosswalk：电脑智评 slug -> 天梯型号名，用于把公开基准成绩挂到榜单行上
+        cw = self._read_json(self._path("data", "tier_bench", "crosswalk.json"), {}) or {}
+        self._cw = {}
+        for m in (cw.get("mappings") or []):
+            sid, model = m.get("source_id"), m.get("pcht_model")
+            if sid and model:
+                self._cw[sid] = model
+        self._bench_by_model = {}
+        for r in (self.bench.get("results") or []):
+            if not isinstance(r, dict):
+                continue
+            model = self._cw.get(r.get("hardware_id"))
+            self._bench_by_model.setdefault(model, []).append(r)
+
+    def _norm(self, cat, r):
+        g = lambda i: r[i] if i < len(r) else None
+        d = {"cat": cat, "rank": g(0), "name": str(g(1) or "").strip()}
+        if cat == "cpu":
+            d.update(score=g(2), cores=g(3), threads=g(4),
+                     base=_ghz(g(5)), boost=_ghz(g(6)), tier=g(7))
+        elif cat == "gpu":
+            d.update(platform=_dash(g(2)), score=g(3), arch=_dash(g(4)), year=_dash(g(5)),
+                     tdp=("%sW" % g(6)) if g(6) else "—", vram=("%sGB" % g(7)) if g(7) else "—",
+                     memtype=_dash(g(8)), cores=g(9),
+                     clock=("%sMHz" % g(10)) if g(10) else "—")
+        elif cat == "mbo":
+            d.update(chipset=_dash(g(2)), platform=_dash(g(3)), brand=_dash(g(4)),
+                     vrm=("%s 相" % g(5)) if g(5) else "—", slots=_dash(g(6)),
+                     maxmem=("%sGB" % g(7)) if g(7) else "—", form=_dash(g(8)),
+                     iface=_dash(g(9)), score=g(10))
+        elif cat == "mem":
+            d.update(gen=_dash(g(2)), cap=_dash(g(3)), freq=_dash(g(4)), cl=_dash(g(5)),
+                     brand=_dash(g(6)), hs=("马甲条" if g(7) == 1 else "普条"), score=g(8))
+        elif cat == "psu":
+            d.update(watt=("%sW" % g(2)) if g(2) else "—", cert=_dash(g(3)), mod=_dash(g(4)),
+                     brand=_dash(g(5)), fan=_dash(g(6)), atx3=_dash(g(7)), score=g(8),
+                     atx31=_dash(g(9)))
+        elif cat == "cooler":
+            d.update(type=_dash(g(2)), brand=_dash(g(3)), radiator=_dash(g(4)),
+                     socket=_dash(g(5)), tdp=("%sW" % g(6)) if g(6) else "—", score=g(7))
+        return d
+
+    # ---------------- 查询 ----------------
+    def rows(self, cat):
+        return self.cats.get(cat) or []
+
+    def brands(self, cat):
+        b = set()
+        for r in self.rows(cat):
+            v = r.get("brand")
+            if v and v != "—":
+                b.add(str(v))
+            elif cat in ("cpu", "gpu"):
+                v = _vendor_of(r.get("name"))
+                if v:
+                    b.add(v)
+        return sorted(b)
+
+    def row_brand(self, r):
+        v = r.get("brand")
+        if v and v != "—":
+            return str(v)
+        if r.get("cat") in ("cpu", "gpu"):
+            return _vendor_of(r.get("name"))
+        return ""
+
+    def search(self, cat, keyword="", brand="", only_fav=None, order="rank"):
+        kw = _flat(keyword)
+        out = []
+        for r in self.rows(cat):
+            if brand and brand != "全部" and brand != "全部品牌" and self.row_brand(r) != brand:
+                continue
+            if kw and kw not in _flat(r.get("name")):
+                continue
+            if only_fav and (cat, r["name"]) not in only_fav:
+                continue
+            out.append(r)
+        if order == "score":
+            out.sort(key=lambda x: (-(x.get("score") or 0), x.get("rank") or 0))
+        elif order == "price":
+            def _pkey(x):
+                p = self.price_of(x["name"]) or {}
+                v = p.get("price")
+                return (v if isinstance(v, (int, float)) else 10 ** 9, x.get("rank") or 0)
+            out.sort(key=_pkey)
+        else:
+            out.sort(key=lambda x: (x.get("rank") or 10 ** 9))
+        return out
+
+    def find(self, cat, name):
+        for r in self.rows(cat):
+            if r["name"] == name:
+                return r
+        return None
+
+    # ---------------- 价格 ----------------
+    def price_of(self, name):
+        """取价格快照；先精确、再去空格包含（唯一命中才算），歧义返回 None。"""
+        p = self.price.get(name)
+        if isinstance(p, dict):
+            return p
+        key = _flat(name)
+        hit = [v for k, v in self.price.items() if _flat(k) == key]
+        if len(hit) == 1:
+            return hit[0]
+        hit = [v for k, v in self.price.items() if key and key in _flat(k)]
+        if len(hit) == 1:
+            return hit[0]
+        return None
+
+    def price_age(self, p):
+        """快照距今天数；无法解析返回 None"""
+        try:
+            d = datetime.strptime(str(p.get("date") or "")[:10], "%Y-%m-%d")
+            return (datetime.now() - d).days
+        except Exception:
+            return None
+
+    def price_note(self, p):
+        if not p:
+            return "无价格快照（该型号未采集到公开报价，不估算）"
+        age = self.price_age(p)
+        base = "%s 元 · %s · %s · 采集 %s" % (
+            p.get("price"), _dash(p.get("platform")), _dash(p.get("store")), _dash(p.get("date")))
+        if age is None:
+            return base
+        if age >= 10:
+            return base + "（较旧：%d 天前快照）" % age
+        return base + "（%d 天前快照）" % age
+
+    def price_trend(self, p):
+        t = (p or {}).get("trend") or []
+        if len(t) < 2:
+            return "无历史走势（仅有当前快照）"
+        return " → ".join("%s %s元" % (str(x[0]), x[1]) for x in t if isinstance(x, (list, tuple)) and len(x) >= 2)
+
+    # ---------------- 基准成绩（详情用） ----------------
+    def bench_for(self, cat, name):
+        """按名称取公开基准成绩；只认同型号，不做模糊推测"""
+        return list(self._bench_by_model.get(name) or [])
+
+
+def _ghz(v):
+    if v is None:
+        return "—"
+    try:
+        return "%.1fGHz" % float(v)
+    except Exception:
+        return str(v)
+
+
+def detail_lines(row, data):
+    """详情面板文本：参数 + 价格快照 + 基准成绩 + 口径备注"""
+    cat = row["cat"]
+    lines = []
+    lines.append("【%s · 第 %s 名】%s" % (CAT_LABEL[cat], _dash(row.get("rank")), row["name"]))
+    lines.append("")
+    lines.append("— 参数（厂商公开规格）—")
+    for key, label, _w, _a in FIELDS[cat]:
+        if key == "name":
+            continue
+        if key == "score":
+            label = SCORE_LABEL[cat]
+        lines.append("  %s：%s" % (label, _dash(row.get(key))))
+    p = data.price_of(row["name"])
+    lines.append("")
+    lines.append("— 价格快照 —")
+    lines.append("  " + data.price_note(p))
+    lines.append("  走势：" + data.price_trend(p))
+    b = data.bench_for(cat, row["name"])
+    if b:
+        lines.append("")
+        lines.append("— 公开基准成绩（同项目同版本内比较，不是本机实测）—")
+        for x in b:
+            lines.append("  %s · %s：%s 分（可信度 %s，采集 %s）" % (
+                _dash(x.get("benchmark_id")), _dash(x.get("test_version")),
+                _dash(x.get("score")), _dash(x.get("confidence")), _dash(x.get("collected_at"))))
+    lines.append("")
+    lines.append("口径：CPU 的 CPU Mark 是 PassMark 公开聚合成绩；显卡与其余五类是 0-100 档位定位分，"
+                 "两者都≠本机实测跑分，也不合成单一总分。价格均为采集快照，随市场波动，非实时。")
+    return "\n".join(lines)

@@ -1,0 +1,35 @@
+# 构建缓存与产物（不进入版本库）
+build/
+dist/
+release/
+output/report_*.html
+*.spec
+__pycache__/
+tests/__pycache__/
+tests/evidence/
+.pytest_cache/
+.vs/
+.idea/
+.vscode/
+
+# 安装包负载中的二进制主程序（由 build_installer.ps1 生成）
+installer/payload/*.exe
+
+# 本机数据：个人外设清单、开发者本机实测备注、本机数据库与备份
+data/peripherals.json
+data/host_notes.json
+data/hardware.db
+data/hardware.db.pre-import.bak
+*.db-wal
+*.db-shm
+
+# 临时文件
+test_io.txt
+*.log
+
+# 内部验收清单（不公开）
+最终检查.md
+
+# 本机实机数据（含个人硬件配置，禁止入库/打包）
+data/config.json
+data/config.local.json

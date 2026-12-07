@@ -1,0 +1,248 @@
+{
+  "updatedAt": "2026-11-30T03:02:18+08:00",
+  "note": "型号→ZOL wap/PConline 单型号参数页 URL 映射（随项目走；种子来自多源补全实测 URL，运行时滚动累积；2026-10-18 从 fill_sources_2026-10-13.json 扩充；2026-10-19 从 other_fill_sources.json 补 5 型号：PConline 详情页/ZOL wap 参数页/ZOL 桌面 index 页种子）",
+  "models": {
+    "990FX 极限玩家3": {
+      "cat": "mbo",
+      "zol": "",
+      "pconline": "",
+      "zolIndex": "https://detail.zol.com.cn/motherboard/index306357.shtml"
+    },
+    "AX120R": {
+      "cat": "cooler",
+      "zol": "",
+      "pconline": "",
+      "zolCat": "cooler"
+    },
+    "B560M AORUS ELITE DDR4": {
+      "cat": "mbo",
+      "zol": "https://wap.zol.com.cn/1368/1367247/param.html",
+      "pconline": ""
+    },
+    "ES SUPER 1000W": {
+      "cat": "",
+      "zol": "",
+      "pconline": "https://product.pconline.com.cn/power/aiguozhe/2670799_detail.html"
+    },
+    "GA-Z87-D3H": {
+      "cat": "mbo",
+      "zol": "",
+      "pconline": "",
+      "zolCat": "mainboard"
+    },
+    "GA-Z97-D3H": {
+      "cat": "mbo",
+      "zol": "",
+      "pconline": "",
+      "zolCat": "mainboard"
+    },
+    "LE360 V2 ZERODARK": {
+      "cat": "cooler",
+      "zol": "",
+      "pconline": "",
+      "zolCat": "cooler"
+    },
+    "LE520 冰元素240": {
+      "cat": "cooler",
+      "zol": "",
+      "pconline": "",
+      "zolCat": "cooler"
+    },
+    "LT360 VISION": {
+      "cat": "cooler",
+      "zol": "",
+      "pconline": "",
+      "zolCat": "cooler"
+    },
+    "LT520 冰魔方240": {
+      "cat": "cooler",
+      "zol": "",
+      "pconline": "",
+      "zolCat": "cooler"
+    },
+    "LT720 冰魔方360": {
+      "cat": "cooler",
+      "zol": "",
+      "pconline": "",
+      "zolCat": "cooler"
+    },
+    "MAG X870 TOMAHAWK WIFI": {
+      "cat": "mbo",
+      "zol": "",
+      "pconline": "",
+      "zolCat": "mainboard"
+    },
+    "MEG Z790 ACE MAX": {
+      "cat": "mbo",
+      "zol": "",
+      "pconline": "",
+      "zolCat": "mainboard"
+    },
+    "MEG Z890 GODLIKE": {
+      "cat": "mbo",
+      "zol": "",
+      "pconline": "",
+      "zolCat": "mainboard"
+    },
+    "MYSTIQUE 冰暴240": {
+      "cat": "cooler",
+      "zol": "",
+      "pconline": "",
+      "zolCat": "cooler"
+    },
+    "MYSTIQUE 冰暴360": {
+      "cat": "cooler",
+      "zol": "",
+      "pconline": "",
+      "zolCat": "cooler"
+    },
+    "MYSTIQUE 冰暴360 PRO": {
+      "cat": "cooler",
+      "zol": "",
+      "pconline": "",
+      "zolCat": "cooler"
+    },
+    "MYSTIQUE 冰暴420 Ultra": {
+      "cat": "cooler",
+      "zol": "",
+      "pconline": "",
+      "zolCat": "cooler"
+    },
+    "P8Z77-V PRO": {
+      "cat": "mbo",
+      "zol": "https://wap.zol.com.cn/319/318828/param.html",
+      "pconline": "",
+      "zolCat": "mainboard"
+    },
+    "PRO Z690-A DDR4": {
+      "cat": "mbo",
+      "zol": "",
+      "pconline": "",
+      "zolCat": "mainboard"
+    },
+    "ROG STRIX B760-I GAMING WIFI D4": {
+      "cat": "mbo",
+      "zol": "",
+      "pconline": "",
+      "zolCat": "mainboard"
+    },
+    "ROG STRIX Z690-A GAMING WIFI 吹雪": {
+      "cat": "mbo",
+      "zol": "",
+      "pconline": "",
+      "zolCat": "mainboard"
+    },
+    "ROG STRIX Z790-E GAMING WIFI": {
+      "cat": "mbo",
+      "zol": "",
+      "pconline": "",
+      "zolCat": "mainboard"
+    },
+    "ROG STRIX Z790-I GAMING WIFI": {
+      "cat": "mbo",
+      "zol": "",
+      "pconline": "",
+      "zolCat": "mainboard"
+    },
+    "Radeon RX 6900": {
+      "cat": "gpu",
+      "zol": "",
+      "pconline": "",
+      "zolCat": "vga"
+    },
+    "T6": {
+      "cat": "cooler",
+      "zol": "",
+      "pconline": "",
+      "zolIndex": "https://detail.zol.com.cn/cooling_product/index2153986.shtml"
+    },
+    "TUF GAMING X570-PLUS": {
+      "cat": "mbo",
+      "zol": "",
+      "pconline": "",
+      "zolCat": "mainboard"
+    },
+    "X79 Extreme4": {
+      "cat": "mbo",
+      "zol": "",
+      "pconline": "",
+      "zolCat": "mainboard"
+    },
+    "X870 AORUS ELITE X3D ICE": {
+      "cat": "mbo",
+      "zol": "",
+      "pconline": "",
+      "zolCat": "mainboard"
+    },
+    "Z390 Pro4": {
+      "cat": "mbo",
+      "zol": "",
+      "pconline": "",
+      "zolCat": "mainboard"
+    },
+    "Z590-A PRO": {
+      "cat": "mbo",
+      "zol": "",
+      "pconline": "",
+      "zolCat": "mainboard"
+    },
+    "Z97 Extreme6": {
+      "cat": "mbo",
+      "zol": "",
+      "pconline": "",
+      "zolCat": "mainboard"
+    },
+    "Z97-A": {
+      "cat": "mbo",
+      "zol": "",
+      "pconline": "",
+      "zolCat": "mainboard"
+    },
+    "ZILLION P850W": {
+      "cat": "psu",
+      "zol": "",
+      "pconline": "https://g.pconline.com.cn/product/power/superflower/2131627_detail.html"
+    },
+    "先马金牌650W": {
+      "cat": "psu",
+      "zol": "https://wap.zol.com.cn/386/385268/param.html",
+      "pconline": ""
+    },
+    "光威 神武 RGB": {
+      "cat": "mem",
+      "zol": "",
+      "pconline": "https://g.pconline.com.cn/product/memory/gloway/2022367_detail.html"
+    },
+    "光威 龙武": {
+      "cat": "mem",
+      "zol": "https://wap.zol.com.cn/1985/1984003/param.html",
+      "pconline": "https://g.pconline.com.cn/product/memory/gloway/2022467_detail.html"
+    },
+    "冰域360": {
+      "cat": "cooler",
+      "zol": "",
+      "pconline": "",
+      "zolCat": "cooler"
+    },
+    "卓凌 P850": {
+      "cat": "psu",
+      "zol": "",
+      "pconline": "https://g.pconline.com.cn/product/power/superflower/2131627_detail.html"
+    },
+    "影驰 HOF PRO": {
+      "cat": "mem",
+      "zol": "",
+      "pconline": "https://g.pconline.com.cn/product/memory/galaxy/2001067_detail.html"
+    },
+    "白金竞蝠 PK850W": {
+      "cat": "psu",
+      "zol": "",
+      "pconline": "https://g.pconline.com.cn/product/power/enermax/2837511_detail.html"
+    },
+    "金泰克 速虎 白月光": {
+      "cat": "mem",
+      "zol": "https://wap.zol.com.cn/2110/2109165/param.html",
+      "pconline": "https://g.pconline.com.cn/product/memory/kingtiger/2267039_detail.html"
+    }
+  }
+}

@@ -1,0 +1,121 @@
+# 电脑智评 PCInsight
+
+Windows 本机硬件检测与配置评测工具：一键读取 CPU / 显卡 / 内存 / 主板 / 硬盘 / 显示器，给出分项评分与升级建议，内置六类硬件天梯榜单、DIY 行情与价格快照，可导出完整 HTML 报告。全部在本机运行，不依赖账号，不上传数据。
+
+> 版本：v2.6.3 · 许可证：GNU GPL-3.0 · 平台：Windows 10 / 11（x64）
+
+## 功能
+
+| 模块 | 内容 |
+| --- | --- |
+| 概览与评测 | 一键检测，12 项分项评分与评语，系统与驱动信息条（驱动版本、日期、显卡温度） |
+| 实时行情 | 6 类 24 项 DIY 配件报价，按平台/店铺给出出处与比价链接，抓取失败回退内置行情 |
+| 我的外设 | 电源、散热、机箱、显示器等检测不到的项目手动登记，参与评分与报告 |
+| 升级方案 | 按用途与预算给出升级路径和推荐配置 |
+| 装机进度 | 采购与装机步骤跟踪 |
+| 硬件数据库 | 本机硬件库，支持检索、比对同类成绩 |
+| 硬件天梯 | CPU / 显卡 / 内存 / 硬盘 / 主板 / 电源六类榜单，联动对比、收藏与目标价提醒 |
+| 性能评测 | CPU / GPU 分项目成绩与相对位置，规则型瓶颈分析，无正式成绩时明确标注“未知” |
+| 报告 | 一键生成 HTML 评测报告，含行情、出处与比价链接，浏览器直接查看 |
+| 外观 | 深色（黑底白字）/ 浅色（白底黑字）一键切换，顶栏按钮或 `Ctrl+T`，选择记入本机设置 |
+
+## 界面与运行方式
+
+- 深浅两套主题同源重着色：整窗、表格、滚动条与弹窗一起换色，不会残留系统白底滚动条；启动时沿用上次选择。
+- 字号按整窗倍率统一放大（1.18×），表格行高、表头内边距、列宽与默认窗口尺寸（1330×830）联动，避免字大了挤在一起。
+- 检测与卸载等后台动作全部隐藏运行：检测时会在后台起 PowerShell 执行 `detect_config.ps1`，用 `CREATE_NO_WINDOW` + 隐藏窗口启动，不会弹控制台抢占前台，也不会闪黑框；只有界面本体可见。
+
+
+## 安装
+
+1. 下载 `PCInsight-Setup.exe`；
+2. 在安装界面选择安装位置，默认 `D:\PCInsight`（没有 D 盘时回退到 `%LOCALAPPDATA%\Programs\PCInsight`）；
+3. 可选创建桌面/开始菜单快捷方式，安装完成后可直接启动。
+
+卸载：开始菜单「电脑智评 PCInsight → 卸载」，或安装目录下的 `卸载电脑智评.bat`，或 Windows 设置 → 应用。卸载时会询问是否一并删除本机数据（默认保留）。卸载由 `wscript` 启动器转交隐藏的 PowerShell 执行，全程不出现控制台窗口。
+
+命令行静默安装：
+
+```powershell
+PCInsight-Setup.exe --silent --dir "D:\PCInsight"
+```
+
+静默卸载（不弹确认框，保留本机数据）：
+
+```powershell
+wscript "D:\PCInsight\uninstall_launcher.vbs" -Silent
+# 或直接调用脚本：
+powershell -NoProfile -ExecutionPolicy Bypass -File "D:\PCInsight\uninstall.ps1" -Silent -KeepData
+```
+
+## 源码运行
+
+```powershell
+python -m pip install -r requirements.txt
+python scripts\app.py
+```
+
+需要 Windows + Python 3.12；检测脚本 `detect_config.ps1` 依赖系统自带 PowerShell 与 WMI。
+
+## 构建
+
+```powershell
+powershell -ExecutionPolicy Bypass -File build.ps1            # 生成 release\<版本>\PCInsight.exe
+powershell -ExecutionPolicy Bypass -File build_installer.ps1   # 生成 release\<版本>\PCInsight-Setup.exe
+```
+
+详细参数、版本资源与回滚见 [BUILD.md](BUILD.md)，历史变更见 [CHANGELOG.md](CHANGELOG.md)，启动与常见问题见 [启动问题说明.md](启动问题说明.md)。
+
+## 数据与口径
+
+- 硬件天梯随包发布：六类榜单 509 / 513 / 406 / 289 / 249 / 150 条，数据更新 2026-10-11 12:04；价格快照 2026-11-30 03:00。
+- 成绩只认公开基准（PassMark、3DMark 等）与本机实测；没有正式成绩时显示“未知”，不用规格参数推算顶替。
+- 价格与行情为公开页面采集，带采集时间与店铺出处；抓取失败时明确提示并回退内置数据，不编造报价。
+- 基准成绩、导入与备份规则见 [docs/](docs/)：`pcdev004_perf_eval_rules.md`、`pcdev004_benchmark_sources.md`、`hardware_schema.md`。
+
+## 隐私
+
+- 硬件信息只在本机读取，检测结果、外设登记、窗口位置写入 `%APPDATA%\pc_config_helper`，不上传。
+- 联网仅用于公开行情与价格页面查询；不登录、不采集账号信息。
+- 日志位于 `%TEMP%\pc_config_helper\logs\app.log`，仅本地留存。
+- 仓库与发行包里不含任何开发者本机配置：`data/config.json`、`data/peripherals.json`、`data/host_notes.json` 已列入 `.gitignore`，打包时也会被剔除；随包发布的只有公开的硬件天梯、基准成绩与价格快照。
+
+## 目录结构
+
+```
+scripts/            主程序、报告生成、数据库与天梯模块
+installer/          安装程序与卸载脚本（打包时内嵌主程序）
+data/               内置数据库种子、天梯榜单、价格快照
+docs/               数据字典、基准口径与界面预览
+tests/              回归测试（pytest）
+assets/             图标与版本资源
+detect_config.ps1   硬件检测脚本
+build.ps1           主程序构建
+build_installer.ps1 安装包构建
+```
+
+## 已知边界
+
+- 只支持 Windows；其他平台未适配。
+- 部分硬件（电源、散热、机箱、显示器型号）无法自动识别，需在「我的外设」手动填写，模板见 `data/peripherals.sample.json`。
+- 天梯榜单与价格快照为随包数据，过期后需重新采集。
+- 程序未做代码签名，首次运行可能被安全软件提示。
+
+## 参与贡献
+
+欢迎 Issue 与 Pull Request。提交前请运行 `pytest -q`，并保持“无正式数据就显示未知”的口径，不要用估算值填充。
+
+## License
+
+GNU General Public License v3.0，见 [LICENSE](LICENSE)。衍生作品须同样以 GPL-3.0 开源并提供对应源代码。
+
+---
+
+## English
+
+**PCInsight** is a local Windows hardware inspection and configuration review tool. It detects CPU, GPU, memory, mainboard, storage and display, scores each part, suggests upgrades, and ships with six hardware tier lists, DIY price snapshots and a full HTML report generator. Everything runs locally — no account, no upload.
+
+- Install: run `PCInsight-Setup.exe`, choose any install directory (default `D:\PCInsight`).
+- Build from source: `python -m pip install -r requirements.txt`, then `build.ps1` and `build_installer.ps1` (see `BUILD.md`).
+- Principles: scores come only from public benchmarks or real measurements; missing data is shown as unknown, never estimated.
+- License: GPL-3.0.

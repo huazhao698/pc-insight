@@ -1,0 +1,161 @@
+{
+  "schema_version": 1,
+  "dataset_id": "hwt-bench-2026-11-30",
+  "generated_at": "2026-11-30 22:50:04",
+  "source_count": 17,
+  "sources": [
+    {
+      "source_id": "src-amd-cpu",
+      "source_type": "official",
+      "name": "AMD Ryzen 桌面处理器官方产品页（系列页，人工摘录）",
+      "url": "https://www.amd.com/en/products/processors/desktops/ryzen.html",
+      "accessed_at": "2026-11-30",
+      "license_note": "仅人工摘录公开规格字段，未批量抓取；以具体型号产品页为准",
+      "golden_row_sha256": "55892D429D78C9B47ABB50E526932ECBDA6D382156247646EA3CBE8C774D75EF"
+    },
+    {
+      "source_id": "src-amd-gpu",
+      "source_type": "official",
+      "name": "AMD Radeon 桌面显卡官方产品页",
+      "url": "https://www.amd.com/en/products/graphics/desktops/radeon.html",
+      "accessed_at": "2026-11-30",
+      "license_note": "仅人工摘录公开规格字段，未批量抓取",
+      "golden_row_sha256": "D2BED0221AC89C44007EA4B1A2820DC28F7E4FEB0B4105212BDF56B3CD41C1E3"
+    },
+    {
+      "source_id": "src-intel-arc",
+      "source_type": "official",
+      "name": "Intel Arc 桌面显卡官方产品页",
+      "url": "https://www.intel.com/content/www/us/en/products/docs/discrete-gpus/arc/desktop/overview.html",
+      "accessed_at": "2026-11-30",
+      "license_note": "仅人工摘录公开规格字段，未批量抓取",
+      "golden_row_sha256": "B389B9829A4EC54830F2866A62F5E34D92776AC8658B5F8ED9A47D64C19762FD"
+    },
+    {
+      "source_id": "src-intel-cpu",
+      "source_type": "official",
+      "name": "Intel Core 处理器官方产品规格（系列页，人工摘录）",
+      "url": "https://www.intel.com/content/www/us/en/products/details/processors/core.html",
+      "accessed_at": "2026-11-30",
+      "license_note": "仅人工摘录公开规格字段，未批量抓取；以具体型号 ARK 页为准",
+      "golden_row_sha256": "0EFD2F303A7706D102A007A281B71D79FFAB48980E8E5860252D303AE68F4D0A"
+    },
+    {
+      "source_id": "src-nvidia-40",
+      "source_type": "official",
+      "name": "NVIDIA GeForce RTX 40 系列官方规格页",
+      "url": "https://www.nvidia.com/en-us/geforce/graphics-cards/40-series/",
+      "accessed_at": "2026-11-30",
+      "license_note": "仅人工摘录公开规格字段，未批量抓取",
+      "golden_row_sha256": "C7F81D05B5357925088CDCAB06043E3395EDFA5A1BAC251012E04DC2A7CE9BF9"
+    },
+    {
+      "source_id": "src-nvidia-50",
+      "source_type": "official",
+      "name": "NVIDIA GeForce RTX 50 系列官方规格页",
+      "url": "https://www.nvidia.com/en-us/geforce/graphics-cards/50-series/",
+      "accessed_at": "2026-11-30",
+      "license_note": "仅人工摘录公开规格字段，未批量抓取",
+      "golden_row_sha256": "2B9F9EBCD05CB73290C319255A85DEE1B4E5CA065A05360B0059CA3D7340BE01"
+    },
+    {
+      "source_id": "src-passmark-method",
+      "source_type": "public_benchmark",
+      "name": "PassMark PerformanceTest V10 基准方法与公开汇总页",
+      "url": "https://www.passmark.com/products/performancetest/index.php",
+      "accessed_at": "2026-11-30",
+      "license_note": "公开汇总页的少量聚合数值，人工引用并标注链接；不复制/再分发原始数据集；使用前需复核 PassMark 条款",
+      "golden_row_sha256": "EFE9E7941D73105C296F7BA4BF51867707E9F42DB7B4A0D0B18B0B742E6F1B95"
+    },
+    {
+      "source_id": "src-pm-cpu-12100f",
+      "source_type": "public_benchmark",
+      "name": "PassMark CPU Benchmarks: Intel Core i3-12100F",
+      "url": "https://www.cpubenchmark.net/cpu.php?cpu=Intel+Core+i3-12100F",
+      "accessed_at": "2026-11-30",
+      "license_note": "公开汇总页少量聚合数值，人工引用；不复制/再分发原始数据集",
+      "golden_row_sha256": "F5C1FFD439BED76BD5ED712DB06ECD5A303CF15CE1F9DA7D6D702BC56B6F7DA2"
+    },
+    {
+      "source_id": "src-pm-cpu-12400f",
+      "source_type": "public_benchmark",
+      "name": "PassMark CPU Benchmarks: Intel Core i5-12400F",
+      "url": "https://www.cpubenchmark.net/cpu.php?cpu=Intel+Core+i5-12400F\u0026id=4681",
+      "accessed_at": "2026-11-30",
+      "license_note": "公开汇总页少量聚合数值，人工引用；不复制/再分发原始数据集",
+      "golden_row_sha256": "07CF4D99C4333CFB8238EA195D168C72E81DD2D40DBB4EEC9CEADECD89FD9258"
+    },
+    {
+      "source_id": "src-pm-cpu-13900k",
+      "source_type": "public_benchmark",
+      "name": "PassMark CPU Benchmarks: Intel Core i9-13900K",
+      "url": "https://www.cpubenchmark.net/cpu.php?cpu=Intel+Core+i9-13900K\u0026id=5022",
+      "accessed_at": "2026-11-30",
+      "license_note": "公开汇总页少量聚合数值，人工引用；不复制/再分发原始数据集",
+      "golden_row_sha256": "8E955B354BDCB8F6BD69E7CABE2A7DD8176EC65C05B27AE9D8975318EAB119DC"
+    },
+    {
+      "source_id": "src-pm-cpu-14600kf",
+      "source_type": "public_benchmark",
+      "name": "PassMark CPU Benchmarks: Intel Core i5-14600KF",
+      "url": "https://www.cpubenchmark.net/cpu.php?cpu=Intel+Core+i5-14600KF",
+      "accessed_at": "2026-11-30",
+      "license_note": "公开汇总页少量聚合数值，人工引用；不复制/再分发原始数据集",
+      "golden_row_sha256": "2B3354A24EAEE4F9F2EC8EB89A9C9DEEEE22A30B2EFA4C1EC6A5FDD6EA57B359"
+    },
+    {
+      "source_id": "src-pm-cpu-5600x",
+      "source_type": "public_benchmark",
+      "name": "PassMark CPU Benchmarks: AMD Ryzen 5 5600X",
+      "url": "https://www.cpubenchmark.net/cpu.php?cpu=AMD+Ryzen+5+5600X\u0026id=3859",
+      "accessed_at": "2026-11-30",
+      "license_note": "公开汇总页少量聚合数值，人工引用；不复制/再分发原始数据集",
+      "golden_row_sha256": "5B5E0A19D663AB2560F53DD515BA30E6C52D0633AB5F2AEC17B64087E2A43388"
+    },
+    {
+      "source_id": "src-pm-cpu-7800x3d",
+      "source_type": "public_benchmark",
+      "name": "PassMark CPU Benchmarks: AMD Ryzen 7 7800X3D",
+      "url": "https://www.cpubenchmark.net/cpu.php?cpu=AMD+Ryzen+7+7800X3D\u0026id=5299",
+      "accessed_at": "2026-11-30",
+      "license_note": "公开汇总页少量聚合数值，人工引用；不复制/再分发原始数据集",
+      "golden_row_sha256": "4346D93E33F814498291E7432DB1CDF45137168A8CFEE4BE3643F34D56C921CB"
+    },
+    {
+      "source_id": "src-pm-gpu-5070ti",
+      "source_type": "public_benchmark",
+      "name": "PassMark Video Card Benchmarks: GeForce RTX 5070 Ti",
+      "url": "https://www.videocardbenchmark.net/gpu.php?gpu=GeForce+RTX+5070+Ti",
+      "accessed_at": "2026-11-30",
+      "license_note": "公开汇总页少量聚合数值，人工引用；不复制/再分发原始数据集",
+      "golden_row_sha256": "CD40D25410729068FD77F4FD87461EC24CE08AE53A8071435406085F478464E5"
+    },
+    {
+      "source_id": "src-pm-gpu-7800xt",
+      "source_type": "public_benchmark",
+      "name": "PassMark Video Card Benchmarks: Radeon RX 7800 XT",
+      "url": "https://www.videocardbenchmark.net/gpu.php?gpu=Radeon+RX+7800+XT",
+      "accessed_at": "2026-11-30",
+      "license_note": "公开汇总页少量聚合数值，人工引用；不复制/再分发原始数据集",
+      "golden_row_sha256": "BA5020C25F9F7B214B79D05159E4B4D2862861192F32F262654677177C6A763E"
+    },
+    {
+      "source_id": "src-pm-gpu-compare",
+      "source_type": "public_benchmark",
+      "name": "PassMark Video Card Benchmarks 对比表（RTX 5070 Ti 页）",
+      "url": "https://www.videocardbenchmark.net/gpu.php?gpu=GeForce+RTX+5070+Ti",
+      "accessed_at": "2026-11-30",
+      "license_note": "公开汇总页对比表少量聚合数值；用于同页列出的型号，未复制原始数据集",
+      "golden_row_sha256": "D156BF8EBB54478B068D51711FCBEAB0001649E68C4D6FE993E9ABF18C0F4684"
+    },
+    {
+      "source_id": "src-pm-gpu-list",
+      "source_type": "public_benchmark",
+      "name": "PassMark Video Card Model List（GPU 列表页）",
+      "url": "https://www.videocardbenchmark.net/gpu_list.php",
+      "accessed_at": "2026-11-30",
+      "license_note": "公开列表页单行数值；未复制原始数据集",
+      "golden_row_sha256": "5FBA9E90F56211E9313102F5CFEFD61F3FCB29F7BF738684EDE4F3F54AACA848"
+    }
+  ]
+}

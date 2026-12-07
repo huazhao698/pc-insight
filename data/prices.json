@@ -1,0 +1,281 @@
+{
+  "meta": {
+    "name": "电脑硬件价格数据库",
+    "mode": "借鉴芝士华莱士显卡日报模式 · 分板块 + 平台/店铺出处 + 历史最低/最高价 + 涨跌",
+    "updated": "2026-10-23",
+    "disclaimer": "价格来自公开行情日报与电商实时报价，随市场波动，仅供参考。购物前请以电商页面实时价为最低价依据。",
+    "categories_note": "各板块 items 均含: name / cur 当前参考价 / low 历史最低 / high 历史最高 / trend 涨跌 / status 定位 / source 平台+店铺出处 / link 电商比价链接；风冷散热器板块为内置参考价（不参与实时抓取）"
+  },
+  "categories": [
+    {
+      "name": "显卡",
+      "items": [
+        {
+          "name": "RTX 5060 8G",
+          "cur": 2300,
+          "low": 2199,
+          "high": 3482,
+          "trend": "跌",
+          "status": "1K拉满/2K入门 · 甜品卡",
+          "source": "淘宝·七彩虹战斧",
+          "link": "https://search.jd.com/Search?keyword=RTX%205060%208G"
+        },
+        {
+          "name": "RTX 5060 Ti 8G",
+          "cur": 3099,
+          "low": 2899,
+          "high": 3899,
+          "trend": "跌",
+          "status": "2K高画质 · 性价比高",
+          "source": "淘宝·七彩虹战斧",
+          "link": "https://search.jd.com/Search?keyword=RTX%205060Ti%208G"
+        },
+        {
+          "name": "RTX 5060 Ti 16G",
+          "cur": 4299,
+          "low": 3599,
+          "high": 5394,
+          "trend": "跌",
+          "status": "2K高画质+大显存 · AI生图甜点",
+          "source": "淘宝·影驰金属大师黑金",
+          "link": "https://search.jd.com/Search?keyword=RTX%205060Ti%2016G"
+        },
+        {
+          "name": "RTX 5070 12G",
+          "cur": 5299,
+          "low": 4599,
+          "high": 7199,
+          "trend": "跌",
+          "status": "2K高刷+光追 · 性价比之王",
+          "source": "天猫·耕升追风",
+          "link": "https://search.jd.com/Search?keyword=RTX%205070"
+        },
+        {
+          "name": "RTX 5070 Ti 16G",
+          "cur": 8899,
+          "low": 6299,
+          "high": 10010,
+          "trend": "跌",
+          "status": "4K入门 · 旗舰满血",
+          "source": "拼多多新创禾·索泰XGAMING OC",
+          "link": "https://search.jd.com/Search?keyword=RTX%205070Ti"
+        },
+        {
+          "name": "RX 9070 16G",
+          "cur": 4499,
+          "low": 4299,
+          "high": 6299,
+          "trend": "跌",
+          "status": "A卡2K高性价比 · 大显存",
+          "source": "天猫博鼎汇·撼讯",
+          "link": "https://search.jd.com/Search?keyword=RX%209070"
+        },
+        {
+          "name": "RX 9070 XT 16G",
+          "cur": 5299,
+          "low": 4749,
+          "high": 6999,
+          "trend": "横盘",
+          "status": "A卡旗舰2K/4K",
+          "source": "天猫博鼎汇·撼讯",
+          "link": "https://search.jd.com/Search?keyword=RX%209070XT"
+        }
+      ]
+    },
+    {
+      "name": "CPU",
+      "items": [
+        {
+          "name": "i5-14400F 散片",
+          "cur": 899,
+          "low": 850,
+          "high": 1200,
+          "trend": "跌",
+          "status": "10核16线程 · 与B760M D4完美匹配",
+          "source": "淘宝·散片专营店",
+          "link": "https://search.jd.com/Search?keyword=i5-14400F%20%E6%95%A3%E7%89%87"
+        },
+        {
+          "name": "i5-14600KF 盒装",
+          "cur": 1302,
+          "low": 1302,
+          "high": 2000,
+          "trend": "横盘",
+          "status": "14核20线程 · 高端游戏CPU",
+          "source": "拼多多欣海数码·Intel盒装",
+          "link": "https://search.jd.com/Search?keyword=i5-14600KF"
+        },
+        {
+          "name": "i7-14700KF 盒装",
+          "cur": 2350,
+          "low": 2199,
+          "high": 3599,
+          "trend": "跌",
+          "status": "20核28线程 · 生产力+游戏通吃",
+          "source": "拼多多·Intel盒装专营",
+          "link": "https://search.jd.com/Search?keyword=i7-14700KF"
+        },
+        {
+          "name": "AMD 7500F 盒装",
+          "cur": 609,
+          "low": 609,
+          "high": 1299,
+          "trend": "跌",
+          "status": "DDR5新平台 · 6核12线程",
+          "source": "淘宝·散片",
+          "link": "https://search.jd.com/Search?keyword=7500F"
+        },
+        {
+          "name": "AMD 9800X3D 盒装",
+          "cur": 3199,
+          "low": 2999,
+          "high": 4199,
+          "trend": "跌",
+          "status": "游戏天花板 · 8核16线程 · 3D V-Cache",
+          "source": "拼多多·AMD盒装",
+          "link": "https://search.jd.com/Search?keyword=9800X3D"
+        }
+      ]
+    },
+    {
+      "name": "内存",
+      "items": [
+        {
+          "name": "DDR4 16G 单条",
+          "cur": 320,
+          "low": 100,
+          "high": 800,
+          "trend": "跌",
+          "status": "涨价周期回落 · B760D4适用",
+          "source": "京东·金百达银爵",
+          "link": "https://search.jd.com/Search?keyword=DDR4%2016G"
+        },
+        {
+          "name": "DDR4 3200 8G 单条",
+          "cur": 160,
+          "low": 100,
+          "high": 450,
+          "trend": "跌",
+          "status": "老平台补条 · 与2400混插降频",
+          "source": "京东·金百达",
+          "link": "https://search.jd.com/Search?keyword=DDR4%203200%208G"
+        },
+        {
+          "name": "DDR5 16G x2 (32G) 套条",
+          "cur": 799,
+          "low": 799,
+          "high": 2759,
+          "trend": "跌",
+          "status": "DDR5新平台 · 价格回落",
+          "source": "京东·金百达",
+          "link": "https://search.jd.com/Search?keyword=DDR5%2032G%206000"
+        }
+      ]
+    },
+    {
+      "name": "固态硬盘",
+      "items": [
+        {
+          "name": "500G NVMe (PCIe3.0)",
+          "cur": 200,
+          "low": 180,
+          "high": 480,
+          "trend": "跌",
+          "status": "系统盘够用 · PCIe3.0",
+          "source": "京东·梵想P661",
+          "link": "https://search.jd.com/Search?keyword=500G%20NVMe%20SSD"
+        },
+        {
+          "name": "1TB NVMe (PCIe4.0)",
+          "cur": 399,
+          "low": 380,
+          "high": 857,
+          "trend": "跌",
+          "status": "PCIe4.0 · 价格回落",
+          "source": "京东·致态TiPlus7100",
+          "link": "https://search.jd.com/Search?keyword=1TB%20NVMe%20SSD"
+        },
+        {
+          "name": "2TB NVMe (PCIe4.0)",
+          "cur": 799,
+          "low": 720,
+          "high": 1599,
+          "trend": "跌",
+          "status": "游戏仓 · 性价比高",
+          "source": "京东·致态TiPlus7100",
+          "link": "https://search.jd.com/Search?keyword=2TB%20NVMe%20SSD"
+        }
+      ]
+    },
+    {
+      "name": "风冷散热器(参考价·非实时)",
+      "items": [
+        {
+          "name": "乔思伯 HX6280",
+          "cur": 254,
+          "low": 230,
+          "high": 299,
+          "trend": "横盘",
+          "status": "双塔六热管148mm · 260W",
+          "source": "京东自营·乔思伯",
+          "link": "https://search.jd.com/Search?keyword=HX6280"
+        },
+        {
+          "name": "乔思伯 CR-3000E",
+          "cur": 129,
+          "low": 119,
+          "high": 179,
+          "trend": "横盘",
+          "status": "双塔六热管155mm · 260W",
+          "source": "京东自营·乔思伯",
+          "link": "https://search.jd.com/Search?keyword=CR-3000E"
+        },
+        {
+          "name": "超频三 RZ500",
+          "cur": 174,
+          "low": 159,
+          "high": 219,
+          "trend": "横盘",
+          "status": "单塔六热管135mm · 200W",
+          "source": "京东自营·超频三",
+          "link": "https://search.jd.com/Search?keyword=RZ500"
+        },
+        {
+          "name": "利民 PA120 SE 青春版",
+          "cur": 179,
+          "low": 159,
+          "high": 229,
+          "trend": "横盘",
+          "status": "双塔六热管155mm · 245W",
+          "source": "京东自营·利民",
+          "link": "https://search.jd.com/Search?keyword=PA120%20SE"
+        }
+      ]
+    },
+    {
+      "name": "二手盘(闲鱼参考价)",
+      "items": [
+        {
+          "name": "RTX 3060 12G 二手",
+          "cur": 1100,
+          "low": 900,
+          "high": 1799,
+          "trend": "横盘",
+          "status": "12G显存AI入门 · 拆机卡",
+          "source": "闲鱼·拆机二手",
+          "link": "https://www.goofish.com/search?q=RTX%203060%2012G"
+        },
+        {
+          "name": "RTX 4060 Ti 16G 二手",
+          "cur": 2300,
+          "low": 2200,
+          "high": 3500,
+          "trend": "横盘",
+          "status": "16G显存AI甜点 · 短卡ITX友好",
+          "source": "闲鱼·个人卖家",
+          "link": "https://www.goofish.com/search?q=RTX%204060Ti%2016G"
+        }
+      ]
+    }
+  ]
+}

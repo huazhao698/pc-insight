@@ -1,0 +1,722 @@
+{
+  "updatedAt": "2026-10-19",
+  "note": "热门型号→厂商官网规格页 URL 映射（随项目走；源4 有映射时抓规格页参与多源交叉；2026-10-18 从 fill_sources_2026-10-13.json 扩充；2026-10-19 从 other_fill_sources.json 补 72 型号厂商官网域 URL）",
+  "models": {
+    "Radeon RX 6900": {
+      "cat": "gpu",
+      "vendor": "AMD",
+      "url": "https://www.amd.com/en/support/graphics/amd-radeon-6000-series/amd-radeon-6900-series/amd-radeon-rx-6900-xt"
+    },
+    "GeForce GTX 1070 SLI Mobile": {
+      "cat": "gpu",
+      "vendor": "NVIDIA",
+      "url": "https://www.nvidia.com/es-la/geforce/products/10series/laptops/"
+    },
+    "GeForce GTX 1070 SLI": {
+      "cat": "gpu",
+      "vendor": "NVIDIA",
+      "url": "https://www.nvidia.com/en-gb/geforce/products/10series/geforce-gtx-1070"
+    },
+    "GeForce GTX 980 SLI Mobile": {
+      "cat": "gpu",
+      "vendor": "NVIDIA",
+      "url": "https://www.nvidia.com/en-us/geforce/news/geforce-gtx-1080-gaming-perfected/"
+    },
+    "GeForce GTX 1080 SLI Mobile": {
+      "cat": "gpu",
+      "vendor": "NVIDIA",
+      "url": "https://www.nvidia.com/en-gb/geforce/graphics-cards/geforce-gtx-1080/specifications/"
+    },
+    "GeForce GTX 670MX SLI": {
+      "cat": "gpu",
+      "vendor": "NVIDIA",
+      "url": "https://www.nvidia.com/en-gb/geforce/gaming-laptops/geforce-gtx-670mx/specifications/"
+    },
+    "A520M-HDV": {
+      "cat": "mbo",
+      "vendor": "ASRock",
+      "url": "https://www.asrock.com/mb/AMD/A520M-HDV/"
+    },
+    "宇瞻 普条": {
+      "cat": "mem",
+      "vendor": "ADATA",
+      "url": "https://webapi3.adata.com/storage/downloadfile/datasheet_ddr5_5600_u_dimm_20230824.pdf"
+    },
+    "朗科 普条": {
+      "cat": "mem",
+      "vendor": "Kingston",
+      "url": "https://www.kingston.com/datasheets/KF564C32BBA-32.pdf"
+    },
+    "铂金雕 AP1200PM": {
+      "cat": "psu",
+      "vendor": "GIGABYTE",
+      "url": "https://www.gigabyte.com/Power-Supply/Platinum-AP1200PM"
+    },
+    "猎鹰 EG1000PG5": {
+      "cat": "psu",
+      "vendor": "GIGABYTE",
+      "url": "https://www.gigabyte.com/Power-Supply/EAGLE-EG1000PM-PG5"
+    },
+    "Revolt 850W SFX": {
+      "cat": "psu",
+      "vendor": "Phanteks",
+      "url": "https://www.phanteks.com/Revolt-SFX-850.html"
+    },
+    "冰猎鹰 EG750PM PG5": {
+      "cat": "psu",
+      "vendor": "GIGABYTE",
+      "url": "https://www.gigabyte.com/Power-Supply/EAGLE-EG750PM-PG5"
+    },
+    "GH-1000W": {
+      "cat": "psu",
+      "vendor": "Phanteks",
+      "url": "https://www.phanteks.com/AMP-GH-1000W.html"
+    },
+    "RM750x": {
+      "cat": "psu",
+      "vendor": "Corsair",
+      "url": "https://www.corsair.com/ww/zh/p/psu/cp-9020199-na/"
+    },
+    "Revolt 750W SFX": {
+      "cat": "psu",
+      "vendor": "Phanteks",
+      "url": "https://www.phanteks.com/Revolt-SFX-750.html"
+    },
+    "RM650x": {
+      "cat": "psu",
+      "vendor": "Corsair",
+      "url": "https://www.corsair.com/br/pt/p/psu/cp-9020198-ww/"
+    },
+    "PF1 850W": {
+      "cat": "psu",
+      "vendor": "Thermaltake",
+      "url": "https://www.thermaltake.com/toughpower-pf1-850w.html"
+    },
+    "AMP GH 850W": {
+      "cat": "psu",
+      "vendor": "Phanteks",
+      "url": "https://www.phanteks.com/AMP-GH-850W.html"
+    },
+    "Smart BM3 550W": {
+      "cat": "psu",
+      "vendor": "Thermaltake",
+      "url": "https://www.thermaltake.com/smart-bm3-550w.html"
+    },
+    "TR2 500P Bronze": {
+      "cat": "psu",
+      "vendor": "Thermaltake",
+      "url": "https://uk.thermaltake.com/tr2-500w-bronze.html"
+    },
+    "TR2 450P Bronze": {
+      "cat": "psu",
+      "vendor": "Thermaltake",
+      "url": "https://uk.thermaltake.com/tr2-450w-bronze.html"
+    },
+    "MYSTIQUE 冰暴420 Ultra": {
+      "cat": "cooler",
+      "vendor": "DeepCool",
+      "url": "https://www.deepcool.com/ProductCompatibilityS_New/Default_CN.aspx"
+    },
+    "MYSTIQUE 冰暴360 PRO": {
+      "cat": "cooler",
+      "vendor": "DeepCool",
+      "url": "https://www.deepcool.com/ProductCompatibilityS_New/Default_CN.aspx"
+    },
+    "MYSTIQUE 冰暴360": {
+      "cat": "cooler",
+      "vendor": "DeepCool",
+      "url": "https://www.deepcool.com/ProductCompatibilityS_New/Default_CN.aspx"
+    },
+    "MYSTIQUE 冰暴240": {
+      "cat": "cooler",
+      "vendor": "DeepCool",
+      "url": "https://www.deepcool.com/ProductCompatibilityS_New/Default_CN.aspx"
+    },
+    "LT720 冰魔方360": {
+      "cat": "cooler",
+      "vendor": "DeepCool",
+      "url": "https://www.deepcool.com/ProductCompatibilityS_New/Default_CN.aspx"
+    },
+    "LT520 冰魔方240": {
+      "cat": "cooler",
+      "vendor": "DeepCool",
+      "url": "https://www.deepcool.com/ProductCompatibilityS_New/Default_CN.aspx"
+    },
+    "LT360 VISION": {
+      "cat": "cooler",
+      "vendor": "DeepCool",
+      "url": "https://www.deepcool.com/ProductCompatibilityS_New/Default_CN.aspx"
+    },
+    "LE360 V2 ZERODARK": {
+      "cat": "cooler",
+      "vendor": "DeepCool",
+      "url": "https://www.deepcool.com/ProductCompatibilityS_New/Default_CN.aspx"
+    },
+    "冰域360": {
+      "cat": "cooler",
+      "vendor": "DeepCool",
+      "url": "https://www.deepcool.com/ProductCompatibilityS_New/Default_CN.aspx"
+    },
+    "LE520 冰元素240": {
+      "cat": "cooler",
+      "vendor": "DeepCool",
+      "url": "https://www.deepcool.com/ProductCompatibilityS_New/Default_CN.aspx"
+    },
+    "Radeon RX 6300": {
+      "cat": null,
+      "url": "https://cputronic.com/en/gpu/amd-radeon-rx-6300"
+    },
+    "Radeon Sky 500": {
+      "cat": null,
+      "url": "https://technical.city/en/video/Radeon-Sky-500-vs-Radeon-625-OEM"
+    },
+    "Radeon HD 7970M Crossfire": {
+      "cat": null,
+      "url": "https://hardzone.es/2012/04/23/amd-radeon-hd-7970m-para-ordenadores-portatiles/"
+    },
+    "GeForce GTX 770M SLI": {
+      "cat": null,
+      "url": "https://www.videocardbenchmark.net/gpu.php?gpu=GeForce+GTX+770M&id=2534"
+    },
+    "GeForce GTX 765M SLI": {
+      "cat": null,
+      "url": "https://www.newegg.com/amp/p/1FT-0004-001R8"
+    },
+    "GeForce GTX 580M SLI": {
+      "cat": null,
+      "url": "https://www.notebookcheck.net/GeForce-GTX-580M-vs-NVIDIA-Titan-RTX_2671_9651.247598.0.html"
+    },
+    "Radeon HD 6990M Crossfire": {
+      "cat": null,
+      "url": "https://hothardware.com/news/amd-rolls-out-radeon-hd-6990m-bills-it-the-fastest-mobile-gpu-in-the-universe"
+    },
+    "B850MS-E": {
+      "cat": null,
+      "url": "https://www.biostar-europe.com/app/en/mb/introduction.php?S_ID=1208"
+    },
+    "B850M Aurora": {
+      "cat": null,
+      "url": "https://view.inews.qq.com/k/20260101A02JA600?no-redirect=1"
+    },
+    "I-Craft B550M WIFI": {
+      "cat": null,
+      "url": "https://diy.zol.com.cn/769/7695983_all.html"
+    },
+    "MS-B450M GAMING WIFI": {
+      "cat": null,
+      "url": "https://www.maxsun.com.cn/2025/1209/6692.html"
+    },
+    "B365M AORUS ELITE": {
+      "cat": null,
+      "url": "https://m.mydrivers.com/xiaozhi/newsview.aspx?tid=644435"
+    },
+    "BATTLE-AX B660M-HD DELUXE V20": {
+      "cat": null,
+      "url": "https://colorful.vn/colorful-intel-b660-micro-atx-series/"
+    },
+    "B760M-HDV/M.2 D4": {
+      "cat": null,
+      "url": "https://www.asrockchina.com.cn/MB/Intel/B760M-HDVM.2%20D4/index.cn.asp"
+    },
+    "TUF GAMING B650M-E WIFI": {
+      "cat": null,
+      "url": "https://www.asus.com.cn/motherboards-components/motherboards/tuf-gaming/tuf-gaming-b650m-e/"
+    },
+    "Terminator B760ITX D4 WIFI": {
+      "cat": null,
+      "url": "https://www.maxsun.com.cn/2023/0206/5881.html"
+    },
+    "十铨 冥神": {
+      "cat": null,
+      "url": "https://m.zol.com.cn/article/5550095.html"
+    },
+    "威刚 万紫千红 普条": {
+      "cat": null,
+      "url": "https://www.adata.com.cn/cn/consumer/category/computer-memory/716/"
+    },
+    "光威 神武 RGB": {
+      "cat": null,
+      "url": "https://detail.zol.com.cn/index.php?c=SearchList&kword=%E5%85%89%E5%A8%81%20%E9%BE%99%E6%AD%A6%E7%B3%BB%E5%88%97%20DDR5%206000%2032GB%2816GB%C3%972%29"
+    },
+    "枭鲸 审判者": {
+      "cat": null,
+      "url": "https://m.jd.com/tupian/67072fb362e0b4ad85b.html"
+    },
+    "玖合 星域": {
+      "cat": null,
+      "url": "https://g.pconline.com.cn/product/memory/juhor/2819331.html"
+    },
+    "酷兽 夜枭": {
+      "cat": null,
+      "url": "https://detail.zol.com.cn/memory/elixir_pccooler_jinpengcheng_coolmonster/p35013/pic.html"
+    },
+    "ZILLION P850W": {
+      "cat": null,
+      "url": "https://www.iesdouyin.com/share/video/7532383715528559907"
+    },
+    "PRO MAX 1200P": {
+      "cat": null,
+      "url": "https://g.pconline.com.cn/product/power/msi/"
+    },
+    "PX1000W": {
+      "cat": null,
+      "url": "https://www.itheat.com/2024/enermax-platimax-ii-1000df/"
+    },
+    "TR-APFX1000": {
+      "cat": null,
+      "url": "https://finance.sina.com.cn/tech/2024-01-15/doc-incacxht1234567.shtml"
+    },
+    "卓凌 P850": {
+      "cat": null,
+      "url": "https://www.iesdouyin.com/share/video/7570395269070736640"
+    },
+    "N10 Gold Modular": {
+      "cat": null,
+      "url": "https://www.iesdouyin.com/share/video/7304962718124051749"
+    },
+    "白金竞蝠 PK850W": {
+      "cat": null,
+      "url": "https://www.iesdouyin.com/share/video/7515779279582498088"
+    },
+    "猎金部落F8 850W": {
+      "cat": null,
+      "url": "https://www.suning.com/p/142752741.html"
+    },
+    "白金牌A+1050W": {
+      "cat": null,
+      "url": "https://detail.zol.com.cn/power/goldenfield/"
+    },
+    "MP850": {
+      "cat": null,
+      "url": "https://www.deltapsu.com/products/MP850"
+    },
+    "MVP K750X": {
+      "cat": null,
+      "url": "https://g.pconline.com.cn/product/power/huntkey/"
+    },
+    "白金A+850W": {
+      "cat": null,
+      "url": "https://www.iesdouyin.com/share/video/7367703446159510803"
+    },
+    "爱国者ES650": {
+      "cat": null,
+      "url": "https://detail.zol.com.cn/power/aigo/"
+    },
+    "ES SUPER 1000W": {
+      "cat": null,
+      "url": "https://detail.zol.com.cn/power/aigo/yangzhou/new_pic.html"
+    },
+    "PRIME 850W": {
+      "cat": null,
+      "url": "https://www.asus.com.cn/power-supply/prime-850w/"
+    },
+    "NE550 Gold": {
+      "cat": null,
+      "url": "https://www.antec.com/product/neoeco-gold-550/"
+    },
+    "GR 850": {
+      "cat": null,
+      "url": "https://www.cougar.com/product/gr850/"
+    },
+    "TUF GAMING 突击手 EVO 700W": {
+      "cat": null,
+      "url": "https://g.pconline.com.cn/product/power/asus/"
+    },
+    "先马金牌650W": {
+      "cat": null,
+      "url": "https://wap.yesky.com/product/product/878/878686/param.shtml"
+    },
+    "WD650EVO": {
+      "cat": null,
+      "url": "https://www.huntkey.com/product/wd650evo.html"
+    },
+    "HV Pro 650W": {
+      "cat": null,
+      "url": "https://www.fsp-group.com/products/hv-pro-650w"
+    },
+    "GX-S450": {
+      "cat": null,
+      "url": "https://g.pconline.com.cn/product/power/bubalus/"
+    },
+    "XTC600": {
+      "cat": null,
+      "url": "https://www.cougar.com/product/xtc600/"
+    },
+    "DK4.0铜牌": {
+      "cat": null,
+      "url": "https://www.1stplayer.com/download/DK4.0.pdf"
+    },
+    "AI-500": {
+      "cat": null,
+      "url": "https://www.apexgaming.info/zh/products/copy-of-apexgaming-ai-500-500w80-non-modular-power-supply"
+    },
+    "XTC500": {
+      "cat": null,
+      "url": "https://www.cougar.com/product/xtc500/"
+    },
+    "AX120R": {
+      "cat": null,
+      "url": "https://www.overclockers.co.uk/thermalright-assassin-x-120-r-digital-white-cpu-air-cooler/COO-TLR-04204.html"
+    },
+    "佰维 DDR5 马甲条": {
+      "cat": "mem",
+      "vendor": "BIWIN",
+      "url": "https://www.biwintech.com/"
+    },
+    "Dark Power 13 1000W": {
+      "cat": "psu",
+      "vendor": "be quiet!",
+      "url": "https://www.bequiet.com/cn/powersupply/5702"
+    },
+    "Dark Power 13 850W": {
+      "cat": "psu",
+      "vendor": "be quiet!",
+      "url": "https://www.bequiet.com/cn/powersupply/5702"
+    },
+    "Dark Power 13 750W": {
+      "cat": "psu",
+      "vendor": "be quiet!",
+      "url": "https://www.bequiet.com/cn/powersupply/5702"
+    },
+    "Dark Power Pro 13 1300W": {
+      "cat": "psu",
+      "vendor": "be quiet!",
+      "url": "https://www.bequiet.com/cn/powersupply/"
+    },
+    "PRIME PX-1300": {
+      "cat": "psu",
+      "vendor": "Seasonic",
+      "url": "https://seasonic.com/prime-px"
+    },
+    "PRIME PX-1000": {
+      "cat": "psu",
+      "vendor": "Seasonic",
+      "url": "https://seasonic.com/prime-px"
+    },
+    "HX1000i": {
+      "cat": "psu",
+      "vendor": "Corsair",
+      "url": "https://www.corsair.com/"
+    },
+    "HX1500i": {
+      "cat": "psu",
+      "vendor": "Corsair",
+      "url": "https://www.corsair.com/"
+    },
+    "ROG THOR 雷神2代 850W": {
+      "cat": "psu",
+      "vendor": "ASUS",
+      "url": "https://rog.asus.com/"
+    },
+    "ROG STRIX 雷鹰 AURA 1000W": {
+      "cat": "psu",
+      "vendor": "ASUS",
+      "url": "https://rog.asus.com/"
+    },
+    "ROG STRIX 雷鹰 AURA 1200W": {
+      "cat": "psu",
+      "vendor": "ASUS",
+      "url": "https://rog.asus.com/"
+    },
+    "ROG STRIX 雷鹰 AURA 750W": {
+      "cat": "psu",
+      "vendor": "ASUS",
+      "url": "https://rog.asus.com/"
+    },
+    "ROG STRIX 白金雷鹰 1200W": {
+      "cat": "psu",
+      "vendor": "ASUS",
+      "url": "https://rog.asus.com/"
+    },
+    "Straight Power 11 850W": {
+      "cat": "psu",
+      "vendor": "be quiet!",
+      "url": "https://www.bequiet.com/"
+    },
+    "Pure Power 12 850W": {
+      "cat": "psu",
+      "vendor": "be quiet!",
+      "url": "https://www.bequiet.com/"
+    },
+    "PQ1000P": {
+      "cat": "psu",
+      "vendor": "DeepCool",
+      "url": "https://www.deepcool.com/"
+    },
+    "PQ850G": {
+      "cat": "psu",
+      "vendor": "DeepCool",
+      "url": "https://www.deepcool.com/"
+    },
+    "PQ750G": {
+      "cat": "psu",
+      "vendor": "DeepCool",
+      "url": "https://www.deepcool.com/"
+    },
+    "异刃 SX1200": {
+      "cat": "psu",
+      "vendor": "Lian Li",
+      "url": "https://lian-li.com/product/sx-platinum/"
+    },
+    "异刃 SX1000": {
+      "cat": "psu",
+      "vendor": "Lian Li",
+      "url": "https://lian-li.com/product/sx-platinum/"
+    },
+    "异刃 SX850": {
+      "cat": "psu",
+      "vendor": "Lian Li",
+      "url": "https://lian-li.com/product/sx-platinum/"
+    },
+    "SP850 SFX": {
+      "cat": "psu",
+      "vendor": "Lian Li",
+      "url": "https://lian-li.com/"
+    },
+    "MAG X870 TOMAHAWK WIFI": {
+      "cat": "mbo",
+      "vendor": "MSI",
+      "url": "https://www.msi.com/Motherboard/MAG-X870-TOMAHAWK-WIFI/"
+    },
+    "MAG B760M MORTAR WIFI": {
+      "cat": "mbo",
+      "vendor": "MSI",
+      "url": "https://www.msi.com/Motherboard/MAG-B760M-MORTAR-WIFI/"
+    },
+    "B760M DS3H DDR4 GEN5": {
+      "cat": "mbo",
+      "vendor": "GIGABYTE",
+      "url": "https://www.gigabyte.cn/Motherboard/B760M-DS3H-GEN5"
+    },
+    "Z590-A PRO": {
+      "cat": "mbo",
+      "vendor": "MSI",
+      "url": "https://es.msi.com/Motherboard/Z590-A-PRO"
+    },
+    "PRO Z690-A DDR4": {
+      "cat": "mbo",
+      "vendor": "MSI",
+      "url": "https://es.msi.com/Motherboard/PRO-Z690-A-WIFI"
+    },
+    "B860 GAMING PLUS WIFI": {
+      "cat": "mbo",
+      "vendor": "MSI",
+      "url": "https://us-store.msi.com/"
+    },
+    "MEG Z890 GODLIKE": {
+      "cat": "mbo",
+      "vendor": "MSI",
+      "url": "https://www.msi.com/Motherboard/MEG-Z890-GODLIKE/"
+    },
+    "ROG STRIX Z790-I GAMING WIFI": {
+      "cat": "mbo",
+      "vendor": "ASUS",
+      "url": "https://www.asus.com/us/site/motherboards/Intel-Raptor-Lake-Z790/"
+    },
+    "ROG STRIX B760-I GAMING WIFI D4": {
+      "cat": "mbo",
+      "vendor": "ASUS",
+      "url": "https://www.asus.com/microsite/motherboard/Intel-Raptor-Lake-Z790-H770-B760/jp/"
+    },
+    "X870 AORUS ELITE X3D ICE": {
+      "cat": "mbo",
+      "vendor": "GIGABYTE AORUS",
+      "url": "https://www.aorus.com/es-uy/motherboards/X870E-AORUS-ELITE-X3D-ICE"
+    },
+    "Z390 Pro4": {
+      "cat": "mbo",
+      "vendor": "ASRock",
+      "url": "https://www.asrockchina.com.cn/mb/Intel/Z390%20Pro4/index.cn.asp"
+    },
+    "MAG B860M MORTAR WIFI": {
+      "cat": "mbo",
+      "vendor": "MSI",
+      "url": "https://us.msi.com/Motherboard/MAG-B860M-MORTAR-WIFI/Overview"
+    },
+    "Z97 Extreme6": {
+      "cat": "mbo",
+      "vendor": "ASRock",
+      "url": "https://www.asrockchina.com.cn/mb/Intel/Z97%20Extreme6/index.cn.asp"
+    },
+    "Z97-A": {
+      "cat": "mbo",
+      "vendor": "ASUS",
+      "url": "https://www.asus.com/lk/motherboards-components/motherboards/others/z97a/techspec/"
+    },
+    "GA-Z97-D3H": {
+      "cat": "mbo",
+      "vendor": "GIGABYTE AORUS",
+      "url": "https://www.aorus.com/zh-hk/motherboards/GA-Z97-D3H-rev-12/Specification"
+    },
+    "X79 Extreme4": {
+      "cat": "mbo",
+      "vendor": "ASRock",
+      "url": "https://www.asrock.com/mb/Intel/X79%20Extreme4/index.cn.asp"
+    },
+    "A88X-PLUS": {
+      "cat": "mbo",
+      "vendor": "ASUS",
+      "url": "https://dlcdnets.asus.com/pub/ASUS/mb/SocketFM2/A88X-PLUS_USB31/G11342_A88X-PLUS_USB_3.1_WEB.pdf"
+    },
+    "GA-Z87-HD3": {
+      "cat": "mbo",
+      "vendor": "GIGABYTE",
+      "url": "https://download1.gigabyte.com/Files/Manual/mb_manual_ga-z87(h87)-hd3_sc.pdf"
+    },
+    "GA-Z87-D3H": {
+      "cat": "mbo",
+      "vendor": "GIGABYTE",
+      "url": "https://www.gigabyte.cn/"
+    },
+    "A320M-HDV": {
+      "cat": "mbo",
+      "vendor": "ASRock",
+      "url": "https://www.asrock.com/MB/AMD/A320M-HDV/index.cn.asp"
+    },
+    "PRIME H310M-F": {
+      "cat": "mbo",
+      "vendor": "ASUS",
+      "url": "https://www.asus.com/"
+    },
+    "H310M-DGS": {
+      "cat": "mbo",
+      "vendor": "ASRock",
+      "url": "https://www.asrock.com/"
+    },
+    "970A-G43": {
+      "cat": "mbo",
+      "vendor": "MSI",
+      "url": "https://hk.msi.com/Motherboard/970A-G43/Specification"
+    },
+    "H77-DS3H": {
+      "cat": "mbo",
+      "vendor": "GIGABYTE AORUS",
+      "url": "https://www.aorus.com/en-ph/motherboards/GA-H77-DS3H-rev-10/Specification"
+    },
+    "GA-970A-DS3": {
+      "cat": "mbo",
+      "vendor": "GIGABYTE",
+      "url": "https://www.gigabyte.cn/"
+    },
+    "Frost Commander 140": {
+      "cat": "cooler",
+      "vendor": "Thermalright",
+      "url": "https://www.thermalright.com/product/frost-commander-140/"
+    },
+    "AG620 DIGITAL": {
+      "cat": "cooler",
+      "vendor": "DeepCool",
+      "url": "https://www.deepcool.com/products/Cooling/cpuaircoolers/GAMMAXX-AG620-Dual-Tower-CPU-Cooler-1851-1700-AM5/2024/15900.shtml"
+    },
+    "RZ620": {
+      "cat": "cooler",
+      "vendor": "PCCooler",
+      "url": "https://www.pccooler.cn/details/120"
+    },
+    "AK700 冰立方700": {
+      "cat": "cooler",
+      "vendor": "DeepCool",
+      "url": "https://www.deepcool.com/ProductCompatibilityS_New/Default.aspx?intel=30"
+    },
+    "AK400": {
+      "cat": "cooler",
+      "vendor": "DeepCool",
+      "url": "https://cn.deepcool.com/products/Cooling/cpuaircoolers/AK400-Performance-CPU-Cooler-1851-1700-AM5/2024/15345.shtml"
+    },
+    "GAMMAXX 400": {
+      "cat": "cooler",
+      "vendor": "DeepCool",
+      "url": "https://www.deepcool.com/"
+    },
+    "SE-214-XT": {
+      "cat": "cooler",
+      "vendor": "ID-Cooling",
+      "url": "https://www.idcooling.com/product/detail?id=515"
+    },
+    "CC90": {
+      "cat": "cooler",
+      "vendor": "JONSBO",
+      "url": "https://www.jonsbo.com/products/CC90bai-.html"
+    },
+    "CR-3000 ARGB": {
+      "cat": "cooler",
+      "vendor": "JONSBO",
+      "url": "https://www.jonsbo.com/en/products/CR3000ARGBBlack.html"
+    },
+    "CR-1000 MAX": {
+      "cat": "cooler",
+      "vendor": "JONSBO",
+      "url": "https://www.jonsbo.com/en/products/CR-1000MAXStandard.html"
+    },
+    "Hyper 612 APEX": {
+      "cat": "cooler",
+      "vendor": "Cooler Master",
+      "url": "https://files.coolermaster.com/landing/tdp/block1/html/index.html"
+    },
+    "HE02": {
+      "cat": "cooler",
+      "vendor": "SilverStone",
+      "url": "https://www.silverstonetek.com/en/product/info/coolers/HE02/"
+    },
+    "FM600 ARGB": {
+      "cat": "cooler",
+      "vendor": "SilverStone",
+      "url": "https://www.silverstonetek.com/es/product/info/coolers/fm600_argb/"
+    },
+    "970A-G43 PLUS": {
+      "cat": "mbo",
+      "vendor": "MSI",
+      "url": "https://www.msi.cn/Motherboard/970A-G43-PLUS/Specification"
+    },
+    "A88X-PRO": {
+      "cat": "mbo",
+      "vendor": "ASUS",
+      "url": "https://www.asus.com.cn/"
+    },
+    "B760M PG Lightning/D4": {
+      "cat": "mbo",
+      "vendor": "ASRock",
+      "url": "https://www.asrock.com.tw/mb/Intel/B760M%20PG%20LightningD4/index.cn.asp"
+    },
+    "IS-67-XT BLACK": {
+      "cat": "cooler",
+      "vendor": "ID-Cooling",
+      "url": "https://www.idcooling.com.cn/product/detail?id=305"
+    },
+    "MAG B660M MORTAR DDR4": {
+      "cat": "mbo",
+      "vendor": "MSI",
+      "url": "https://www.msi.cn/Motherboard/MAG-B660M-MORTAR-DDR4/Overview"
+    },
+    "MEG Z790 ACE MAX": {
+      "cat": "mbo",
+      "vendor": "MSI",
+      "url": "https://www.msi.cn/Motherboard/MEG-Z790-ACE-MAX/Overview"
+    },
+    "P8H77-V": {
+      "cat": "mbo",
+      "vendor": "ASUS",
+      "url": "https://dlcdnets.asus.com.cn/pub/ASUS/mb/LGA1155/P8H77-V/E8084_P8H77-V.pdf"
+    },
+    "ROG STRIX Z690-A GAMING WIFI 吹雪": {
+      "cat": "mbo",
+      "vendor": "ASUS ROG",
+      "url": "https://rog.asus.com.cn/motherboards/rog-strix/rog-strix-z690-a-gaming-wifi-d4-model/"
+    },
+    "ROG STRIX Z790-E GAMING WIFI": {
+      "cat": "mbo",
+      "vendor": "ASUS ROG",
+      "url": "https://rog.asus.com.cn/motherboards/rog-strix/rog-strix-z790-e-gaming-wifi-model/"
+    },
+    "SE-70AD": {
+      "cat": "cooler",
+      "vendor": "ID-Cooling",
+      "url": "https://www.idcooling.com.cn/product/detail?id=206&name=SE-70"
+    },
+    "TUF GAMING X570-PLUS": {
+      "cat": "mbo",
+      "vendor": "ASUS",
+      "url": "http://www.asus.com.cn/Motherboards-Components/Motherboards/TUF-Gaming/TUF-GAMING-X570-PLUS/"
+    }
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "dataset_id": "hwt-bench-2026-11-30",
+  "dataset_version": "PERF-EVAL-1.0",
+  "generated_at": "2026-11-30 22:50:04",
+  "golden_hashes": {
+    "BENCH-DEFINITIONS-GOLDEN.json": "E6EA61970C29035745AD87A375E35479B06DF0089F85598EBA6FD25520D76B00",
+    "BENCH-GOLDEN.json": "7BF91BE0E333837967BC34B570C1F8124A895911EADEFB526CBDD11FCDD7E4A9",
+    "BENCH-SOURCES-GOLDEN.json": "F1A58FC47ECAED63F572EDAFB51FD58D2B8018C0328EBFBE9F6853DE192960C8",
+    "CROSSWALK-INITIAL.json": "D4997922DC59E8207690223D1A1844BA6EC21E595F24DC8E07E9F8EBED0AE2CA"
+  },
+  "counts": {
+    "sources": 17,
+    "definitions": 10,
+    "results": 21,
+    "crosswalk": 34
+  },
+  "notes": [
+    "Bench 分数与天梯定位分是两套口径，不合并总分。",
+    "缺失 test_platform 使用显式缺失键参与唯一性校验，不冒充已知平台。",
+    "未固定 test_version 或缺少 source 的定义保留在定义库，但 importable=false。"
+  ]
+}
