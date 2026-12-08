@@ -2930,7 +2930,7 @@ CPU: {cpu.get('name','')} ({cpu.get('cores',0)}核{cpu.get('threads',0)}线程)
 
         win = tk.Toplevel(self.root)
         win.title("批量粘贴导入外设")
-        win.geometry("860x660")
+        win.geometry("940x700")
         win.configure(bg=C_BG)
         win.transient(self.root)
 
@@ -3001,6 +3001,7 @@ CPU: {cpu.get('name','')} ({cpu.get('cores',0)}核{cpu.get('threads',0)}线程)
             for w in preview_box.winfo_children():
                 w.destroy()
             preview_rows.clear()
+            foot_pre.pack(side="bottom", fill="x", padx=18, pady=10)
             preview_box.pack(fill="both", expand=True, padx=18, pady=(12, 4))
 
             head = tk.Frame(preview_box, bg=C_BG)
@@ -3015,7 +3016,7 @@ CPU: {cpu.get('name','')} ({cpu.get('cores',0)}核{cpu.get('threads',0)}线程)
             sf.pack(fill="both", expand=True, pady=(6, 0))
             grid = sf.body
             grid.configure(bg=C_BG)
-            for c, w in ((0, 40), (1, 110), (2, 170), (3, 190), (4, 52), (5, 210)):
+            for c, w in ((0, 34), (1, 96), (2, 150), (3, 226), (4, 44), (5, 180)):
                 grid.grid_columnconfigure(c, minsize=w, weight=1 if c in (2, 3, 5) else 0)
 
             for c, t in enumerate(("加入", "类型", "型号", "规格", "评分", "备注")):
@@ -3052,7 +3053,6 @@ CPU: {cpu.get('name','')} ({cpu.get('cores',0)}核{cpu.get('threads',0)}线程)
                          font=fnt(8), fg=C_MUTED, bg=C_BG, wraplength=780,
                          justify="left").pack(anchor="w", pady=(4, 0))
 
-            foot_pre.pack(fill="x", padx=18, pady=12)
             for w in foot_pre.winfo_children():
                 w.destroy()
             mk_button(foot_pre, "返回修改", lambda: back_to_input(), kind="ghost",
