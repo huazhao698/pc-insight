@@ -321,7 +321,7 @@ except Exception:
     HAS_TK = False
 
 # ================= 视觉主题 =================
-VERSION = "v2.6.5"
+VERSION = "v2.6.6"
 APP_NAME    = "电脑智评"
 APP_NAME_EN = "PCInsight"
 APP_TAGLINE = "配置评测 · 硬件天梯 · 升级方案"
@@ -2248,6 +2248,10 @@ class App:
     def _update_prices_tab(self):
         try:
             self.tree_prices.delete(*self.tree_prices.get_children())
+            if not isinstance(self.prices, dict):
+                self.lbl_price_meta.configure(text="行情数据缺失或格式异常，本页暂空")
+                self.lbl_live.configure(text="行情：— 类 · — 项", fg=C_MUTED)
+                return
             meta = self.prices.get("meta", {})
             live_at = meta.get("live_fetched_at", "")
             if live_at:
@@ -2279,6 +2283,11 @@ class App:
     def _update_periphs_tab(self):
         try:
             self.tree_pe.delete(*self.tree_pe.get_children())
+            if not self.periphs:
+                # 安装版默认不带本机外设（发行包不含私有数据），空表要说明怎么补
+                self.tree_pe.insert("", "end", values=(
+                    "—", "尚未录入外设：点右上方「添加」录入电源 / 机箱 / 散热器 / 显示器", "", "—", ""),
+                    tags=("z0",))
             for i, p in enumerate(self.periphs):
                 self.tree_pe.insert("", "end",
                                     values=(p.get("part", ""), p.get("model", ""),

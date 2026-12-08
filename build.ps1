@@ -1,9 +1,9 @@
-﻿# V2.6.5 构建脚本（含硬件天梯；安装版主程序，不覆盖 dist 与历史产物）
+﻿# V2.6.6 构建脚本（含硬件天梯；安装版主程序，不覆盖 dist 与历史产物）
 # 用法：powershell -ExecutionPolicy Bypass -File build.ps1
-# 产物：release\v2.6.5\PCInsight.exe
+# 产物：release\v2.6.6\PCInsight.exe
 param(
   [string]$Python = "",
-  [string]$Tag = "v2.6.5",
+  [string]$Tag = "v2.6.6",
   [string]$Name = "PCInsight"
 )
 
@@ -73,10 +73,10 @@ $piArgs = @(
   "--distpath", $dist,
   "--workpath", $work,
   "--specpath", $work,
-  "--add-data", ($dataStage + ":data"),
-  "--add-data", ((Join-Path $root "scripts") + ":scripts"),
-  "--add-data", ((Join-Path $root "assets") + ":assets"),
-  "--add-data", ((Join-Path $root "detect_config.ps1") + ":.")
+  "--add-data", ($dataStage + ";data"),
+  "--add-data", ((Join-Path $root "scripts") + ";scripts"),
+  "--add-data", ((Join-Path $root "assets") + ";assets"),
+  "--add-data", ((Join-Path $root "detect_config.ps1") + ";.")
 )
 if ($iconArg.Count -gt 0) { $piArgs += $iconArg }
 $piArgs += (Join-Path $root "scripts\app.py")

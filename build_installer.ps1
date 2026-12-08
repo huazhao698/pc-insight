@@ -1,9 +1,9 @@
-﻿# V2.6.5 安装包构建脚本
-# 前置：先运行 build.ps1 生成 release\v2.6.5\PCInsight.exe
-# 产物：release\v2.6.5\PCInsight-Setup.exe（单文件安装程序，内含主程序与卸载组件）
+﻿# V2.6.6 安装包构建脚本
+# 前置：先运行 build.ps1 生成 release\v2.6.6\PCInsight.exe
+# 产物：release\v2.6.6\PCInsight-Setup.exe（单文件安装程序，内含主程序与卸载组件）
 param(
   [string]$Python = "",
-  [string]$Tag = "v2.6.5"
+  [string]$Tag = "v2.6.6"
 )
 
 $ErrorActionPreference = 'Stop'
@@ -52,7 +52,7 @@ if (-not ($bytes.Length -ge 3 -and $bytes[0] -eq 0xEF -and $bytes[1] -eq 0xBB -a
 
 $piArgs = @("-m", "PyInstaller", "--noconfirm", "--clean", "--onefile", "--windowed",
             "--name", "PCInsight-Setup",
-            "--add-data", ((Join-Path $root "installer\payload") + ":payload"),
+            "--add-data", ((Join-Path $root "installer\payload") + ";payload"),
             "--distpath", $dist, "--workpath", $work, "--specpath", $work)
 $icon = Join-Path $root "assets\app.ico"
 if (Test-Path -LiteralPath $icon) { $piArgs += @("--icon", $icon) }

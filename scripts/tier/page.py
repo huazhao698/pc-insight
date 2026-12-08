@@ -213,7 +213,7 @@ class TierPage(object):
         body.pack(fill="both", expand=True, padx=28, pady=(0, 20))
         body.grid_rowconfigure(0, weight=1)
         body.grid_columnconfigure(0, weight=5)
-        body.grid_columnconfigure(1, weight=4)
+        body.grid_columnconfigure(1, weight=0, minsize=300)
 
         left = self.card(body)
         left.grid(row=0, column=0, sticky="nsew", padx=(0, 12))
@@ -245,7 +245,7 @@ class TierPage(object):
         self.tree.bind("<<TreeviewSelect>>", lambda e: self._show_selected())
         self.tree.bind("<Configure>", lambda e: self._autosize_name(), add="+")
 
-        right = tk.Frame(body, bg=self.C_BG, width=386, height=200)
+        right = tk.Frame(body, bg=self.C_BG, width=300, height=200)
         right.pack_propagate(False)
         right.grid(row=0, column=1, sticky="nsew")
         self.nb = ttk.Notebook(right)
@@ -393,14 +393,28 @@ class TierPage(object):
             if key == "score":
                 label = tier_data.SCORE_LABEL[self.cat]
             cols.append((key, label, fit(label, widths.get(key, 84)), "center"))
-        cols.append(("fav", "收藏", fit("收藏", 46), "center"))
+        # 收藏不单占一列：收藏项在名次前打 ★，列数少一列，窄窗口下型号能多显示 8 个字
         cols[0] = ("pos", "名次", fit("名次", 48), "center")
         self.tree.configure(columns=[c[0] for c in cols])
         for key, label, width, anchor in cols:
             self.tree.heading(key, text=label)
-            # 型号列不参与拉伸：宽度由 _autosize_name 保证可读，其余列平分剩余空间\n            self.tree.column(key, width=width, anchor=anchor, stretch=False)
+            # 型号列不参与拉伸：宽度由 _autosize_name 保证可读，其余列平分剩余空间
+            self.tree.column(key, width=width, anchor=anchor, stretch=False)
         self._col_widths = {c[0]: c[2] for c in cols}
         self.lbl_list_title.configure(text=tier_data.CAT_LABEL[self.cat] + "榜单")
+
+    def _tree_avail(self):
+        """算表格可用宽度：优先按页面宽度推算，避免首次 refresh 时表格还没映射、宽度是 1"""
+        try:
+            pw = self.page.winfo_width()
+        except Exception:
+            pw = 0
+        if pw > 700:
+            return pw - 56 - 12 - 300 - 30
+        try:
+            return self.tree.winfo_width()
+        except Exception:
+            return 0
 
     def _autosize_name(self):
         """按最长的可见型号测量宽度，能放下就完整显示，空间不够再留给横向滚动"""
@@ -411,17 +425,43 @@ class TierPage(object):
         except Exception:
             need = 200
         other = sum(w for k, w in getattr(self, "_col_widths", {}).items() if k != "name")
-        avail = self.tree.winfo_width()
+        avail = self._tree_avail()
         if avail > 200:
+            # 型号列吃掉剩余空间：既不留右侧空白，也不让「收藏」被挤出窗口。
+            # 只有在空间实在不够时才降到 150px 以下并交给横向滚动。
             room = avail - other - 8
-            # 型号列至少留 190px，宁可出现横向滚动条，也不把型号截成「AMD Ryzen」
-            width = max(190, min(need, 220))
+            width = max(150, min(room, 480))
         else:
             width = max(130, min(need, 240))
         try:
             self.tree.column("name", width=int(width))
         except Exception:
             pass
+
+    def _name_font(self):
+        if not hasattr(self, "_nf"):
+            try:
+                self._nf = tkfont.Font(font=self.fnt(10))
+            except Exception:
+                self._nf = None
+        return self._nf
+
+    def _clip_name(self, name, px):
+        """列宽放不下就在末尾加省略号：宁可少几个字，也不要半个字母"""
+        f = self._name_font()
+        if not f:
+            return name
+        limit = int(px) - 14
+        if limit <= 20 or f.measure(name) <= limit:
+            return name
+        lo, hi = 1, len(name)
+        while lo < hi:
+            mid = (lo + hi) // 2
+            if f.measure(name[:mid] + "…") <= limit:
+                lo = mid + 1
+            else:
+                hi = mid
+        return name[:max(1, lo - 1)] + "…"
 
     def refresh(self):
         order = {"按名次": "rank", "按定位分": "score", "按价格": "price"}.get(self.order_var.get(), "rank")
@@ -433,6 +473,11 @@ class TierPage(object):
                                 order=order)
         self.tree.delete(*self.tree.get_children())
         self._rows_cache = rows
+        self._autosize_name()
+        try:
+            name_px = int(self.tree.column("name", "width"))
+        except Exception:
+            name_px = 220
         short = tier_data.SHORT_COLS[self.cat]
         for i, r in enumerate(rows):
             p = self.data.price_of(r["name"])
@@ -447,14 +492,15 @@ class TierPage(object):
             else:
                 price_txt = "—"
             b, lo = a.get("baseline"), a.get("low")
-            vals = [r.get("rank") or "—", r["name"], price_txt,
+            vals = [r.get("rank") or "—", self._clip_name(r["name"], name_px), price_txt,
                     ("%d" % b) if b else "—", ("%d" % lo) if lo else "—"]
             for key in short:
                 vals.append(r.get(key) if r.get(key) not in (None, "") else "—")
             is_fav = (r["cat"], r["name"]) in favs
-            vals.append("★" if is_fav else "")
+            if is_fav:
+                vals[0] = "★ " + str(vals[0])
             tag = (("z0",) if i % 2 == 0 else ("z1",)) + (("fav",) if is_fav else ())
-            self.tree.insert("", "end", iid="%s|%s" % (r["cat"], r["name"]),
+            self.tree.insert("", "end", iid="%s|%s|%d" % (r["cat"], r["name"], i),
                              values=vals, tags=tag)
         # 初次建列时表格还没映射，ttk 会把列宽重置成默认 200；映射后按设计宽度再落一次，
         # 否则 9 列各 200px 会把左侧卡片撑到把右侧详情面板挤出窗口
@@ -592,8 +638,10 @@ class TierPage(object):
         sel = self.tree.selection()
         if not sel:
             return None
-        cat, _, name = sel[0].partition("|")
-        return self.data.find(cat, name)
+        parts = sel[0].split("|")
+        if len(parts) < 2:
+            return None
+        return self.data.find(parts[0], parts[1])
 
     def _show_selected(self):
         r = self._selected()
@@ -660,7 +708,7 @@ class TierPage(object):
                     state = "已达目标价"
                 else:
                     state = "等待降价"
-            self.tree_fav.insert("", "end", iid="%s|%s" % (cat, name), values=[
+            self.tree_fav.insert("", "end", iid="%s|%s|%d" % (cat, name, i), values=[
                 tier_data.CAT_LABEL[cat], _short_name(name),
                 ("%s 元" % price) if price is not None else "—",
                 ("%s 元" % a["target"]) if a.get("target") else "—",
@@ -727,7 +775,8 @@ class TierPage(object):
         if not sel:
             self.app.toast("在「收藏与提醒」或左侧榜单里选一个型号", "warn")
             return
-        cat, _, name = sel[0].partition("|")
+        parts = sel[0].split("|")
+        cat, name = parts[0], (parts[1] if len(parts) > 1 else "")
         cur = (self.data.price_of(name) or {}).get("price")
         default = str(int(cur * 0.9)) if cur else "0"
         val = simpledialog.askstring("设置价格提醒",
@@ -745,7 +794,8 @@ class TierPage(object):
         if not sel:
             self.app.toast("先在列表里选一条提醒", "warn")
             return
-        cat, _, name = sel[0].partition("|")
+        parts = sel[0].split("|")
+        cat, name = parts[0], (parts[1] if len(parts) > 1 else "")
         self.store.remove_alert(cat, name)
         self.app.toast("已删除提醒：" + name, "ok")
         self._refresh_fav_tab()
