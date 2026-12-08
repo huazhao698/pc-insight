@@ -134,9 +134,18 @@ class TestRiskFixes(unittest.TestCase):
         a = gen(support.CONFIGS["A"]["cfg"], support.CONFIGS["A"]["periphs"])
         m = re.search(r"核心(\d)维", a)
         self.assertIsNotNone(m)
-        dims = len(re.findall(r"\{name:'[^']+', max:10\}", a))
+        # 雷达图是内联 SVG，轴标签以 <text ... font-size="12"> 出现
+        dims = a.count('font-size="12" text-anchor=')
         self.assertEqual(int(m.group(1)), dims, "雷达标题与轴数不一致")
         self.assertGreaterEqual(dims, 4)
+
+    def test_radar_renders_offline(self):
+        a = gen(support.CONFIGS["A"]["cfg"], support.CONFIGS["A"]["periphs"])
+        self.assertIn('<svg viewBox="0 0 440 330"', a, "雷达图应为内联 SVG")
+        self.assertNotIn("cdn.jsdelivr.net", a, "报告不应依赖外部 CDN")
+        self.assertNotIn("echarts", a.lower(), "不应残留 ECharts 依赖")
+        self.assertIn("<polygon points=", a)
+
 
     def test_temp_not_bottleneck(self):
         rows = [("CPU", "x", 8.0, "", "#fff"),

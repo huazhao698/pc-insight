@@ -1,9 +1,9 @@
-﻿# V2.6.7 构建脚本（含硬件天梯；安装版主程序，不覆盖 dist 与历史产物）
+﻿# V2.6.8 构建脚本（含硬件天梯；安装版主程序，不覆盖 dist 与历史产物）
 # 用法：powershell -ExecutionPolicy Bypass -File build.ps1
-# 产物：release\v2.6.7\PCInsight.exe
+# 产物：release\v2.6.8\PCInsight.exe
 param(
   [string]$Python = "",
-  [string]$Tag = "v2.6.7",
+  [string]$Tag = "v2.6.8",
   [string]$Name = "PCInsight"
 )
 

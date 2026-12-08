@@ -1,4 +1,4 @@
-# -*- coding: utf-8 -*-
+﻿# -*- coding: utf-8 -*-
 """
 电脑智评 PCInsight 安装程序
 - 允许用户自行选择安装位置，默认 D:\\PCInsight（无 D 盘时回退到用户本地程序目录）
@@ -19,7 +19,7 @@ from tkinter import ttk, filedialog, messagebox
 
 APP_NAME = "电脑智评"
 APP_NAME_EN = "PCInsight"
-APP_VERSION = "v2.6.7"
+APP_VERSION = "v2.6.8"
 DEFAULT_ROOT = "D:\\"
 FOLDER_NAME = "PCInsight"
 EXE_NAME = "PCInsight.exe"

@@ -7,7 +7,7 @@
   - 识别不到就显示"未检测到/未提供"，不猜成某个具体型号；
   - 开发者本机经验隔离在 data/host_notes.json，条件不匹配时不出现。
 """
-import json, os, html, datetime, webbrowser, sys, re, tempfile
+import json, os, html, datetime, webbrowser, sys, re, tempfile, math
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from core.contract import (
@@ -808,38 +808,70 @@ def build_html(cfg, prices, rows, bottleneck, plan, psu_watt, periphs,
         </tr>"""
 
     # 雷达：核心四维 + 有外设时补第五维（外设均值）
-    radar_dims, radar_vals, radar_items = [], [], []
+    # 内联 SVG 直接写进 HTML：不依赖 CDN、不依赖浏览器执行 JS，离线双击也能看到图
+    radar_names, radar_vals, radar_items = [], [], []
     core_names = ("CPU", "显卡", "内存", "硬盘")
     for name, val, score, note, color in rows:
         if name in core_names:
-            radar_dims.append(f"{{name:'{esc(name)}', max:10}}")
+            radar_names.append(name)
             radar_vals.append(round(score, 1))
             radar_items.append((name, round(score, 1), color))
     ext = [r for r in rows if r[0] not in core_names and r[0] not in ("操作系统", "主板", "温度", "GPU温度")]
     if ext:
         avg = round(sum(r[2] for r in ext) / len(ext), 1)
-        radar_dims.append("{name:'外设', max:10}")
+        radar_names.append("外设")
         radar_vals.append(avg)
         radar_items.append(("外设", avg, "#7ea6ff"))
-    if not radar_dims:
-        radar_dims = ["{name:'CPU', max:10}", "{name:'显卡', max:10}", "{name:'内存', max:10}", "{name:'硬盘', max:10}"]
+    if not radar_names:
+        radar_names = ["CPU", "显卡", "内存", "硬盘"]
         radar_vals = [0, 0, 0, 0]
     avg_score = round(sum(radar_vals) / len(radar_vals), 1) if radar_vals else 0.0
-    dim_n = len(radar_dims)
-    radar_option = f"""{{
-      tooltip: {{}},
-      radar: {{
-        indicator: [{','.join(radar_dims)}],
-        shape: 'polygon',
-        radius: '64%',
-        axisName: {{color: '#aab4c8', fontSize: 12}},
-        splitArea: {{areaStyle: {{color: ['#161c2c', '#1b2233']}}}}
-      }},
-      series: [{{
-        type: 'radar',
-        data: [{{value: {radar_vals}, name: '当前配置评分', areaStyle: {{color: 'rgba(126,166,255,0.3)'}}, lineStyle: {{color: '#7ea6ff'}}, itemStyle: {{color: '#7ea6ff'}}}}]
-      }}]
-    }}"""
+    dim_n = len(radar_names)
+
+    rc_x, rc_y, rc_r = 210.0, 165.0, 120.0
+    rc_step = 2 * math.pi / dim_n
+    rc_angles = [math.pi / 2 - k * rc_step for k in range(dim_n)]
+
+    def _rc_pt(angle, radius):
+        return (rc_x + radius * math.cos(angle), rc_y - radius * math.sin(angle))
+
+    radar_grid = ""
+    for frac in (0.25, 0.5, 0.75, 1.0):
+        ring = " ".join("%.1f,%.1f" % _rc_pt(a, rc_r * frac) for a in rc_angles)
+        radar_grid += '<polygon points="%s" fill="none" stroke="#243049" stroke-width="1"/>' % ring
+    for a in rc_angles:
+        x1, y1 = _rc_pt(a, 0)
+        x2, y2 = _rc_pt(a, rc_r)
+        radar_grid += ('<line x1="%.1f" y1="%.1f" x2="%.1f" y2="%.1f" stroke="#243049" '
+                       'stroke-width="1"/>' % (x1, y1, x2, y2))
+    radar_grid += '<circle cx="%.1f" cy="%.1f" r="2.4" fill="#3a4a66"/>' % (rc_x, rc_y)
+
+    def _rc_norm(v):
+        return rc_r * max(0.0, min(10.0, float(v))) / 10.0
+
+    radar_shape = " ".join("%.1f,%.1f" % _rc_pt(a, _rc_norm(v))
+                           for a, v in zip(rc_angles, radar_vals))
+    radar_dots = "".join('<circle cx="%.1f" cy="%.1f" r="3.2" fill="#7ea6ff"/>' % _rc_pt(a, _rc_norm(v))
+                         for a, v in zip(rc_angles, radar_vals))
+    radar_labels = ""
+    for a, nm in zip(rc_angles, radar_names):
+        lx, ly = _rc_pt(a, rc_r + 20)
+        cos_a = math.cos(a)
+        anchor = "middle"
+        if cos_a > 0.35:
+            anchor = "start"
+        elif cos_a < -0.35:
+            anchor = "end"
+        radar_labels += ('<text x="%.1f" y="%.1f" fill="#aab4c8" font-size="12" text-anchor="%s" '
+                         'dominant-baseline="middle">%s</text>' % (lx, ly, anchor, esc(nm)))
+    radar_alt = esc("、".join("%s %.1f" % (n, v) for n, v in zip(radar_names, radar_vals)))
+    radar_svg = ('<svg viewBox="0 0 440 330" preserveAspectRatio="xMidYMid meet" '
+                 'style="width:100%%;height:300px;display:block" role="img" '
+                 'aria-label="评分雷达图：%s">'
+                 '%s<circle cx="%.1f" cy="%.1f" r="0" fill="none"/>'
+                 '<polygon points="%s" fill="rgba(126,166,255,0.28)" stroke="#7ea6ff" stroke-width="1.6"/>'
+                 '%s%s'
+                 '</svg>' % (radar_alt, radar_grid, rc_x, rc_y, radar_shape, radar_dots, radar_labels))
     radar_side_rows = ""
     for name, score, color in radar_items:
         radar_side_rows += f"""
@@ -1211,7 +1243,6 @@ def build_html(cfg, prices, rows, bottleneck, plan, psu_watt, periphs,
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>电脑配置评测与升级报告</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230F766E'/%3E%3Ctext x='32' y='45' font-size='38' text-anchor='middle' fill='white'%3EP%3C/text%3E%3C/svg%3E">
-<script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js"></script>
 <style>
   * {{ box-sizing:border-box; }}
   body {{ margin:0; background:#0b1018 radial-gradient(900px 500px at 15% -10%, #16233d 0%, rgba(11,16,24,0) 60%) no-repeat;
@@ -1271,8 +1302,8 @@ def build_html(cfg, prices, rows, bottleneck, plan, psu_watt, periphs,
              margin-top:24px; font-size:12.5px; color:#a3aec2; line-height:1.9; }}
   .banner b {{ color:#ffb45c; }}
   #radar-chart {{ width:100%; height:300px; }}
-  .radar-wrap {{ display:flex; align-items:center; gap:28px; }}
-  .radar-wrap #radar-chart {{ flex:1 1 auto; min-width:0; }}
+  .radar-wrap {{ display:flex; align-items:center; justify-content:center; gap:36px; }}
+  .radar-wrap #radar-chart {{ flex:0 0 auto; width:min(100%, 520px); display:flex; align-items:center; justify-content:center; }}
   .radar-side {{ flex:0 0 288px; padding-left:26px; border-left:1px solid #1d2637; }}
   .rs-avg {{ display:flex; align-items:baseline; gap:6px; margin-bottom:16px; }}
   .rs-avg span {{ color:#8a94a8; font-size:12.5px; }}
@@ -1328,7 +1359,7 @@ def build_html(cfg, prices, rows, bottleneck, plan, psu_watt, periphs,
   <div class="card">
     <div class="card-title">评分雷达图 · 核心{dim_n}维</div>
     <div class="radar-wrap">
-      <div id="radar-chart"></div>
+      <div id="radar-chart">{radar_svg}</div>
       <div class="radar-side">
         <div class="rs-avg"><span>核心平均</span><b>{avg_score}</b><i>/ 10</i></div>
         {radar_side_rows}
@@ -1361,13 +1392,6 @@ def build_html(cfg, prices, rows, bottleneck, plan, psu_watt, periphs,
     购买前请点「比价」链接确认电商实时价。
   </div>
 </div>
-<script>
-  try {{
-    var chart = echarts.init(document.getElementById('radar-chart'));
-    chart.setOption({radar_option});
-    window.addEventListener('resize', function(){{ chart.resize(); }});
-  }} catch(e) {{ console.log('雷达图加载失败', e); }}
-</script>
 </body>
 </html>"""
 

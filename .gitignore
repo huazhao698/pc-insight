@@ -33,3 +33,4 @@ test_io.txt
 # 本机实机数据（含个人硬件配置，禁止入库/打包）
 data/config.json
 data/config.local.json
+output/
