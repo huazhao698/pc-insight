@@ -1,0 +1,212 @@
+{
+  "coverage": "41/2116",
+  "models": {
+    "A520M-A PRO": {
+      "cat": "mbo",
+      "zol": "https://detail.zol.com.cn/motherboard/index1336519.shtml",
+      "zol_name": "微星A520M-A PRO"
+    },
+    "AMD Ryzen 5 5500X3D": {
+      "cat": "cpu",
+      "zol": "https://detail.zol.com.cn/cpu/index2162065.shtml",
+      "zol_name": "AMD Ryzen 5 5500X3D"
+    },
+    "AMD Ryzen 5 5600": {
+      "cat": "cpu",
+      "zol": "https://detail.zol.com.cn/cpu/index1403088.shtml",
+      "zol_name": "AMD Ryzen 5 5600"
+    },
+    "AMD Ryzen 5 5600X": {
+      "cat": "cpu",
+      "zol": "https://detail.zol.com.cn/cpu/index1342305.shtml",
+      "zol_name": "AMD Ryzen 5 5600X"
+    },
+    "AMD Ryzen 5 7500F": {
+      "cat": "cpu",
+      "zol": "https://detail.zol.com.cn/cpu/index1796349.shtml",
+      "zol_name": "AMD Ryzen 5 7500F"
+    },
+    "AMD Ryzen 5 9600X": {
+      "cat": "cpu",
+      "zol": "https://detail.zol.com.cn/cpu/index2018967.shtml",
+      "zol_name": "AMD Ryzen 5 9600X"
+    },
+    "AMD Ryzen 7 5700X": {
+      "cat": "cpu",
+      "zol": "https://detail.zol.com.cn/cpu/index1403089.shtml",
+      "zol_name": "AMD Ryzen 7 5700X"
+    },
+    "AMD Ryzen 7 7800X3D": {
+      "cat": "cpu",
+      "zol": "https://detail.zol.com.cn/cpu/index1440585.shtml",
+      "zol_name": "AMD Ryzen 7 7800X3D"
+    },
+    "AMD Ryzen 7 9700X": {
+      "cat": "cpu",
+      "zol": "https://detail.zol.com.cn/cpu/index2018966.shtml",
+      "zol_name": "AMD Ryzen 7 9700X"
+    },
+    "AMD Ryzen 7 9800X3D": {
+      "cat": "cpu",
+      "zol": "https://detail.zol.com.cn/cpu/index2113342.shtml",
+      "zol_name": "AMD Ryzen 7 9800X3D"
+    },
+    "AMD Ryzen 7 9850X3D": {
+      "cat": "cpu",
+      "zol": "https://detail.zol.com.cn/cpu/index2158673.shtml",
+      "zol_name": "AMD Ryzen 7 9850X3D"
+    },
+    "AMD Ryzen 9 5900XT": {
+      "cat": "cpu",
+      "zol": "https://detail.zol.com.cn/cpu/index2179823.shtml",
+      "zol_name": "AMD Ryzen 9 5900XT"
+    },
+    "B365M AORUS ELITE": {
+      "cat": "mbo",
+      "zol": "https://detail.zol.com.cn/motherboard/index1276536.shtml",
+      "zol_name": "技嘉B365M AORUS ELITE"
+    },
+    "B450M MORTAR MAX": {
+      "cat": "mbo",
+      "zol": "https://detail.zol.com.cn/motherboard/index1288908.shtml",
+      "zol_name": "微星B450M MORTAR MAX"
+    },
+    "B760MD4-W": {
+      "cat": "mbo",
+      "zol": "https://detail.zol.com.cn/motherboard/index1441184.shtml",
+      "zol_name": "铭瑄 MS-终结者 B760M D4 W"
+    },
+    "B850 AORUS ELITE-P ICE": {
+      "cat": "mbo",
+      "zol": "https://detail.zol.com.cn/motherboard/index2177218.shtml",
+      "zol_name": "技嘉B850 AORUS ELITE-P ICE"
+    },
+    "CORE GX-650": {
+      "cat": "psu",
+      "zol": "https://detail.zol.com.cn/power/index1289953.shtml",
+      "zol_name": "海韵CORE GX-650"
+    },
+    "FOCUS GX-1000": {
+      "cat": "psu",
+      "zol": "https://detail.zol.com.cn/power/index1379640.shtml",
+      "zol_name": "海韵FOCUS GX-1000"
+    },
+    "FOCUS GX-750": {
+      "cat": "psu",
+      "zol": "https://detail.zol.com.cn/power/index1379618.shtml",
+      "zol_name": "海韵FOCUS GX-750"
+    },
+    "FOCUS GX-850": {
+      "cat": "psu",
+      "zol": "https://detail.zol.com.cn/power/index1379628.shtml",
+      "zol_name": "海韵FOCUS GX-850"
+    },
+    "H510M-K M.2 V20": {
+      "cat": "mbo",
+      "zol": "https://detail.zol.com.cn/motherboard/index1367196.shtml",
+      "zol_name": "七彩虹H510M-K M.2 V20"
+    },
+    "H610M-K DDR4": {
+      "cat": "mbo",
+      "zol": "https://detail.zol.com.cn/motherboard/index2070828.shtml",
+      "zol_name": "技嘉H610M K DDR4"
+    },
+    "H610M-K M.2 V20": {
+      "cat": "mbo",
+      "zol": "https://detail.zol.com.cn/motherboard/index1631527.shtml",
+      "zol_name": "七彩虹H610M-K M.2 V20"
+    },
+    "MAG B365M MORTAR": {
+      "cat": "mbo",
+      "zol": "https://detail.zol.com.cn/motherboard/index1283449.shtml",
+      "zol_name": "微星MAG B365M MORTAR"
+    },
+    "MAG B550M MORTAR WIFI": {
+      "cat": "mbo",
+      "zol": "https://detail.zol.com.cn/motherboard/index1327592.shtml",
+      "zol_name": "微星MAG B550M MORTAR WIFI"
+    },
+    "MPG A850GS PCIE5": {
+      "cat": "psu",
+      "zol": "https://detail.zol.com.cn/power/index2124581.shtml",
+      "zol_name": "微星MPG A850GS PCIE5"
+    },
+    "PRIME PX-1600": {
+      "cat": "psu",
+      "zol": "https://detail.zol.com.cn/power/index2105041.shtml",
+      "zol_name": "海韵PRIME PX-1600"
+    },
+    "PRO H610M-E DDR4": {
+      "cat": "mbo",
+      "zol": "https://detail.zol.com.cn/motherboard/index1544325.shtml",
+      "zol_name": "微星PRO H610M-E DDR4"
+    },
+    "TR-KG750-W": {
+      "cat": "psu",
+      "zol": "https://detail.zol.com.cn/power/index2124586.shtml",
+      "zol_name": "利民TR-KG750-W"
+    },
+    "TUF B360M-PLUS GAMING": {
+      "cat": "mbo",
+      "zol": "https://detail.zol.com.cn/motherboard/index1222920.shtml",
+      "zol_name": "华硕TUF B360M-PLUS GAMING"
+    },
+    "TUF GAMING B850M-PLUS": {
+      "cat": "mbo",
+      "zol": "https://detail.zol.com.cn/motherboard/index2118288.shtml",
+      "zol_name": "华硕TUF GAMING B850M-PLUS"
+    },
+    "TUF GAMING X570-PLUS": {
+      "cat": "mbo",
+      "zol": "https://detail.zol.com.cn/motherboard/index1282978.shtml",
+      "zol_name": "华硕TUF GAMING X570-PLUS"
+    },
+    "WD500K": {
+      "cat": "psu",
+      "zol": "https://detail.zol.com.cn/power/index1208867.shtml",
+      "zol_name": "航嘉WD500K"
+    },
+    "WD600K": {
+      "cat": "psu",
+      "zol": "https://detail.zol.com.cn/power/index1228004.shtml",
+      "zol_name": "航嘉WD600K"
+    },
+    "WD650K": {
+      "cat": "psu",
+      "zol": "https://detail.zol.com.cn/power/index1319776.shtml",
+      "zol_name": "航嘉WD650K"
+    },
+    "WD750K全模组": {
+      "cat": "psu",
+      "zol": "https://detail.zol.com.cn/power/index1403112.shtml",
+      "zol_name": "航嘉WD750K全模组"
+    },
+    "X470 GAMING PLUS": {
+      "cat": "mbo",
+      "zol": "https://detail.zol.com.cn/motherboard/index1212025.shtml",
+      "zol_name": "微星X470 GAMING PLUS"
+    },
+    "X570 GAMING PLUS": {
+      "cat": "mbo",
+      "zol": "https://detail.zol.com.cn/motherboard/index1282863.shtml",
+      "zol_name": "微星MPG X570 GAMING PLUS"
+    },
+    "Z390 AORUS PRO": {
+      "cat": "mbo",
+      "zol": "https://detail.zol.com.cn/motherboard/index1233486.shtml",
+      "zol_name": "技嘉Z390 AORUS PRO"
+    },
+    "Z390 UD": {
+      "cat": "mbo",
+      "zol": "https://detail.zol.com.cn/motherboard/index1233529.shtml",
+      "zol_name": "技嘉Z390 UD"
+    },
+    "黑暗骑士650DK": {
+      "cat": "psu",
+      "zol": "https://detail.zol.com.cn/power/index1901998.shtml",
+      "zol_name": "爱国者黑暗骑士650DK"
+    }
+  },
+  "note": "型号 -> ZOL 详情页；仅收录名称严格对齐的型号",
+  "updatedAt": "2026-12-08"
+}

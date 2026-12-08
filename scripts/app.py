@@ -321,7 +321,7 @@ except Exception:
     HAS_TK = False
 
 # ================= 视觉主题 =================
-VERSION = "v2.6.4"
+VERSION = "v2.6.5"
 APP_NAME    = "电脑智评"
 APP_NAME_EN = "PCInsight"
 APP_TAGLINE = "配置评测 · 硬件天梯 · 升级方案"
@@ -370,7 +370,7 @@ PALETTES = {
     },
     "light": {
         "BG": "#ffffff", "PANEL": "#f5f7fc", "CARD": "#fbfcfe", "CARD2": "#edf1f8",
-        "BORDER": "#d8dfeb", "TEXT": "#0f172a", "MUTED": "#4d5a73", "SUBTLE": "#77839a",
+        "BORDER": "#d8dfeb", "TEXT": "#0f172a", "MUTED": "#3f4c63", "SUBTLE": "#5a6679",
         "ACCENT": "#1f5fd6", "ACCENT2": "#b45309", "GREEN": "#0b7a5e", "RED": "#c9291d",
         "HEADER": "#f7f9fd", "BAR": "#f2f5fa", "ROW_ALT": "#f4f7fc",
         "HEADER_TITLE": "#0f172a", "ON_ACCENT": "#ffffff",
@@ -378,13 +378,13 @@ PALETTES = {
         "SOFT_BG": "#e8f0ff", "SOFT_HOV": "#d8e5ff",
         "DANGER_BG": "#fdecea", "DANGER_HOV": "#fadad7",
         "SEL_BG": "#d7e4ff", "SEL_FG": "#0f172a",
-        "TH_BG": "#edf1f8", "TH_FG": "#445069", "TH_HOV": "#e2e8f4",
+        "TH_BG": "#edf1f8", "TH_FG": "#3c465a", "TH_HOV": "#e2e8f4",
         "TAB_BG": "#edf1f8", "TAB_SEL": "#ffffff", "TAB_HOV": "#e7edf9",
         "CAT_ROW": "#eaf0f9", "FLAT": "#41506a", "MID": "#2a6ae0",
-        "FAINT": "#8a95a8", "FAINT2": "#808b9e", "HINT": "#7b8799",
+        "FAINT": "#6a7484", "FAINT2": "#626c7b", "HINT": "#66707f",
         "TIP_BG": "#ffffff", "TOAST_BG": "#ffffff", "NAVBOX_BORDER": "#e1e7f2",
-        "TEXT_SOFT": "#22304a", "NOTE": "#56637a", "DETAIL_KEY": "#5b6982",
-        "LIST_SEL": "#cfe0ff", "DISABLED_FG": "#9aa4b5",
+        "TEXT_SOFT": "#22304a", "NOTE": "#4b576b", "DETAIL_KEY": "#4b5870",
+        "LIST_SEL": "#cfe0ff", "DISABLED_FG": "#7c8697",
     },
 }
 
@@ -2932,9 +2932,33 @@ def _enable_dpi_awareness():
         pass
 
 
+def _run_collect_cli(argv):
+    """--collect-prices 模式：把剩余参数原样交给 collect_prices，全程不出窗口、不写 GUI"""
+    rest = [a for a in argv[1:] if a != "--collect-prices"]
+    try:
+        sp = resource_path("scripts")
+        if sp and sp not in sys.path:
+            sys.path.insert(0, sp)
+        import collect_prices
+        return collect_prices.main(rest) or 0
+    except Exception as e:
+        try:
+            log_dir = os.path.join(os.environ.get("TEMP") or "", "pc_config_helper", "logs")
+            os.makedirs(log_dir, exist_ok=True)
+            with open(os.path.join(log_dir, "collect.log"), "a", encoding="utf-8") as f:
+                f.write("%s collect-prices failed: %s\n" % (time.strftime("%Y-%m-%d %H:%M:%S"), e))
+        except Exception:
+            pass
+        return 1
+
+
 def main():
     if "--selftest" in sys.argv:
         return run_selftest(sys.argv)
+    if "--collect-prices" in sys.argv:
+        # 静默采集模式：打包后的 PCInsight.exe 是 --windowed 程序，没有控制台，
+        # 计划任务直接调它只会在后台跑，不会弹出任何黑框
+        return _run_collect_cli(sys.argv)
     try:
         prices, periphs = load_builtin_data()
     except Exception as e:

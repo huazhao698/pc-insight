@@ -8,14 +8,25 @@
   4. 价格快照与提醒：详情里给快照价 / 采集日 / 是否较旧 / 走势，本机记录历史快照；
      收藏或任意型号可设目标价，后台定时比对，跌破目标价弹提示并记日志
 """
+import json
 import os
 import sys
+import threading
 import tkinter as tk
 from tkinter import ttk, simpledialog, messagebox
 import tkinter.font as tkfont
 
 from . import data as tier_data
 from . import store as tier_store
+
+try:
+    import price_hist
+except Exception:  # 打包环境缺模块时降级为「未接入采集」
+    price_hist = None
+try:
+    import price_live
+except Exception:
+    price_live = None
 
 DEFAULTS = {
     "FONT": "Microsoft YaHei UI", "C_BG": "#0b1018", "C_PANEL": "#101724",
@@ -58,8 +69,32 @@ class TierPage(object):
         self.cat = "cpu"
         self._alert_job = None
         self._rows_cache = []
+        self._urls = None          # 型号 -> ZOL 详情页（可自动采集范围）
+        self._aggs = {}            # 型号 -> 本机采集历史聚合
+        self._collecting = False
+        self._collect_msg = ""
 
         self.frame = self._build(parent)
+        # 后台自动补价：界面稳定 25 秒后再静默采 3 个「最久没采」的型号，
+        # 全程无窗口、无按钮阻塞；用户手动点「抓最新价」会接管这一轮
+        try:
+            self.app.root.after(25000, self._auto_collect_once)
+        except Exception:
+            pass
+
+    def _auto_collect_once(self):
+        if self._collecting:
+            return
+        try:
+            self._load_price_side()
+            if not self._urls:
+                return
+            names = price_hist.pick_least_recent(list(self._urls.keys()), 3)
+            if not names:
+                return
+            self._collect_batch(names, quiet=True)
+        except Exception:
+            pass
 
     # ---------------- 小工具 ----------------
     def btn(self, parent, text, cmd, kind="ghost"):
@@ -115,7 +150,7 @@ class TierPage(object):
                          height=height, style="Treeview", selectmode=selectmode)
         for key, label, width, anchor in cols:
             t.heading(key, text=label)
-            t.column(key, width=width, anchor=anchor, stretch=(key == "name"))
+            t.column(key, width=width, anchor=anchor, stretch=False)
         t.tag_configure("z0", background=self.C_CARD)
         t.tag_configure("z1", background=self.C_ROW_ALT)
         t.tag_configure("fav", foreground=self.C_ACCENT2)
@@ -147,7 +182,9 @@ class TierPage(object):
                        activeforeground=self.C_TEXT, font=self.fnt(10),
                        bd=0, highlightthickness=0).pack(side="left", padx=(0, 10))
 
-        self.btn(acts, "刷新列表", self.refresh, kind="soft").pack(side="left")
+        self.btn(acts, "刷新列表", self.refresh, kind="soft").pack(side="left", padx=(0, 8))
+        self.btn_collect = self.btn(acts, "抓最新价", self._collect_prices, kind="soft")
+        self.btn_collect.pack(side="left")
 
         # 搜索条
         bar = tk.Frame(page, bg=self.C_BG)
@@ -346,18 +383,22 @@ class TierPage(object):
             except Exception:
                 need = base
             return max(base, need)
+        # 价格三列紧跟型号：窄窗口下先保证「型号 + 今日价 + 基线 + 30 天低」可见，
+        # 参数列排在后面，需要时横向滚动查看
+        cols.append(("price", "参考价", fit("参考价", 60), "e"))
+        cols.append(("baseline", "基线", fit("基线", 50), "e"))
+        cols.append(("low30", "30天低", fit("30天低", 58), "e"))
         for key in short:
             label = labels.get(key, key)
             if key == "score":
                 label = tier_data.SCORE_LABEL[self.cat]
             cols.append((key, label, fit(label, widths.get(key, 84)), "center"))
-        cols.append(("price", "参考价", fit("参考价", 66), "e"))
         cols.append(("fav", "收藏", fit("收藏", 46), "center"))
         cols[0] = ("pos", "名次", fit("名次", 48), "center")
         self.tree.configure(columns=[c[0] for c in cols])
         for key, label, width, anchor in cols:
             self.tree.heading(key, text=label)
-            self.tree.column(key, width=width, anchor=anchor, stretch=(key == "name"))
+            # 型号列不参与拉伸：宽度由 _autosize_name 保证可读，其余列平分剩余空间\n            self.tree.column(key, width=width, anchor=anchor, stretch=False)
         self._col_widths = {c[0]: c[2] for c in cols}
         self.lbl_list_title.configure(text=tier_data.CAT_LABEL[self.cat] + "榜单")
 
@@ -373,7 +414,8 @@ class TierPage(object):
         avail = self.tree.winfo_width()
         if avail > 200:
             room = avail - other - 8
-            width = max(130, min(need, max(130, room)))
+            # 型号列至少留 190px，宁可出现横向滚动条，也不把型号截成「AMD Ryzen」
+            width = max(190, min(need, 220))
         else:
             width = max(130, min(need, 240))
         try:
@@ -385,6 +427,7 @@ class TierPage(object):
         order = {"按名次": "rank", "按定位分": "score", "按价格": "price"}.get(self.order_var.get(), "rank")
         brand = self.brand_var.get()
         favs = self.store.fav_set(self.cat)
+        self._load_price_side()
         rows = self.data.search(self.cat, self._kw(), brand,
                                 only_fav=(favs if self.only_fav_var.get() else None),
                                 order=order)
@@ -393,23 +436,157 @@ class TierPage(object):
         short = tier_data.SHORT_COLS[self.cat]
         for i, r in enumerate(rows):
             p = self.data.price_of(r["name"])
-            vals = [r.get("rank") or "—", r["name"]]
+            age = self.data.price_age(p) if p else None
+            a = self._aggs.get(r["name"]) or {}
+            # 参考价优先用本机刚采到的价（30 天内），否则退回离线快照；
+            # 快照超 30 天加 * 号，让人一眼看出这条不是现价
+            if a.get("last_price") and a.get("state") in ("fresh", "stale"):
+                price_txt = "%d 元" % a["last_price"]
+            elif p:
+                price_txt = "%s 元%s" % (p["price"], "*" if (age is not None and age > 30) else "")
+            else:
+                price_txt = "—"
+            b, lo = a.get("baseline"), a.get("low")
+            vals = [r.get("rank") or "—", r["name"], price_txt,
+                    ("%d" % b) if b else "—", ("%d" % lo) if lo else "—"]
             for key in short:
                 vals.append(r.get(key) if r.get(key) not in (None, "") else "—")
-            vals.append(("%s 元" % p["price"]) if p else "—")
             is_fav = (r["cat"], r["name"]) in favs
             vals.append("★" if is_fav else "")
             tag = (("z0",) if i % 2 == 0 else ("z1",)) + (("fav",) if is_fav else ())
             self.tree.insert("", "end", iid="%s|%s" % (r["cat"], r["name"]),
                              values=vals, tags=tag)
+        # 初次建列时表格还没映射，ttk 会把列宽重置成默认 200；映射后按设计宽度再落一次，
+        # 否则 9 列各 200px 会把左侧卡片撑到把右侧详情面板挤出窗口
+        for k, w in getattr(self, "_col_widths", {}).items():
+            try:
+                self.tree.column(k, width=w)
+            except Exception:
+                pass
         self._autosize_name()
         tip = "共 %d 款" % len(rows)
         if self.data.load_errors:
             tip += " · 数据有缺：" + self.data.load_errors[0]
-        self.lbl_status.configure(text="%s   ·   数据更新 %s   ·   价格快照 %s" % (
+        tip += " · 已接入实时采集 %d 款 / 全库 %d 款" % (len(self._urls), self._total_models())
+        if self._aggs:
+            tip += " · 本机价格样本 %d 条" % sum((v or {}).get("samples", 0) for v in self._aggs.values())
+        tip += " · 参考价带 * 表示快照超 30 天"
+        if self._collect_msg:
+            tip += " · " + self._collect_msg
+        self.lbl_status.configure(text="%s\n数据更新 %s   ·   价格快照 %s" % (
             tip, self.data.updated_at, self.data.price_updated))
         self._refresh_fav_tab()
         self._refresh_compare_tab()
+
+    # ---------------- 价格采集（本机历史 + ZOL 实时） ----------------
+    def _total_models(self):
+        try:
+            return sum(len(v) for v in (self.data.cats or {}).values())
+        except Exception:
+            return 0
+
+    def _load_price_side(self):
+        """读采集映射与历史聚合；两者都缺时静默降级，不阻塞天梯页"""
+        if self._urls is None:
+            self._urls = {}
+            try:
+                path = os.path.join(self.data.base_dir, "data", "tier_price_urls.json")
+                with open(path, "r", encoding="utf-8") as f:
+                    self._urls = (json.load(f).get("models") or {})
+            except Exception:
+                self._urls = {}
+        if price_hist:
+            try:
+                self._aggs = price_hist.agg_all() or {}
+            except Exception:
+                self._aggs = {}
+
+    def _collect_prices(self):
+        if self._collecting:
+            self.app.toast("正在采集，稍等这一轮结束", "warn")
+            return
+        if not price_live:
+            self.app.toast("采集模块缺失，仅显示已有历史", "warn")
+            return
+        self._load_price_side()
+        if not self._urls:
+            self.app.toast("没有可采集的型号映射（data/tier_price_urls.json 为空）", "warn")
+            return
+        # 只采当前分类里已接入的型号，且最久没采的优先，单次上限 20 个控制时长
+        names = [r["name"] for r in self.data.search(self.cat, "", "全部品牌") if r["name"] in self._urls]
+        if not names:
+            self.app.toast("当前分类还没有接入采集的型号", "warn")
+            return
+        try:
+            names = price_hist.pick_least_recent(names, 20) if price_hist else names[:20]
+        except Exception:
+            names = names[:20]
+        self._collect_batch(names, quiet=False)
+
+    def _collect_batch(self, names, quiet=False):
+        """采集线程：quiet=True 时只写历史与状态栏，不弹提示、不禁用按钮"""
+        self._collecting = True
+        self._collect_msg = "采集中 0/%d" % len(names)
+        if not quiet:
+            try:
+                self.btn_collect.configure(state="disabled")
+            except Exception:
+                pass
+        self.refresh()
+        names = list(names)
+        urls = dict(self._urls)
+        cat = self.cat
+
+        def work():
+            ok, fail = 0, 0
+            for i, n in enumerate(names, 1):
+                try:
+                    m = urls.get(n) or {}
+                    rec, why = price_live.collect_one(
+                        n, m.get("cat") or cat, m.get("zol"))
+                    if rec:
+                        price_hist.append([rec])
+                        ok += 1
+                    else:
+                        fail += 1
+                        price_hist.save_errors([{"name": n, "cat": m.get("cat") or cat,
+                                                 "reason": why or "未取到"}])
+                except Exception as e:
+                    fail += 1
+                    try:
+                        price_hist.save_errors([{"name": n, "cat": cat,
+                                                 "reason": str(e)[:80]}])
+                    except Exception:
+                        pass
+                self._collect_msg = "采集中 %d/%d（成功 %d）" % (i, len(names), ok)
+                try:
+                    self.app.root.after(0, self._collect_tick)
+                except Exception:
+                    pass
+            self._collect_msg = "本轮采集完成：成功 %d / 失败 %d" % (ok, fail)
+            self._collecting = False
+            try:
+                self.app.root.after(0, lambda: self._collect_done(quiet))
+            except Exception:
+                pass
+        threading.Thread(target=work, daemon=True).start()
+
+    def _collect_tick(self):
+        try:
+            self.lbl_status.configure(text="%s\n数据更新 %s   ·   价格快照 %s" % (
+                "共 %d 款 · %s" % (len(self._rows_cache), self._collect_msg),
+                self.data.updated_at, self.data.price_updated))
+        except Exception:
+            pass
+
+    def _collect_done(self, quiet=False):
+        try:
+            self.btn_collect.configure(state="normal")
+        except Exception:
+            pass
+        self.refresh()
+        if not quiet:
+            self.app.toast(self._collect_msg, "ok")
 
     def _selected(self):
         sel = self.tree.selection()
@@ -431,7 +608,28 @@ class TierPage(object):
         if snap:
             txt += "\n\n— 本机记录的价格快照（每次查看/检查时记一条）—\n  " + \
                    " → ".join("%s %s元" % (s.get("date"), s.get("price")) for s in snap[-10:])
+        txt += self._price_side_text(r["name"])
         self._fill_detail(txt)
+
+    def _price_side_text(self, name):
+        """把「这条价格从哪来、什么时候采的、样本够不够」写进详情，便于复核"""
+        out = []
+        m = (self._urls or {}).get(name)
+        if m:
+            out.append("价格采集（来源 ZOL 媒体参考价，非电商实时成交价）")
+            out.append("  采集对象：" + str(m.get("zol_name") or name))
+            out.append("  详情页：" + str(m.get("zol") or "—"))
+        else:
+            out.append("价格采集：该型号未接入自动采集（不推算、不用同族价顶替）")
+        a = (self._aggs or {}).get(name)
+        if a:
+            out.append("  " + (price_hist.describe(a) if price_hist else ""))
+            out.append("  有效样本 %d / 累计 %d 条；基线取近 90 天中位数（样本≥3 才给），"
+                       "近 30 天低只统计 30 天内的采集值" % (
+                           a.get("samples_valid", 0), a.get("samples", 0)))
+        else:
+            out.append("  本机尚无该型号采集记录：基线 / 30 天低显示 —")
+        return "\n\n— " + "\n  ".join(out) if out else ""
 
     # ---------------- 收藏 ----------------
     def _toggle_fav(self):

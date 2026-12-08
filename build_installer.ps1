@@ -1,9 +1,9 @@
-﻿# V2.6.4 安装包构建脚本
-# 前置：先运行 build.ps1 生成 release\v2.6.4\PCInsight.exe
-# 产物：release\v2.6.4\PCInsight-Setup.exe（单文件安装程序，内含主程序与卸载组件）
+﻿# V2.6.5 安装包构建脚本
+# 前置：先运行 build.ps1 生成 release\v2.6.5\PCInsight.exe
+# 产物：release\v2.6.5\PCInsight-Setup.exe（单文件安装程序，内含主程序与卸载组件）
 param(
   [string]$Python = "",
-  [string]$Tag = "v2.6.4"
+  [string]$Tag = "v2.6.5"
 )
 
 $ErrorActionPreference = 'Stop'
@@ -22,6 +22,7 @@ if (-not $Python) {
 }
 if (-not $Python) { throw "未找到 python.exe，请用 -Python 指定路径" }
 $root = Split-Path -Parent $MyInvocation.MyCommand.Path
+if (-not $root) { $root = (Get-Location).Path }
 Set-Location $root
 
 $appExe = Join-Path $root "release\$Tag\PCInsight.exe"
@@ -49,15 +50,14 @@ if (-not ($bytes.Length -ge 3 -and $bytes[0] -eq 0xEF -and $bytes[1] -eq 0xBB -a
   [IO.File]::WriteAllText($unPs, $text, (New-Object Text.UTF8Encoding($true)))
 }
 
-& $Python -m PyInstaller --noconfirm --clean `
-  --onefile --windowed `
-  --name "PCInsight-Setup" `
-  --icon (Join-Path $root "assets\app.ico") `
-  --add-data "$(Join-Path $root 'installer\payload');payload" `
-  --distpath $dist `
-  --workpath $work `
-  --specpath $work `
-  (Join-Path $root "installer\installer.py")
+$piArgs = @("-m", "PyInstaller", "--noconfirm", "--clean", "--onefile", "--windowed",
+            "--name", "PCInsight-Setup",
+            "--add-data", ((Join-Path $root "installer\payload") + ":payload"),
+            "--distpath", $dist, "--workpath", $work, "--specpath", $work)
+$icon = Join-Path $root "assets\app.ico"
+if (Test-Path -LiteralPath $icon) { $piArgs += @("--icon", $icon) }
+$piArgs += (Join-Path $root "installer\installer.py")
+& $Python @piArgs
 if ($LASTEXITCODE -ne 0) { throw "安装包构建失败: $LASTEXITCODE" }
 
 $setup = Join-Path $dist "PCInsight-Setup.exe"

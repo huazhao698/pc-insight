@@ -14,13 +14,13 @@ VSVersionInfo(
       StringTable(
         u'080404b0',
         [StringStruct(u'CompanyName', u'PCInsight'),
-         StringStruct(u'FileDescription', u'电脑智评 PCInsight V2.6.4（性能优化版：检测提速 + 首屏秒开）'),
-         StringStruct(u'FileVersion', u'2.6.4.0'),
+         StringStruct(u'FileDescription', u'电脑智评 PCInsight V2.6.5（价格版：实时采集 + 基线 + 近30天低）'),
+         StringStruct(u'FileVersion', u'2.6.5.0'),
          StringStruct(u'InternalName', u'PCInsight'),
          StringStruct(u'LegalCopyright', u'GPL-3.0 · 开源项目'),
          StringStruct(u'OriginalFilename', u'PCInsight.exe'),
          StringStruct(u'ProductName', u'电脑智评 PCInsight'),
-         StringStruct(u'ProductVersion', u'2.6.4.0')])
+         StringStruct(u'ProductVersion', u'2.6.5.0')])
     ]),
     VarFileInfo([VarStruct(u'Translation', [2052, 1200])])
   ]

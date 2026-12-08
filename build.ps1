@@ -1,9 +1,9 @@
-﻿# V2.6.4 构建脚本（含硬件天梯；安装版主程序，不覆盖 dist 与历史产物）
+﻿# V2.6.5 构建脚本（含硬件天梯；安装版主程序，不覆盖 dist 与历史产物）
 # 用法：powershell -ExecutionPolicy Bypass -File build.ps1
-# 产物：release\v2.6.4\PCInsight.exe
+# 产物：release\v2.6.5\PCInsight.exe
 param(
   [string]$Python = "",
-  [string]$Tag = "v2.6.4",
+  [string]$Tag = "v2.6.5",
   [string]$Name = "PCInsight"
 )
 
@@ -59,19 +59,28 @@ foreach ($skip in @("config.json", "peripherals.json", "host_notes.json", "confi
   Write-Host "打包时不包含: data\$skip（若存在）"
 }
 
-& $Python -m PyInstaller --noconfirm --clean `
-  --onefile --windowed `
-  --name $Name `
-  @iconArg `
-  --version-file (Join-Path $root "assets\version_info.txt") `
-  --distpath $dist `
-  --workpath $work `
-  --specpath $work `
-  --add-data "$dataStage;data" `
-  --add-data "$(Join-Path $root 'scripts');scripts" `
-  --add-data "$(Join-Path $root 'assets');assets" `
-  --add-data "$(Join-Path $root 'detect_config.ps1');." `
-  (Join-Path $root "scripts\app.py")
+# 用数组传参：每个参数是独立字符串，避免 PowerShell 把 "源:目标" 二次拆分。
+# --icon 必须排在 "-m PyInstaller" 之后、脚本路径之前，否则会被 python.exe 当成自己的参数。
+$piArgs = @(
+  "-m", "PyInstaller",
+  "--noconfirm", "--clean",
+  "--onefile", "--windowed",
+  "--name", $Name,
+  "--hidden-import", "collect_prices",
+  "--hidden-import", "price_live",
+  "--hidden-import", "price_hist",
+  "--version-file", (Join-Path $root "assets\version_info.txt"),
+  "--distpath", $dist,
+  "--workpath", $work,
+  "--specpath", $work,
+  "--add-data", ($dataStage + ":data"),
+  "--add-data", ((Join-Path $root "scripts") + ":scripts"),
+  "--add-data", ((Join-Path $root "assets") + ":assets"),
+  "--add-data", ((Join-Path $root "detect_config.ps1") + ":.")
+)
+if ($iconArg.Count -gt 0) { $piArgs += $iconArg }
+$piArgs += (Join-Path $root "scripts\app.py")
+& $Python @piArgs
 if ($LASTEXITCODE -ne 0) { throw "PyInstaller 构建失败: $LASTEXITCODE" }
 
 $exe = Join-Path $dist "$Name.exe"
