@@ -12,6 +12,7 @@
 import json
 import os
 import statistics
+import time
 from datetime import datetime
 
 FRESH_DAYS = 7          # 7 天内算「新鲜」
@@ -44,14 +45,25 @@ def errors_path():
 
 # ---------------- 写入 ----------------
 def append(records):
-    """追加成功记录（每行一条 JSON），返回写入条数"""
+    """追加成功记录（每行一条 JSON），返回写入条数
+
+    整批拼成一次 write，避免多行被拆成多次调用后与另一进程的行交错成半行；
+    Windows 上偶发共享冲突时退避重试，仍失败返回 0（调用方可提示「写入失败」）。
+    """
     if not records:
         return 0
     path = history_path()
-    with open(path, "a", encoding="utf-8") as f:
-        for r in records:
-            f.write(json.dumps(r, ensure_ascii=False, sort_keys=True) + "\n")
-    return len(records)
+    payload = "".join(json.dumps(r, ensure_ascii=False, sort_keys=True) + "\n" for r in records)
+    for attempt in range(4):
+        try:
+            with open(path, "a", encoding="utf-8") as f:
+                f.write(payload)
+            return len(records)
+        except PermissionError:
+            time.sleep(0.05 * (attempt + 1))
+        except Exception:
+            return 0
+    return 0
 
 
 def save_errors(fails, stamp=None):
@@ -190,13 +202,31 @@ def last_at(name):
     return str(recs[-1].get("at", "")) if recs else ""
 
 
+def last_at_map():
+    """一次读盘算出每个型号的最新采集时间（按型号分组的字符串时间）"""
+    groups = {}
+    for r in load():
+        n = r.get("name")
+        if not n:
+            continue
+        cur = groups.get(n)
+        at = str(r.get("at", ""))
+        if cur is None or at >= cur:
+            groups[n] = at
+    return groups
+
+
 def pick_least_recent(names, limit, now=None):
-    """按「最久没采到」排序取前 N 个，保证全库轮转有上限"""
+    """按「最久没采到」排序取前 N 个，保证全库轮转有上限
+
+    只读一次历史文件（旧实现每个型号各读一遍，41 款要扫 41 次磁盘），
+    型号数量继续增长时不再变慢。
+    """
     now = now or datetime.now()
+    last_map = last_at_map()
     rows = []
     for n in names:
-        a = last_at(n)
-        dt = _parse_at(a)
+        dt = _parse_at(last_map.get(n, ""))
         key = (now - dt).total_seconds() if dt else 10 ** 12
         rows.append((key, n))
     rows.sort(key=lambda x: -x[0])

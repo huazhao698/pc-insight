@@ -28,19 +28,28 @@ set_host_notes_path(os.path.join(BASE, "data", "host_notes.json"))
 LOG = get_logger()
 
 
+def _safe_json(path, default=None):
+    """读 JSON 出错时返回 default，命令行生成报告不会因为某个文件坏掉直接崩"""
+    try:
+        with open(path, "r", encoding="utf-8-sig") as f:
+            return json.load(f)
+    except Exception:
+        LOG.exception("读取 %s 失败，按空数据继续" % os.path.basename(path))
+        return default
+
+
 def load():
-    cfg = None
-    if os.path.exists(CONFIG_PATH):
-        with open(CONFIG_PATH, "r", encoding="utf-8-sig") as f:
-            cfg = json.load(f)
-    prices = {"categories": [], "meta": {}}
-    if os.path.exists(PRICES_PATH):
-        with open(PRICES_PATH, "r", encoding="utf-8-sig") as f:
-            prices = json.load(f)
-    periphs = []
-    if os.path.exists(PERIPH_PATH):
-        with open(PERIPH_PATH, "r", encoding="utf-8-sig") as f:
-            periphs = json.load(f).get("peripherals", [])
+    cfg = _safe_json(CONFIG_PATH) if os.path.exists(CONFIG_PATH) else None
+    if not isinstance(cfg, dict):
+        cfg = None
+    prices = _safe_json(PRICES_PATH) if os.path.exists(PRICES_PATH) else None
+    if not isinstance(prices, dict) or not isinstance(prices.get("categories"), list):
+        prices = {"categories": [], "meta": {}}
+    doc = _safe_json(PERIPH_PATH, {}) if os.path.exists(PERIPH_PATH) else {}
+    periphs = doc.get("peripherals") if isinstance(doc, dict) else None
+    if not isinstance(periphs, list):
+        periphs = []
+    periphs = [p for p in periphs if isinstance(p, dict)]
     return cfg, prices, periphs
 
 
@@ -971,9 +980,12 @@ def build_html(cfg, prices, rows, bottleneck, plan, psu_watt, periphs,
                 except Exception:
                     pass
             snaps = snaps[-10:]
+            last_cfg = None
             if len(snaps) >= 2 and cfg:
-                with open(os.path.join(snap_dir, snaps[-2]), "r", encoding="utf-8") as f:
-                    last_cfg = json.load(f)
+                last_cfg = _safe_json(os.path.join(snap_dir, snaps[-2]))
+            if not isinstance(last_cfg, dict):
+                last_cfg = None
+            if last_cfg:
                 last_cpu = (last_cfg.get("cpu") or {}).get("name", "未知")
                 last_gpu = gpu_name(last_cfg) or "未知"
                 cur_cpu = cfg["cpu"].get("name", "未知")

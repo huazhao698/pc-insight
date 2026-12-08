@@ -8,7 +8,7 @@
   4. 自动打开浏览器查看报告
 设计: 代码与行情数据全部内置打包; 实时行情缓存写系统临时目录, 桌面/程序目录零文件。
 """
-import os, sys, json, base64, socket, subprocess, tempfile, threading, webbrowser, traceback, time, re, shutil
+import os, sys, json, base64, socket, subprocess, tempfile, threading, queue, webbrowser, traceback, time, re, shutil
 from datetime import datetime
 
 # 统一日志 + 数据契约（scripts/core）
@@ -89,9 +89,27 @@ def save_peripheral_doc(periphs):
     return USER_PERIPH_PATH
 
 def load_builtin_data():
-    """读取内置行情库 + 外设库（外设已合并用户覆盖层）"""
-    with open(resource_path(os.path.join("data", "prices.json")), "r", encoding="utf-8-sig") as f:
-        prices = json.load(f)
+    """读取内置行情库 + 外设库（外设已合并用户覆盖层）
+
+    发行包里 prices.json 万一损坏或被截断，绝不能让程序起不来：
+    退回空库 + 记下原因，界面显示「行情数据缺失」，其余功能照常。
+    """
+    path = resource_path(os.path.join("data", "prices.json"))
+    prices = {"categories": [], "meta": {}}
+    try:
+        with open(path, "r", encoding="utf-8-sig") as f:
+            doc = json.load(f)
+        if not isinstance(doc, dict):
+            raise ValueError("prices.json 顶层不是对象（实际是 %s）" % type(doc).__name__)
+        if not isinstance(doc.get("categories"), list):
+            raise ValueError("prices.json 缺少 categories 列表")
+        prices = doc
+    except Exception as exc:
+        prices["meta"] = {"load_error": str(exc)}
+        try:
+            LOG.exception("行情库读取失败，按空库启动")
+        except Exception:
+            pass
     return prices, load_peripheral_doc()
 
 # ================= 实时行情 (ZOL 抓取 + 临时目录缓存) =================
@@ -101,9 +119,12 @@ def _load_live_cache():
     """读取上次实时抓取缓存: {fetched_at, items:{name:{cur,source,...}}}"""
     try:
         with open(LIVE_CACHE, "r", encoding="utf-8") as f:
-            return json.load(f)
+            d = json.load(f)
+        if isinstance(d, dict) and isinstance(d.get("items"), dict):
+            return d
     except Exception:
-        return None
+        pass
+    return None
 
 def _save_live_cache(data):
     try:
@@ -114,12 +135,21 @@ def _save_live_cache(data):
 
 def apply_live_prices(prices, live):
     """把实时抓取结果合并进行情库(内存): 覆盖 cur/source, 记录抓取时间"""
-    if not live or not live.get("items"):
+    if not isinstance(prices, dict):
+        return 0
+    if not isinstance(live, dict) or not isinstance(live.get("items"), dict):
         return 0
     items = live["items"]
     n = 0
-    for cat in prices.get("categories", []):
-        for it in cat.get("items", []):
+    cats = prices.get("categories")
+    if not isinstance(cats, list):
+        return 0
+    for cat in cats:
+        if not isinstance(cat, dict):
+            continue
+        for it in cat.get("items") or []:
+            if not isinstance(it, dict) or not it.get("name"):
+                continue
             hit = items.get(it["name"])
             if hit and hit.get("cur"):
                 it["cur"] = int(hit["cur"])
@@ -321,7 +351,7 @@ except Exception:
     HAS_TK = False
 
 # ================= 视觉主题 =================
-VERSION = "v2.6.6"
+VERSION = "v2.6.7"
 APP_NAME    = "电脑智评"
 APP_NAME_EN = "PCInsight"
 APP_TAGLINE = "配置评测 · 硬件天梯 · 升级方案"
@@ -741,6 +771,21 @@ class App:
         self.root = root
         self.theme = _apply_palette(self._load_theme())
         self.font_ratio = UI_FONT_SCALE      # 供子模块（天梯页）同步列宽
+        # 行情库容错：结构不对时按空库启动，宁可少一页数据，也不能起不来
+        self.data_errors = []
+        self._closing = False
+        if not isinstance(prices, dict):
+            self.data_errors.append("行情库结构异常（%s），本次按空库运行" % type(prices).__name__)
+            prices = {"categories": [], "meta": {}}
+        if not isinstance(prices.get("categories"), list):
+            self.data_errors.append("行情库缺少分类列表，行情页暂空")
+            prices["categories"] = []
+        err = (prices.get("meta") or {}).get("load_error")
+        if err and not self.data_errors:
+            self.data_errors.append("行情库读取失败：%s" % err)
+        if not isinstance(periphs, list):
+            self.data_errors.append("外设数据格式异常，本次按空表运行")
+            periphs = []
         self.prices = prices
         self.periphs = periphs
         self.cfg = None
@@ -768,6 +813,9 @@ class App:
 
         self._toast_win = None
         self._toast_job = None
+        # 后台线程不能直接碰 Tk：结果统一投到队列，由主线程 80ms 轮询取走
+        self._ui_q = queue.Queue()
+        self._pump_job = None
 
         self._init_style()
         self._build_header()
@@ -777,16 +825,23 @@ class App:
         self._build_pages(body)
         self._build_statusbar()
         self.show_page("overview")
+        if self.data_errors:
+            self.set_status(self.data_errors[0])
+            try:
+                self.toast(self.data_errors[0], "warn", 6000)
+            except Exception:
+                pass
         self._update_periphs_tab()
         self._update_status_tab()
         self._update_prices_tab()
 
+        self._pump_job = self.root.after(80, self._pump_ui)
         self._apply_cache_and_autorefresh()
         self._want_report = False
         self._bind_shortcuts()
         self.root.protocol("WM_DELETE_WINDOW", self._on_close)
         self._prefill_last_result()
-        self.root.after(600, self._auto_detect)
+        self._auto_job = self.root.after(600, self._auto_detect)
         self._theme_ready = True
 
     # ---------------- 窗口记忆 / 快捷键 / 轻提示 ----------------
@@ -906,6 +961,22 @@ class App:
             pass
 
     def _on_close(self):
+        # 先立「正在关闭」旗标：后台刷新/定时检测的回调看到它就直接返回，
+        # 否则窗口销毁后回调还会去 configure，Tcl 会刷一串 invalid command name
+        self._closing = True
+        try:
+            if getattr(self, "_refresh_stop", None) is not None:
+                self._refresh_stop.set()
+        except Exception:
+            pass
+        for attr in ("_auto_job", "_toast_job", "_pump_job"):
+            try:
+                job = getattr(self, attr, None)
+                if job:
+                    self.root.after_cancel(job)
+                    setattr(self, attr, None)
+            except Exception:
+                pass
         self._save_geometry()
         try:
             self.root.destroy()
@@ -922,6 +993,8 @@ class App:
             self.root.bind_all(f"<Control-Key-{i}>", lambda e, key=k: self.show_page(key))
 
     def toast(self, msg, kind="ok", ms=2600):
+        if getattr(self, "_closing", False):
+            return
         """底部浮层轻提示，不打断操作"""
         try:
             if self._toast_win is not None:
@@ -940,6 +1013,8 @@ class App:
             pass
 
     def _toast_hide(self):
+        if getattr(self, "_closing", False):
+            return
         try:
             if self._toast_win is not None:
                 self._toast_win.destroy()
@@ -2235,7 +2310,8 @@ class App:
             psu = build_report.get_max_psu_watt(self.periphs)
             self.stat_psu[1].configure(text=f"{psu}W" if psu else "未填写", fg=C_TEXT)
             cpu = self.cfg.get("cpu", {}).get("name", "")
-            self.lbl_summary.configure(text=f"{cpu} · 共 {len(rows)} 项评测")
+            tail = "" if self.periphs else " · 外设未录入，评分偏保守"
+            self.lbl_summary.configure(text=f"{cpu} · 共 {len(rows)} 项评测{tail}")
             self.lbl_sysinfo.configure(text=self._sysinfo_text(self.cfg))
             self.lbl_driver_warn.configure(text=self._driver_warn_text(self.cfg))
             self._update_overview_db_hint()
@@ -2436,7 +2512,29 @@ class App:
         else:
             self.set_status(str(s).splitlines()[0][:120] if s else "就绪")
 
+    def _pump_ui(self):
+        """主线程统一消费后台线程的进度/结果，避免跨线程调用 Tk"""
+        if getattr(self, "_closing", False):
+            return
+        for _ in range(60):
+            try:
+                item = self._ui_q.get_nowait()
+            except queue.Empty:
+                break
+            try:
+                fn, args = item[0], item[1:]
+                if fn is None:
+                    self._on_refresh_progress(*args)
+                else:
+                    fn(*args)
+            except Exception:
+                LOG.exception("后台回调执行失败")
+        if not getattr(self, "_closing", False):
+            self._pump_job = self.root.after(80, self._pump_ui)
+
     def set_status(self, s):
+        if getattr(self, "_closing", False):
+            return
         s = " ".join(str(s or "").split())
         self.status.configure(text=s if len(s) <= 100 else s[:99] + "…")
 
@@ -2495,6 +2593,8 @@ class App:
             LOG.exception("检测结果缓存写入失败")
 
     def _auto_detect(self):
+        if getattr(self, "_closing", False):
+            return
         if self.cfg:
             return
         self.do_all(gen_report=False)
@@ -2511,12 +2611,12 @@ class App:
     def _refresh_worker(self, silent):
         try:
             def prog(d, t, name):
-                self.root.after(0, self._on_refresh_progress, d, t)
+                self._ui_q.put((None, (d, t)))
 
             ok, total, ts = refresh_live_prices(self.prices, progress=prog)
-            self.root.after(0, self._on_refresh_done, ok, total, ts, silent)
+            self._ui_q.put((self._on_refresh_done, ok, total, ts, silent))
         except Exception as e:
-            self.root.after(0, self._on_refresh_error, str(e), silent)
+            self._ui_q.put((self._on_refresh_error, str(e), silent))
 
     def _on_refresh_progress(self, d, t):
         self.set_status(f"正在获取实时行情… {d}/{t}")
@@ -2560,9 +2660,9 @@ class App:
     def _worker(self):
         try:
             cfg = run_detect()
-            self.root.after(0, self._on_detect_done, cfg)
+            self._ui_q.put((self._on_detect_done, cfg))
         except Exception as e:
-            self.root.after(0, self._on_error, "检测失败", str(e))
+            self._ui_q.put((self._on_error, "检测失败", str(e)))
 
     def _on_detect_done(self, cfg):
         self._detecting = False
