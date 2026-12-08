@@ -351,7 +351,7 @@ except Exception:
     HAS_TK = False
 
 # ================= 视觉主题 =================
-VERSION = "v2.6.8"
+VERSION = "v2.6.9"
 APP_NAME    = "电脑智评"
 APP_NAME_EN = "PCInsight"
 APP_TAGLINE = "配置评测 · 硬件天梯 · 升级方案"
@@ -1506,6 +1506,8 @@ class App:
     def _page_periphs(self):
         page, acts = self._page_shell(
             "periphs", "我的外设", "电源 / 散热 / 机箱 / 显示器等系统检测不到的部件，手动维护")
+        mk_button(acts, "批量粘贴导入", self.import_peripherals_by_paste,
+                  kind="primary").pack(side="left", padx=(0, 8))
         mk_button(acts, "编辑外设", self.edit_peripherals, kind="soft").pack(side="left")
 
         card = self._card(page)
@@ -2922,6 +2924,166 @@ CPU: {cpu.get('name','')} ({cpu.get('cores',0)}核{cpu.get('threads',0)}线程)
             pass
         self._help_win = None
 
+    def import_peripherals_by_paste(self):
+        """批量粘贴导入：一段文字 -> 识别 -> 预览里逐条改型号/规格/备注/分数 -> 一次性入库。"""
+        import periph_parse as PP
+
+        win = tk.Toplevel(self.root)
+        win.title("批量粘贴导入外设")
+        win.geometry("860x660")
+        win.configure(bg=C_BG)
+        win.transient(self.root)
+
+        input_box = tk.Frame(win, bg=C_BG)
+        input_box.pack(fill="both", expand=True)
+        tk.Label(input_box, text="把外设清单整段粘进来，一行一个部件；识别后可在预览里逐条改型号 / 规格 / 备注再添加",
+                 font=fnt(10), fg=C_TEXT, bg=C_BG).pack(anchor="w", padx=18, pady=(14, 2))
+        tk.Label(input_box,
+                 text="示例：电源 鑫谷 GM850W 850W 金牌全模组 ATX3.1 已装机\n"
+                      "　　　显示器 雷神 JQ27F210 27寸 2K 210Hz | 办公副屏\n"
+                      "　　　散热 瓦尔基里 EL125 双塔6热管 260W解热 高157mm 备注:压 14600KF 有余量",
+                 font=fnt(9), fg=C_MUTED, bg=C_BG, justify="left").pack(anchor="w", padx=18)
+
+        txt = tk.Text(input_box, height=14, font=fnt(10), bg=C_CARD, fg=C_TEXT,
+                      insertbackground=C_TEXT, relief="flat", wrap="word", padx=10, pady=8,
+                      highlightthickness=1, highlightbackground=C_BORDER, highlightcolor=C_ACCENT)
+        txt.pack(fill="both", expand=True, padx=18, pady=(8, 0))
+
+        foot_in = tk.Frame(win, bg=C_BG)
+        foot_in.pack(fill="x", padx=18, pady=12)
+        foot_pre = tk.Frame(win, bg=C_BG)
+
+        preview_box = tk.Frame(win, bg=C_BG)
+        preview_rows = []
+        preview_items = []
+
+        def close_win():
+            win.destroy()
+
+        def commit():
+            added = 0
+            for row in preview_rows:
+                if not row["use"].get():
+                    continue
+                it = dict(row["item"])
+                it["model"] = row["model"].get().strip()
+                it["spec"] = row["spec"].get().strip()
+                it["note"] = row["note"].get().strip()
+                try:
+                    it["score"] = max(0.0, min(10.0, float(row["score"].get())))
+                except (TypeError, ValueError):
+                    pass
+                self.periphs.append(it)
+                added += 1
+            if not added:
+                messagebox.showinfo("未添加", "没有勾选任何条目。", parent=win)
+                return
+            try:
+                path = save_peripheral_doc(self.periphs)
+            except Exception as e:
+                LOG.exception("外设保存失败")
+                messagebox.showerror("保存失败",
+                                     "%s\n\n本次没有写入文件，请检查目录权限后重试。" % e, parent=win)
+                return
+            self._update_periphs_tab()
+            if self.cfg:
+                self._render_overview()
+                self._update_plan_tab()
+            win.destroy()
+            self.toast("已导入 %d 项外设" % added)
+            messagebox.showinfo("已导入",
+                                "新增 %d 项，外设共 %d 项。\n已写入：%s\n重启后仍然有效。" %
+                                (added, len(self.periphs), path))
+
+        def render_preview(items, warns):
+            input_box.pack_forget()
+            foot_in.pack_forget()
+            for w in preview_box.winfo_children():
+                w.destroy()
+            preview_rows.clear()
+            preview_box.pack(fill="both", expand=True, padx=18, pady=(12, 4))
+
+            head = tk.Frame(preview_box, bg=C_BG)
+            head.pack(fill="x")
+            tk.Label(head, text="识别到 %d 项，确认无误后点「添加选中项」" % len(items),
+                     font=fnt(10, "bold"), fg=C_TEXT, bg=C_BG).pack(side="left")
+            if warns:
+                tk.Label(head, text="有 %d 行没认出来" % len(warns), font=fnt(9),
+                         fg=C_ACCENT2, bg=C_BG).pack(side="left", padx=10)
+
+            sf = ScrollFrame(preview_box, bg=C_BG)
+            sf.pack(fill="both", expand=True, pady=(6, 0))
+            grid = sf.body
+            grid.configure(bg=C_BG)
+            for c, w in ((0, 40), (1, 110), (2, 170), (3, 190), (4, 52), (5, 210)):
+                grid.grid_columnconfigure(c, minsize=w, weight=1 if c in (2, 3, 5) else 0)
+
+            for c, t in enumerate(("加入", "类型", "型号", "规格", "评分", "备注")):
+                tk.Label(grid, text=t, font=fnt(9, "bold"), fg=C_MUTED, bg=C_BG,
+                         anchor="w").grid(row=0, column=c, sticky="we", padx=4, pady=(2, 4))
+
+            existing = {PP.dedupe_key(p) for p in self.periphs}
+            seen = set()
+            for i, it in enumerate(items, start=1):
+                key = PP.dedupe_key(it)
+                dup = key in existing or key in seen
+                seen.add(key)
+                use = tk.BooleanVar(value=not dup)
+                part = it.get("part", "")
+                label = part + ("（已存在）" if dup else "")
+                tk.Checkbutton(grid, variable=use, bg=C_BG, activebackground=C_BG,
+                               highlightthickness=0, bd=0).grid(row=i, column=0, padx=4, pady=3)
+                tk.Label(grid, text=label, font=fnt(9), fg=C_MUTED if dup else C_TEXT,
+                         bg=C_BG, anchor="w").grid(row=i, column=1, sticky="we", padx=4)
+                model = tk.StringVar(value=it.get("model", ""))
+                spec = tk.StringVar(value=it.get("spec", ""))
+                score = tk.StringVar(value=str(it.get("score", 7.0)))
+                note = tk.StringVar(value=it.get("note", ""))
+                for c, var in ((2, model), (3, spec), (4, score), (5, note)):
+                    tk.Entry(grid, textvariable=var, font=fnt(9), bg=C_CARD, fg=C_TEXT,
+                             insertbackground=C_TEXT, relief="flat", highlightthickness=1,
+                             highlightbackground=C_BORDER).grid(row=i, column=c, sticky="we",
+                                                                 padx=4, pady=3)
+                preview_rows.append({"use": use, "item": it, "model": model,
+                                     "spec": spec, "score": score, "note": note, "dup": dup})
+
+            if warns:
+                tk.Label(preview_box, text="未识别：" + "；".join(w[:40] for w in warns[:3]),
+                         font=fnt(8), fg=C_MUTED, bg=C_BG, wraplength=780,
+                         justify="left").pack(anchor="w", pady=(4, 0))
+
+            foot_pre.pack(fill="x", padx=18, pady=12)
+            for w in foot_pre.winfo_children():
+                w.destroy()
+            mk_button(foot_pre, "返回修改", lambda: back_to_input(), kind="ghost",
+                      font_size=9, padx=14, pady=6).pack(side="left")
+            n_new = sum(1 for r in preview_rows if not r["dup"])
+            mk_button(foot_pre, "添加选中项（%d）" % n_new, commit, kind="primary",
+                      font_size=9, padx=16, pady=6).pack(side="left", padx=8)
+            mk_button(foot_pre, "取消", close_win, kind="ghost", font_size=9,
+                      padx=14, pady=6).pack(side="right")
+
+        def back_to_input():
+            foot_pre.pack_forget()
+            preview_box.pack_forget()
+            input_box.pack(fill="both", expand=True)
+            foot_in.pack(fill="x", padx=18, pady=12)
+
+        def do_parse():
+            items, warns = PP.parse_text(txt.get("1.0", "end"))
+            if not items:
+                messagebox.showwarning(
+                    "没识别出外设",
+                    "没有识别到部件。请确认每行都带类型词（电源 / 散热 / 机箱 / 显示器 / 风扇）。",
+                    parent=win)
+                return
+            render_preview(items, warns)
+
+        mk_button(foot_in, "识别预览", do_parse, kind="primary", font_size=9,
+                  padx=16, pady=6).pack(side="left")
+        mk_button(foot_in, "取消", close_win, kind="ghost", font_size=9,
+                  padx=14, pady=6).pack(side="right")
+
     def edit_peripherals(self):
         from tkinter import simpledialog, Listbox
         win = tk.Toplevel(self.root)
@@ -2941,7 +3103,10 @@ CPU: {cpu.get('name','')} ({cpu.get('cores',0)}核{cpu.get('threads',0)}线程)
         def refresh_list():
             lb.delete(0, "end")
             for i, p in enumerate(self.periphs):
-                lb.insert("end", f"{i+1}.  [{p.get('part','')}] {p.get('model','')} {p.get('spec','')}  (评分{p.get('score',5)})")
+                note = (p.get("note") or "").strip()
+                tail = f"｜备注：{note}" if note else ""
+                lb.insert("end", f"{i+1}.  [{p.get('part','')}] {p.get('model','')} {p.get('spec','')}  "
+                                 f"(评分{p.get('score',5)}){tail}")
 
         refresh_list()
 
@@ -2985,9 +3150,24 @@ CPU: {cpu.get('name','')} ({cpu.get('cores',0)}核{cpu.get('threads',0)}线程)
 
         btns = tk.Frame(win, bg=C_BG)
         btns.pack(pady=10)
+        def edit_note():
+            sel = lb.curselection()
+            if not sel:
+                messagebox.showinfo("编辑备注", "先在列表里选中一项。", parent=win)
+                return
+            idx = sel[0]
+            cur = self.periphs[idx].get("note", "")
+            note = simpledialog.askstring("编辑备注", "备注（可留空）", parent=win, initialvalue=cur)
+            if note is None:
+                return
+            self.periphs[idx]["note"] = note
+            refresh_list()
+            lb.selection_set(idx)
+
         mk_button(btns, "添加", add_item, kind="primary", font_size=9, padx=14, pady=6).grid(row=0, column=0, padx=4)
-        mk_button(btns, "删除", del_item, kind="danger", font_size=9, padx=14, pady=6).grid(row=0, column=1, padx=4)
-        mk_button(btns, "保存并关闭", save_close, kind="ghost", font_size=9, padx=14, pady=6).grid(row=0, column=2, padx=4)
+        mk_button(btns, "编辑备注", edit_note, kind="soft", font_size=9, padx=14, pady=6).grid(row=0, column=1, padx=4)
+        mk_button(btns, "删除", del_item, kind="danger", font_size=9, padx=14, pady=6).grid(row=0, column=2, padx=4)
+        mk_button(btns, "保存并关闭", save_close, kind="ghost", font_size=9, padx=14, pady=6).grid(row=0, column=3, padx=4)
 
 
 def run_selftest(argv):
