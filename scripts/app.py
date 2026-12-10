@@ -23,6 +23,112 @@ except Exception:  # 打包异常时也不阻断启动
         pass
 LOG = get_logger()
 
+# ================= 未捕获异常的统一出口 =================
+# 打包是 --windowed（无控制台），Tk 回调里的异常默认既不上屏也不进日志，
+# 用户只看到「点了没反应」。这里把界面回调 / 主线程 / 子线程三个入口
+# 统一收口到 app.log，并且任何一步失败都不许再抛（否则会二次崩溃）。
+_EXC_RECENT = {}          # (类型, 摘要) -> [上次记录时间, 被抑制次数]
+_EXC_LOCK = threading.Lock()
+_EXC_DEDUP_SEC = 3.0      # 同一条异常 3 秒内重复出现只记一次，避免日志被刷爆
+
+
+def _exc_key(exc_type, exc_value):
+    name = getattr(exc_type, "__name__", None) or str(exc_type)
+    return "%s|%s" % (name, " ".join(str(exc_value).split())[:160])
+
+
+def log_uncaught(where, exc_type, exc_value, exc_tb):
+    """把未捕获异常写进 app.log；返回是否真的写了日志。
+
+    只记异常类型、消息与堆栈——不写配置内容，避免把用户硬件信息顺带落盘。
+    同一异常短时间重复只记一次，并注明被抑制的次数。
+    """
+    try:
+        key = _exc_key(exc_type, exc_value)
+    except Exception:
+        key = ""
+    suppressed = 0
+    try:
+        now = time.time()
+        with _EXC_LOCK:
+            hit = _EXC_RECENT.get(key)
+            if hit and now - hit[0] < _EXC_DEDUP_SEC:
+                hit[1] += 1
+                return False
+            suppressed = hit[1] if hit else 0
+            _EXC_RECENT[key] = [now, 0]
+    except Exception:
+        pass
+    try:
+        tb_text = "".join(traceback.format_exception(exc_type, exc_value, exc_tb))
+    except Exception:
+        tb_text = "%s: %s" % (_exc_key(exc_type, exc_value), exc_value)
+    extra = "（同类异常此前重复 %d 次）" % suppressed if suppressed else ""
+    try:
+        LOG.error("未捕获异常[%s]: %s%s\n%s", where,
+                  getattr(exc_type, "__name__", exc_type), extra, tb_text)
+        return True
+    except Exception:
+        return False
+
+
+def handle_ui_exception(app, exc_type, exc_value, exc_tb):
+    """Tk 回调异常处理：记日志 + 一条轻提示。
+
+    不重新抛出：Tk 的钩子若抛异常会再次进入同一路径，形成递归。
+    """
+    try:
+        if isinstance(exc_type, type) and issubclass(exc_type, KeyboardInterrupt):
+            return
+    except Exception:
+        pass
+    log_uncaught("界面回调", exc_type, exc_value, exc_tb)
+    try:
+        if app is None or getattr(app, "_closing", False):
+            return
+        text = "%s: %s" % (getattr(exc_type, "__name__", exc_type), exc_value)
+        text = " ".join(str(text).split())
+        app.toast("操作失败：" + (text[:60] + "…" if len(text) > 60 else text), "err", 5000)
+    except Exception:
+        pass
+
+
+def _install_excepthooks():
+    """主线程未捕获异常 + 子线程未捕获异常都进日志（界面回调走 Tk 自己的钩子，互不重叠）"""
+    prev = sys.excepthook
+    if getattr(prev, "_pcinsight_hook", False):
+        return
+
+    def _sys_hook(exc_type, exc_value, exc_tb):
+        if issubclass(exc_type, KeyboardInterrupt):
+            return prev(exc_type, exc_value, exc_tb)
+        log_uncaught("主线程", exc_type, exc_value, exc_tb)
+        try:
+            prev(exc_type, exc_value, exc_tb)
+        except Exception:
+            pass
+
+    _sys_hook._pcinsight_hook = True
+    sys.excepthook = _sys_hook
+
+    prev_thread = getattr(threading, "excepthook", None)
+
+    def _thread_hook(args):
+        if args.exc_type is SystemExit:
+            return
+        log_uncaught("后台线程:%s" % getattr(args.thread, "name", "?"),
+                     args.exc_type, args.exc_value, args.exc_traceback)
+        if prev_thread is not None:
+            try:
+                prev_thread(args)       # 保留默认行为：开发时仍能在控制台看到
+            except Exception:
+                pass
+
+    try:
+        threading.excepthook = _thread_hook
+    except Exception:
+        pass
+
 # 用户数据目录：外设编辑落这里，与内置默认库分离（程序目录仍零文件）
 APP_DATA_DIR = os.path.join(os.environ.get("APPDATA") or tempfile.gettempdir(), "pc_config_helper")
 USER_PERIPH_PATH = os.path.join(APP_DATA_DIR, "peripherals.json")
@@ -798,6 +904,9 @@ class App:
 
         root.title(f"{APP_NAME} {APP_NAME_EN} {VERSION}")
         root.minsize(1040, 680)
+        # 界面回调异常统一收口：--windowed 打包后没有控制台，不装钩子就等于静默失败
+        self._closing = False
+        root.report_callback_exception = self._on_ui_error
         root.configure(bg=C_BG)
         try:
             ico = resource_path(os.path.join("assets", "app.ico"))
@@ -2514,6 +2623,26 @@ class App:
         else:
             self.set_status(str(s).splitlines()[0][:120] if s else "就绪")
 
+    def _on_ui_error(self, exc_type, exc_value, exc_tb):
+        """Tk 回调异常钩子（注册在 root.report_callback_exception 上）"""
+        handle_ui_exception(self, exc_type, exc_value, exc_tb)
+
+    def push_ui(self, fn, *args):
+        """后台线程 → 主线程的唯一入口：只入队，绝不直接碰任何 Tk 对象。
+
+        fn=None 表示沿用旧的进度回调通道（由 _on_refresh_progress 处理）。
+        返回 False 说明已进入关闭流程或入队失败，调用方据此放弃这次界面更新。
+        """
+        if getattr(self, "_closing", False):
+            return False
+        try:
+            # 队列元素是「函数 + 位置参数」的扁平元组，与 _pump_ui 的解包方式一致
+            self._ui_q.put((fn,) + tuple(args))
+            return True
+        except Exception:
+            LOG.exception("界面更新入队失败")
+            return False
+
     def _pump_ui(self):
         """主线程统一消费后台线程的进度/结果，避免跨线程调用 Tk"""
         if getattr(self, "_closing", False):
@@ -2613,12 +2742,17 @@ class App:
     def _refresh_worker(self, silent):
         try:
             def prog(d, t, name):
-                self._ui_q.put((None, (d, t)))
+                # 队列元素必须是扁平的「函数 + 位置参数」；原来塞成 (None, (d, t))，
+                # _pump_ui 解包成 _on_refresh_progress((d, t)) 会 TypeError，
+                # 于是实时刷新进度条从来没动过，只在日志里刷「后台回调执行失败」
+                if not self.push_ui(None, d, t):
+                    return
 
             ok, total, ts = refresh_live_prices(self.prices, progress=prog)
-            self._ui_q.put((self._on_refresh_done, ok, total, ts, silent))
+            self.push_ui(self._on_refresh_done, ok, total, ts, silent)
         except Exception as e:
-            self._ui_q.put((self._on_refresh_error, str(e), silent))
+            LOG.warning("实时行情刷新失败，回退内置行情", exc_info=True)
+            self.push_ui(self._on_refresh_error, str(e), silent)
 
     def _on_refresh_progress(self, d, t):
         self.set_status(f"正在获取实时行情… {d}/{t}")
@@ -2662,9 +2796,10 @@ class App:
     def _worker(self):
         try:
             cfg = run_detect()
-            self._ui_q.put((self._on_detect_done, cfg))
+            self.push_ui(self._on_detect_done, cfg)
         except Exception as e:
-            self._ui_q.put((self._on_error, "检测失败", str(e)))
+            LOG.exception("硬件检测失败")
+            self.push_ui(self._on_error, "检测失败", str(e))
 
     def _on_detect_done(self, cfg):
         self._detecting = False
@@ -3242,6 +3377,8 @@ def _run_collect_cli(argv):
 
 
 def main():
+    # 先装异常出口：连"启动阶段就崩"也要能在 app.log 里看到
+    _install_excepthooks()
     if "--selftest" in sys.argv:
         return run_selftest(sys.argv)
     if "--collect-prices" in sys.argv:

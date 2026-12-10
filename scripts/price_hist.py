@@ -15,6 +15,18 @@ import statistics
 import time
 from datetime import datetime
 
+try:
+    from core.contract import get_logger, log_once
+except Exception:      # 单独跑本模块时也能拿到一个可用日志器
+    import logging
+    def get_logger():
+        return logging.getLogger("pc_config_helper")
+    def log_once(key, msg, level=logging.WARNING, exc_info=False):
+        get_logger().log(level, msg, exc_info=exc_info)
+        return True
+
+LOG = get_logger()
+
 FRESH_DAYS = 7          # 7 天内算「新鲜」
 VALID_DAYS = 30         # 30 天外算「过期」，不参与最低/基线
 BASELINE_DAYS = 90      # 基线窗口
@@ -27,7 +39,7 @@ def _dir():
     try:
         os.makedirs(d, exist_ok=True)
     except Exception:
-        pass
+        log_once("price_hist:mkdir", "价格历史目录创建失败，本次写盘会失败", exc_info=True)
     return d
 
 
@@ -62,7 +74,10 @@ def append(records):
         except PermissionError:
             time.sleep(0.05 * (attempt + 1))
         except Exception:
+            # 写盘失败等于丢掉本轮采到的价，必须留痕（调用方据此提示「写入失败」）
+            LOG.warning("价格历史写入失败，本轮 %d 条未落盘：%s", len(records), path, exc_info=True)
             return 0
+    LOG.warning("价格历史写入连续 %d 次被占用，本轮 %d 条未落盘：%s", 4, len(records), path)
     return 0
 
 
@@ -78,6 +93,7 @@ def save_errors(fails, stamp=None):
                 data = json.load(f) or {}
         except Exception:
             data = {}
+            LOG.debug("price_errors.json 读取失败，按空表重建：%s", path, exc_info=True)
     at = stamp or datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     for f in fails:
         key = "%s|%s" % (f.get("cat", ""), f.get("name", ""))
@@ -123,11 +139,13 @@ def load(name=None):
                 try:
                     r = json.loads(line)
                 except Exception:
+                    LOG.debug("价格历史存在损坏行，已跳过：%s", path, exc_info=True)
                     continue
                 if name is not None and r.get("name") != name:
                     continue
                 out.append(r)
     except Exception:
+        LOG.warning("价格历史读取中断，返回已读到的 %d 条：%s", len(out), path, exc_info=True)
         return out
     out.sort(key=lambda r: str(r.get("at", "")))
     return out

@@ -25,6 +25,18 @@ import urllib.parse
 import urllib.request
 from datetime import datetime
 
+try:
+    from core.contract import get_logger, log_once
+except Exception:      # 单独跑本模块时也能拿到一个可用日志器
+    import logging
+    def get_logger():
+        return logging.getLogger("pc_config_helper")
+    def log_once(key, msg, level=logging.WARNING, exc_info=False):
+        get_logger().log(level, msg, exc_info=exc_info)
+        return True
+
+LOG = get_logger()
+
 ZOL = "https://detail.zol.com.cn"
 SEARCH = "https://search.zol.com.cn/s/all.php?kword=%s"
 
@@ -102,6 +114,8 @@ def resolve_url(name, cat="", verify=True):
     try:
         html = _dec(_get(SEARCH % urllib.parse.quote(str(name))))
     except Exception:
+        # 批量采集里每个型号都可能失败一次，首次留堆栈，其余靠 price_errors.json 追溯
+        log_once("price_live:search", "ZOL 搜索页请求失败，判定未收录", exc_info=True)
         return None
     want_cat = CAT_PATH.get(cat, "")
     cands = []
@@ -118,6 +132,8 @@ def resolve_url(name, cat="", verify=True):
         try:
             page = _dec(_get(url))
         except Exception:
+            log_once("price_live:verify:%s" % url,
+                     "详情页校验请求失败，跳过候选：%s" % url, exc_info=True)
             continue
         head = _title(page)
         if any(t in head for t in toks):
@@ -130,6 +146,7 @@ def fetch_price(url):
     try:
         html = _dec(_get(url))
     except Exception:
+        log_once("price_live:detail", "详情页请求失败，本次无价", exc_info=True)
         return None
     m = re.search(r'<b class="price-type">\s*[¥￥]?\s*([\d,]+)\s*</b>', html)
     if not m:
@@ -276,5 +293,5 @@ def collect(batch, gap=GAP, progress=None, stop=None):
             try:
                 progress(i + 1, len(batch), name, bool(rec))
             except Exception:
-                pass
+                LOG.debug("采集进度回调失败（界面已关闭？）", exc_info=True)
     return recs, fails

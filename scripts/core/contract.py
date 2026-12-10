@@ -50,6 +50,26 @@ def log_exception(msg):
         pass
 
 
+_SEEN_ONCE = set()
+
+
+def log_once(key, msg, level=logging.WARNING, exc_info=False):
+    """同一 key 每进程只记一次，返回本次是否真的写了日志。
+
+    用于「一次批量操作几百次同类失败」的场景（如逐型号抓价）：
+    首次带完整堆栈，后续明细交给 price_errors.json 等业务记录，
+    既留下可追溯线索，又不会把 512KB 的轮转日志瞬间写满。
+    """
+    try:
+        if key in _SEEN_ONCE:
+            return False
+        _SEEN_ONCE.add(key)
+        get_logger().log(level, msg, exc_info=exc_info)
+        return True
+    except Exception:
+        return False
+
+
 # ---------------------------------------------------------------- 基础工具
 def _s(v):
     return "" if v is None else str(v)

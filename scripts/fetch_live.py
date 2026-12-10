@@ -16,6 +16,18 @@ import threading
 import time
 from datetime import datetime
 
+try:
+    from core.contract import get_logger, log_once
+except Exception:      # 单独跑本模块时也能拿到一个可用日志器
+    import logging
+    def get_logger():
+        return logging.getLogger("pc_config_helper")
+    def log_once(key, msg, level=logging.WARNING, exc_info=False):
+        get_logger().log(level, msg, exc_info=exc_info)
+        return True
+
+LOG = get_logger()
+
 ZOL_BASE = "https://detail.zol.com.cn"
 
 UA = {
@@ -67,6 +79,8 @@ def _http_get(url, timeout=10, tries=2):
         except Exception:
             if attempt == tries - 1:
                 raise
+            log_once("fetch_live:retry:%s" % url, "实时行情请求失败，%.1fs 后重试：%s" % (2.5, url),
+                     exc_info=True)
             time.sleep(2.5)
 
 
@@ -149,7 +163,8 @@ def _fetch_one(name, detail_path, list_path, keyword):
             if p:
                 paths.append(p)
         except Exception:
-            pass
+            log_once("fetch_live:list:%s" % list_path,
+                     "系列列表页解析失败，改用列表页直抓：%s" % list_path, exc_info=True)
         # 无详情页路径时也直接抓列表页本身（部分列表页带商家价）
         paths.append(list_path)
     for path in paths:
@@ -180,6 +195,8 @@ def _fetch_one(name, detail_path, list_path, keyword):
                 "fetched_at": datetime.now().strftime("%Y-%m-%d %H:%M"),
             }
         except Exception:
+            # 单个型号抓失败是常态（限流/页面改版），首次留堆栈、后续不重复刷日志
+            log_once("fetch_live:one:%s" % name, "型号实时价抓取失败：%s" % name, exc_info=True)
             continue
     return None
 
@@ -210,14 +227,16 @@ def fetch_live_prices(targets=None, progress=None, stop=None):
                     with lock:
                         results[name] = r
             except Exception:
-                pass
+                # 线程里逃出来的异常会直接终止该 worker，必须留痕
+                log_once("fetch_live:worker:%s" % name,
+                         "行情抓取线程异常，型号 %s 记为未取到" % name, exc_info=True)
             with lock:
                 done[0] += 1
             if progress:
                 try:
                     progress(done[0], len(names), name)
                 except Exception:
-                    pass
+                    LOG.debug("行情进度回调失败（界面已关闭？）", exc_info=True)
 
     ts = [threading.Thread(target=worker, args=(0,)), threading.Thread(target=worker, args=(1,))]
     for t in ts:

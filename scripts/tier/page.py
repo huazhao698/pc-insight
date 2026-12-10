@@ -28,6 +28,15 @@ try:
 except Exception:
     price_live = None
 
+try:
+    from core.contract import get_logger
+except Exception:      # 单独跑本模块时也能拿到一个可用日志器
+    import logging
+    def get_logger():
+        return logging.getLogger("pc_config_helper")
+
+LOG = get_logger()
+
 DEFAULTS = {
     "FONT": "Microsoft YaHei UI", "C_BG": "#0b1018", "C_PANEL": "#101724",
     "C_CARD": "#151d2c", "C_CARD2": "#1b2536", "C_BORDER": "#26314a",
@@ -80,7 +89,7 @@ class TierPage(object):
         try:
             self.app.root.after(25000, self._auto_collect_once)
         except Exception:
-            pass
+            LOG.debug("后台自动补价定时器注册失败（不影响手动采集）", exc_info=True)
 
     def _auto_collect_once(self):
         if self._collecting:
@@ -94,7 +103,8 @@ class TierPage(object):
                 return
             self._collect_batch(names, quiet=True)
         except Exception:
-            pass
+            # 自动补价是静默的，失败更要知道：否则用户只会觉得「价格一直不更新」
+            LOG.warning("后台自动补价启动失败（不影响手动采集）", exc_info=True)
 
     # ---------------- 小工具 ----------------
     def btn(self, parent, text, cmd, kind="ghost"):
@@ -436,7 +446,7 @@ class TierPage(object):
         try:
             self.tree.column("name", width=int(width))
         except Exception:
-            pass
+            pass        # 纯列宽微调：控件未映射时 ttk 会拒绝，重绘后会再调一次
 
     def _name_font(self):
         if not hasattr(self, "_nf"):
@@ -508,7 +518,7 @@ class TierPage(object):
             try:
                 self.tree.column(k, width=w)
             except Exception:
-                pass
+                pass    # 同上：列宽微调失败无害，不阻断整表渲染
         self._autosize_name()
         tip = "共 %d 款" % len(rows)
         if self.data.load_errors:
@@ -546,6 +556,7 @@ class TierPage(object):
                 self._aggs = price_hist.agg_all() or {}
             except Exception:
                 self._aggs = {}
+                LOG.warning("天梯历史价格聚合失败，本次按空历史显示", exc_info=True)
 
     def _collect_prices(self):
         if self._collecting:
@@ -569,6 +580,23 @@ class TierPage(object):
             names = names[:20]
         self._collect_batch(names, quiet=False)
 
+    def _post(self, fn, *args):
+        """后台线程把界面更新交给主线程执行（唯一出口）。
+
+        绝不在这里回退到 root.after：Tk 解释器不是线程安全的，子线程直接调
+        会在窗口销毁或高并发时偶发 RuntimeError / 界面卡死。旧代码正是这么做的，
+        外面还套了 except: pass，于是失败连日志都没有。
+        """
+        push = getattr(self.app, "push_ui", None)
+        if not callable(push):
+            LOG.warning("主程序缺少 push_ui，放弃本次界面更新：%s", getattr(fn, "__name__", fn))
+            return False
+        try:
+            return push(fn, *args)
+        except Exception:
+            LOG.warning("界面更新投递失败：%s", getattr(fn, "__name__", fn), exc_info=True)
+            return False
+
     def _collect_batch(self, names, quiet=False):
         """采集线程：quiet=True 时只写历史与状态栏，不弹提示、不禁用按钮"""
         self._collecting = True
@@ -577,15 +605,19 @@ class TierPage(object):
             try:
                 self.btn_collect.configure(state="disabled")
             except Exception:
-                pass
+                LOG.debug("采集按钮禁用失败（窗口可能已关闭）", exc_info=True)
         self.refresh()
         names = list(names)
         urls = dict(self._urls)
         cat = self.cat
+        total = len(names)
 
         def work():
-            ok, fail = 0, 0
+            ok, fail, aborted = 0, 0, False
             for i, n in enumerate(names, 1):
+                if getattr(self.app, "_closing", False):
+                    aborted = True
+                    break
                 try:
                     m = urls.get(n) or {}
                     rec, why = price_live.collect_one(
@@ -599,22 +631,24 @@ class TierPage(object):
                                                  "reason": why or "未取到"}])
                 except Exception as e:
                     fail += 1
+                    LOG.warning("型号 %s 采集异常（已跳过，本轮继续）", n, exc_info=True)
                     try:
                         price_hist.save_errors([{"name": n, "cat": cat,
                                                  "reason": str(e)[:80]}])
                     except Exception:
-                        pass
-                self._collect_msg = "采集中 %d/%d（成功 %d）" % (i, len(names), ok)
-                try:
-                    self.app.root.after(0, self._collect_tick)
-                except Exception:
-                    pass
-            self._collect_msg = "本轮采集完成：成功 %d / 失败 %d" % (ok, fail)
+                        LOG.warning("采集失败原因写入 price_errors.json 失败：%s", n,
+                                    exc_info=True)
+                self._collect_msg = "采集中 %d/%d（成功 %d）" % (i, total, ok)
+                self._post(self._collect_tick)
+            if aborted:
+                self._collect_msg = "采集已中断（程序退出）：已完成 %d/%d" % (ok + fail, total)
+                LOG.info("天梯采集在退出过程中中断：%d/%d", ok + fail, total)
+            else:
+                self._collect_msg = "本轮采集完成：成功 %d / 失败 %d" % (ok, fail)
+                LOG.info("天梯采集完成：成功 %d / 失败 %d / 共 %d", ok, fail, total)
             self._collecting = False
-            try:
-                self.app.root.after(0, lambda: self._collect_done(quiet))
-            except Exception:
-                pass
+            self._post(self._collect_done, quiet)
+
         threading.Thread(target=work, daemon=True).start()
 
     def _collect_tick(self):
@@ -623,13 +657,13 @@ class TierPage(object):
                 "共 %d 款 · %s" % (len(self._rows_cache), self._collect_msg),
                 self.data.updated_at, self.data.price_updated))
         except Exception:
-            pass
+            LOG.debug("天梯状态栏刷新失败（窗口可能已关闭）", exc_info=True)
 
     def _collect_done(self, quiet=False):
         try:
             self.btn_collect.configure(state="normal")
         except Exception:
-            pass
+            LOG.debug("采集按钮恢复失败（窗口可能已关闭）", exc_info=True)
         self.refresh()
         if not quiet:
             self.app.toast(self._collect_msg, "ok")
@@ -691,7 +725,7 @@ class TierPage(object):
         try:
             self.tree.selection_set("%s|%s" % (r["cat"], r["name"]))
         except Exception:
-            pass
+            pass        # 只是把刚收藏的行选中，行已刷新时可能不存在，属正常
 
     def _refresh_fav_tab(self):
         self.tree_fav.delete(*self.tree_fav.get_children())
@@ -831,11 +865,12 @@ class TierPage(object):
         try:
             self.check_alerts()
         except Exception:
-            pass
+            LOG.warning("定时价格提醒检查失败（下一轮会重试）", exc_info=True)
         try:
             self._alert_job = self.app.root.after(30 * 60 * 1000, self._schedule_alert_check)
         except Exception:
             self._alert_job = None
+            LOG.debug("价格提醒定时器注册失败（窗口可能已关闭）", exc_info=True)
 
     # ---------------- 外部调用 ----------------
     def on_show(self):
@@ -843,6 +878,6 @@ class TierPage(object):
         try:
             self.check_alerts()
         except Exception:
-            pass
+            LOG.warning("进入天梯页时检查价格提醒失败", exc_info=True)
         self._refresh_fav_tab()
         self._refresh_compare_tab()
