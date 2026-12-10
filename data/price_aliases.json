@@ -1,0 +1,41 @@
+{
+ "_meta": {
+  "version": "2026-12-10",
+  "task": "PCInsight-DEV-270-003",
+  "purpose": "天梯型号 -> 价格表型号 的人工审核别名。程序只读此表，不推断、不自动生成。",
+  "rules": [
+   "每条必须写清 tier_name（天梯里的型号）、price_key（价格表里的键）、reason（为什么是同一型号）、reviewed（审核日期）",
+   "缺 reason 或 reviewed 的条目运行时直接忽略",
+   "型号家族关系（同系列、同芯片、同后缀族）不是别名，禁止写入",
+   "本轮逐条复核了 28 条原模糊命中，全部判定为不同型号，因此本表为空",
+   "禁止为了覆盖率而添加别名"
+  ],
+  "reviewed_this_round": [
+   {"tier_name": "Intel Core Ultra 9 285", "would_hit": "Intel Core Ultra 9 285K", "verdict": "不同型号（K 为可超频版），不设别名"},
+   {"tier_name": "Intel Core Ultra 5 225", "would_hit": "Intel Core Ultra 5 225F", "verdict": "不同型号（F 无核显），不设别名"},
+   {"tier_name": "AMD Ryzen 9 3900X", "would_hit": "AMD Ryzen 9 3900XT", "verdict": "不同型号，不设别名"},
+   {"tier_name": "AMD Ryzen 9 3900", "would_hit": "AMD Ryzen 9 3900XT", "verdict": "不同型号，不设别名"},
+   {"tier_name": "Intel Core i7-10700", "would_hit": "Intel Core i7-10700K", "verdict": "不同型号，不设别名"},
+   {"tier_name": "Intel Core i3-14100", "would_hit": "Intel Core i3-14100F", "verdict": "不同型号，不设别名"},
+   {"tier_name": "Intel Core i7-9700", "would_hit": "Intel Core i7-9700F", "verdict": "不同型号，不设别名"},
+   {"tier_name": "AMD Ryzen 5 3600X", "would_hit": "AMD Ryzen 5 3600XT", "verdict": "不同型号，不设别名"},
+   {"tier_name": "AMD Ryzen 5 3600", "would_hit": "AMD Ryzen 5 3600XT", "verdict": "不同型号，不设别名"},
+   {"tier_name": "Intel Core i5-8500", "would_hit": "Intel Core i5-8500T", "verdict": "不同型号（T 为低功耗版），不设别名"},
+   {"tier_name": "Radeon RX 6900", "would_hit": "Radeon RX 6900 XT", "verdict": "不同型号，不设别名"},
+   {"tier_name": "Radeon RX 7700", "would_hit": "Radeon RX 7700 XT", "verdict": "不同型号，不设别名"},
+   {"tier_name": "Radeon RX 6800", "would_hit": "Radeon RX 6800 XT", "verdict": "不同型号，不设别名"},
+   {"tier_name": "GeForce GTX 1080", "would_hit": "GeForce GTX 1080 Ti", "verdict": "不同型号，不设别名"},
+   {"tier_name": "Radeon RX 5500", "would_hit": "Radeon RX 5500 XT", "verdict": "不同型号，不设别名"},
+   {"tier_name": "Radeon RX 6500", "would_hit": "Radeon RX 6500 XT", "verdict": "不同型号，不设别名"},
+   {"tier_name": "T600", "would_hit": "RT600 TC", "verdict": "完全不同的产品线，不设别名"},
+   {"tier_name": "GeForce GTX 1050", "would_hit": "GeForce GTX 1050 Ti", "verdict": "不同型号，不设别名"},
+   {"tier_name": "H610MH", "would_hit": "H610M H DDR4", "verdict": "写法相近但无法确认是同一 SKU，按不同型号处理"},
+   {"tier_name": "光威 天策", "would_hit": "光威 天策Ⅱ RGB", "verdict": "不同产品线（Ⅱ RGB），不设别名"},
+   {"tier_name": "PQ1000P", "would_hit": "PQ1000P ATX3.1", "verdict": "不同版本（ATX3.1），不设别名"},
+   {"tier_name": "C1000 Gold", "would_hit": "C1000 Gold ATX3.1", "verdict": "不同版本（ATX3.1），不设别名"},
+   {"tier_name": "ROG RYUJIN III 360", "would_hit": "ROG RYUJIN III 360 ARGB", "verdict": "不同版本（ARGB），不设别名"},
+   {"tier_name": "A360", "would_hit": "DA360 PRO ARGB", "verdict": "完全不同的产品线，不设别名"}
+  ]
+ },
+ "aliases": []
+}

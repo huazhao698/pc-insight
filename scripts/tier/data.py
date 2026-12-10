@@ -10,6 +10,11 @@ import os
 import re
 from datetime import datetime
 
+try:
+    from . import pricemeta
+except ImportError:      # 以脚本方式直接跑（tests 里 sys.path 指向 scripts）
+    import pricemeta
+
 CATS = ("cpu", "gpu", "mbo", "mem", "psu", "cooler")
 CAT_LABEL = {
     "cpu": "处理器", "gpu": "显卡", "mbo": "主板",
@@ -144,8 +149,10 @@ class TierData(object):
         self.sku = {}
         self.bench = {}
         self.load_errors = []
-        self._price_flat_cache = None   # 价格表归一化索引，首次 price_of 时建一次
-        self._price_hit = {}            # 型号 -> 价格快照 查询结果缓存
+        self._price_index = {}          # 归一化型号 -> [价格记录]，严格整串匹配
+        self._price_hit = {}            # 型号 -> 价格记录 查询结果缓存
+        self.source_map = None
+        self.aliases = None
         self._load()
 
     # ---------------- 加载 ----------------
@@ -170,6 +177,20 @@ class TierData(object):
         pr = self._read_json(self._path("data", "tier_prices.json"), {}) or {}
         self.price = pr.get("price") or {}
         self.price_updated = pr.get("updatedAt") or "—"
+
+        # 来源语义映射与人工审核别名：缺失时降级为“全部待核实”，不猜
+        self.source_map = pricemeta.SourceMap(
+            self._path("data", "price_sources.json"), self.load_errors)
+        self.aliases = pricemeta.AliasTable(
+            self._path("data", "price_aliases.json"), self.load_errors)
+
+        # 价格索引：归一化后整串相等才归到同一个型号；不做包含匹配
+        self._price_index = {}
+        for key, rec in self.price.items():
+            if not isinstance(rec, dict):
+                continue
+            ent = pricemeta.enrich(rec, key, self.source_map)
+            self._price_index.setdefault(pricemeta.normalize_model(key), []).append(ent)
 
         self.sku = self._read_json(self._path("data", "tier_sku_map.json"), {}) or {}
 
@@ -277,26 +298,32 @@ class TierData(object):
 
     # ---------------- 价格 ----------------
     def price_of(self, name):
-        """取价格快照；先精确、再去空格包含（唯一命中才算），歧义返回 None。
-        归一化后的价格表与查询结果都缓存：天梯一次刷新要查 500+ 次，原实现每次都跑一遍正则。"""
-        p = self.price.get(name)
-        if isinstance(p, dict):
-            return p
+        """取价格记录：只认归一化后整串相等的型号，绝不用字符串包含去“猜”同款。
+
+        多条命中按 pricemeta.pick 的唯一规则选一条；确认不了就返回 None，界面显示 —。
+        """
+        if not name:
+            return None
         if name in self._price_hit:
             return self._price_hit[name]
-        if self._price_flat_cache is None:
-            self._price_flat_cache = [(_flat(k), v) for k, v in self.price.items()]
-        key = _flat(name)
-        res = None
-        hit = [v for fk, v in self._price_flat_cache if fk == key]
-        if len(hit) == 1:
-            res = hit[0]
-        else:
-            hit = [v for fk, v in self._price_flat_cache if key and key in fk]
-            if len(hit) == 1:
-                res = hit[0]
+        key = pricemeta.normalize_model(name)
+        cands = list(self._price_index.get(key) or [])
+        if not cands:
+            target = self.aliases.get(name) if self.aliases else None
+            if target:
+                cands = list(self._price_index.get(pricemeta.normalize_model(target)) or [])
+        res = pricemeta.pick(cands) if cands else None
         self._price_hit[name] = res
         return res
+
+    def price_of_detail(self, name):
+        """(价格记录, 命中方式)；命中方式用于说明“靠别名命中”的情况"""
+        p = self.price_of(name)
+        if p is None:
+            return None, "none"
+        if pricemeta.normalize_model(p.get("key") or "") == pricemeta.normalize_model(name):
+            return p, "exact"
+        return p, "alias"
 
     def price_age(self, p):
         """快照距今天数；无法解析返回 None"""
@@ -307,16 +334,29 @@ class TierData(object):
             return None
 
     def price_note(self, p):
+        """详情里的价格说明：价格 · 性质（含口径）· 来源 · 采集日 · 判定说明"""
         if not p:
             return "无价格快照（该型号未采集到公开报价，不估算）"
-        age = self.price_age(p)
-        base = "%s 元 · %s · %s · 采集 %s" % (
-            p.get("price"), _dash(p.get("platform")), _dash(p.get("store")), _dash(p.get("date")))
-        if age is None:
-            return base
-        if age >= 10:
-            return base + "（较旧：%d 天前快照）" % age
-        return base + "（%d 天前快照）" % age
+        return pricemeta.describe(p, self.price_age(p))
+
+    def price_cell(self, p):
+        """榜表价格单元格：334 元·参考 / 850 元·店铺 / 240 元·待核 / —"""
+        return pricemeta.cell_text(p, self.price_age(p) if p else None)
+
+    def price_nature(self, p):
+        return pricemeta.nature_text(p)
+
+    def price_source(self, p):
+        return pricemeta.source_text(p)
+
+    def price_type_short(self, p):
+        return pricemeta.TYPE_SHORT.get((p or {}).get("price_type") or "unknown", "待核")
+
+    def price_snapshot_text(self):
+        return pricemeta.snapshot_line(self.price_updated)
+
+    def price_fallback_text(self):
+        return pricemeta.fallback_text(self.price_updated)
 
     def price_trend(self, p):
         t = (p or {}).get("trend") or []
@@ -354,8 +394,9 @@ def detail_lines(row, data):
         lines.append("  %s：%s" % (label, _dash(row.get(key))))
     p = data.price_of(row["name"])
     lines.append("")
-    lines.append("— 价格快照 —")
-    lines.append("  " + data.price_note(p))
+    lines.append("— 价格快照（内置离线数据，非实时行情）—")
+    for ln in str(data.price_note(p)).splitlines():
+        lines.append("  " + ln)
     lines.append("  走势：" + data.price_trend(p))
     b = data.bench_for(cat, row["name"])
     if b:

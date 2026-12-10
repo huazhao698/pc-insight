@@ -341,8 +341,8 @@ class TierPage(object):
 
         self.tree_fav = self._tree(tab, [
             ("cat", "类别", 40, "center"), ("name", "型号", 90, "w"),
-            ("price", "当前快照", 64, "e"), ("target", "目标价", 58, "e"),
-            ("state", "状态", 72, "center"),
+            ("price", "快照价", 62, "e"), ("nature", "性质", 44, "center"),
+            ("target", "目标价", 56, "e"), ("state", "状态", 70, "center"),
         ], height=9)
         sb = self.scroll(tab, "vertical", self.tree_fav.yview)
         self.tree_fav.configure(yscrollcommand=sb.set)
@@ -395,7 +395,14 @@ class TierPage(object):
             return max(base, need)
         # 价格三列紧跟型号：窄窗口下先保证「型号 + 今日价 + 基线 + 30 天低」可见，
         # 参数列排在后面，需要时横向滚动查看
-        cols.append(("price", "参考价", fit("参考价", 60), "e"))
+        # 价格列宽度按最长的实际单元格文字实测（如「88888 元·参考*」），
+        # 既不裁掉性质标签，也不白白挤占型号列
+        try:
+            cell_font = tkfont.Font(font=self.fnt(10))
+            price_w = max(96, cell_font.measure("88888 元·参考*") + 16)
+        except Exception:
+            price_w = 110
+        cols.append(("price", "价格", price_w, "e"))
         cols.append(("baseline", "基线", fit("基线", 50), "e"))
         cols.append(("low30", "30天低", fit("30天低", 58), "e"))
         for key in short:
@@ -491,16 +498,14 @@ class TierPage(object):
         short = tier_data.SHORT_COLS[self.cat]
         for i, r in enumerate(rows):
             p = self.data.price_of(r["name"])
-            age = self.data.price_age(p) if p else None
             a = self._aggs.get(r["name"]) or {}
-            # 参考价优先用本机刚采到的价（30 天内），否则退回离线快照；
-            # 快照超 30 天加 * 号，让人一眼看出这条不是现价
+            # 价格单元格必须带性质标签：参考=媒体参考价，店铺=店铺挂牌价，成交=成交记录价，
+            # 待核=来源无法确认。本机 30 天内的采集样本本身就是 ZOL 参考价，同样标“参考”；
+            # 离线快照超 30 天加 *，让人一眼看出不是现价
             if a.get("last_price") and a.get("state") in ("fresh", "stale"):
-                price_txt = "%d 元" % a["last_price"]
-            elif p:
-                price_txt = "%s 元%s" % (p["price"], "*" if (age is not None and age > 30) else "")
+                price_txt = "%d 元·参考%s" % (a["last_price"], "*" if a.get("state") == "stale" else "")
             else:
-                price_txt = "—"
+                price_txt = self.data.price_cell(p)
             b, lo = a.get("baseline"), a.get("low")
             vals = [r.get("rank") or "—", self._clip_name(r["name"], name_px), price_txt,
                     ("%d" % b) if b else "—", ("%d" % lo) if lo else "—"]
@@ -526,11 +531,12 @@ class TierPage(object):
         tip += " · 已接入实时采集 %d 款 / 全库 %d 款" % (len(self._urls), self._total_models())
         if self._aggs:
             tip += " · 本机价格样本 %d 条" % sum((v or {}).get("samples", 0) for v in self._aggs.values())
-        tip += " · 参考价带 * 表示快照超 30 天"
+        tip += " · 价格列：参考=媒体参考价 / 店铺=店铺挂牌价 / 成交=成交记录价 / 待核=来源待核实"
+        tip += " · 带 * 表示离线快照超 30 天"
         if self._collect_msg:
             tip += " · " + self._collect_msg
-        self.lbl_status.configure(text="%s\n数据更新 %s   ·   价格快照 %s" % (
-            tip, self.data.updated_at, self.data.price_updated))
+        self.lbl_status.configure(text="%s\n数据更新 %s   ·   %s" % (
+            tip, self.data.updated_at, self.data.price_snapshot_text()))
         self._refresh_fav_tab()
         self._refresh_compare_tab()
 
@@ -645,6 +651,15 @@ class TierPage(object):
                 LOG.info("天梯采集在退出过程中中断：%d/%d", ok + fail, total)
             else:
                 self._collect_msg = "本轮采集完成：成功 %d / 失败 %d" % (ok, fail)
+                if fail and not ok:
+                    # 在线全失败：明确告知已回退离线快照，不假装价格是新的
+                    fb = getattr(self.data, "price_fallback_text", None)
+                    try:
+                        fb = fb() if callable(fb) else ""
+                    except Exception:
+                        fb = ""
+                    self._collect_msg += "；" + (fb or "在线采价失败，界面价格来自内置离线快照（%s，非实时行情）"
+                                                 % getattr(self.data, "price_updated", "时间未知"))
                 LOG.info("天梯采集完成：成功 %d / 失败 %d / 共 %d", ok, fail, total)
             self._collecting = False
             self._post(self._collect_done, quiet)
@@ -653,9 +668,9 @@ class TierPage(object):
 
     def _collect_tick(self):
         try:
-            self.lbl_status.configure(text="%s\n数据更新 %s   ·   价格快照 %s" % (
+            self.lbl_status.configure(text="%s\n数据更新 %s   ·   %s" % (
                 "共 %d 款 · %s" % (len(self._rows_cache), self._collect_msg),
-                self.data.updated_at, self.data.price_updated))
+                self.data.updated_at, self.data.price_snapshot_text()))
         except Exception:
             LOG.debug("天梯状态栏刷新失败（窗口可能已关闭）", exc_info=True)
 
@@ -681,10 +696,9 @@ class TierPage(object):
         r = self._selected()
         if not r:
             return
-        self.store.record_snapshot(r["name"],
-                                   (self.data.price_of(r["name"]) or {}).get("price"),
-                                   (self.data.price_of(r["name"]) or {}).get("date"),
-                                   (self.data.price_of(r["name"]) or {}).get("platform"))
+        p_sel = self.data.price_of(r["name"]) or {}
+        self.store.record_snapshot(r["name"], p_sel.get("price"), p_sel.get("date"),
+                                   p_sel.get("source_name"))
         txt = tier_data.detail_lines(r, self.data)
         snap = self.store.snapshots(r["name"])
         if snap:
@@ -698,7 +712,7 @@ class TierPage(object):
         out = []
         m = (self._urls or {}).get(name)
         if m:
-            out.append("价格采集（来源 ZOL 媒体参考价，非电商实时成交价）")
+            out.append("价格采集（来源 ZOL 媒体参考价，非店铺成交价；内置快照亦非实时行情）")
             out.append("  采集对象：" + str(m.get("zol_name") or name))
             out.append("  详情页：" + str(m.get("zol") or "—"))
         else:
@@ -745,6 +759,7 @@ class TierPage(object):
             self.tree_fav.insert("", "end", iid="%s|%s|%d" % (cat, name, i), values=[
                 tier_data.CAT_LABEL[cat], _short_name(name),
                 ("%s 元" % price) if price is not None else "—",
+                self.data.price_type_short(p) if p else "—",
                 ("%s 元" % a["target"]) if a.get("target") else "—",
                 state,
             ], tags=(("z0" if i % 2 == 0 else "z1",)
@@ -798,10 +813,16 @@ class TierPage(object):
                 label = tier_data.SCORE_LABEL[cat]
             vals = [label] + [str(r.get(key)) if r.get(key) not in (None, "") else "—" for r in rows]
             self.tree_cmp.insert("", "end", values=vals, tags=("z0" if i % 2 == 0 else "z1",))
-        vals = ["参考价"] + [("%s 元" % p["price"]) if p else "—" for p in p_all]
+        vals = ["价格"] + [self.data.price_cell(p) for p in p_all]
+        self.tree_cmp.insert("", "end", values=vals, tags=("z1",))
+        vals = ["价格性质"] + [self.data.price_nature(p) for p in p_all]
+        self.tree_cmp.insert("", "end", values=vals, tags=("z0",))
+        vals = ["价格来源"] + [self.data.price_source(p) for p in p_all]
         self.tree_cmp.insert("", "end", values=vals, tags=("z1",))
         vals = ["快照日期"] + [(p.get("date") or "—") if p else "—" for p in p_all]
         self.tree_cmp.insert("", "end", values=vals, tags=("z0",))
+        vals = ["快照性质"] + ["内置离线快照（非实时）"] * len(rows)
+        self.tree_cmp.insert("", "end", values=vals, tags=("z1",))
 
     # ---------------- 价格提醒 ----------------
     def _set_alert(self):
@@ -811,11 +832,14 @@ class TierPage(object):
             return
         parts = sel[0].split("|")
         cat, name = parts[0], (parts[1] if len(parts) > 1 else "")
-        cur = (self.data.price_of(name) or {}).get("price")
+        p_cur = self.data.price_of(name) or {}
+        cur = p_cur.get("price")
         default = str(int(cur * 0.9)) if cur else "0"
         val = simpledialog.askstring("设置价格提醒",
                                      "%s\n当前快照：%s\n目标价（元，不高于此价时提示）：" % (
-                                         name, ("%s 元" % cur) if cur else "无快照价格"),
+                                         name,
+                                         ("%s 元 · %s" % (cur, self.data.price_nature(p_cur)))
+                                         if cur else "无价格记录（不估算）"),
                                      initialvalue=default, parent=self.app.root)
         if not val:
             return
@@ -849,14 +873,15 @@ class TierPage(object):
             price, target = p.get("price"), a.get("target")
             if price is None or not target:
                 continue
-            self.store.record_snapshot(a["name"], price, p.get("date"), p.get("platform"))
+            self.store.record_snapshot(a["name"], price, p.get("date"), p.get("source_name"))
             if price <= target:
                 last = a.get("last_hit") or ""
                 today = p.get("date") or ""
                 if last[:10] == today:      # 同一快照不重复提醒
                     continue
                 self.store.log_alert(a["cat"], a["name"], price, target)
-                self.app.toast("价格提醒：%s 现价 %s 元 ≤ 目标 %s 元" % (a["name"], price, target),
+                self.app.toast("价格提醒：%s 现价 %s 元（%s）≤ 目标 %s 元" % (
+                                   a["name"], price, self.data.price_nature(p), target),
                                "warn", 6000)
                 hit += 1
         return hit
