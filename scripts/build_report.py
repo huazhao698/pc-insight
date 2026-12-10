@@ -650,7 +650,10 @@ def _match_price(prices, cat, needle):
 
 
 def estimate_resale(cfg, periphs, prices=None):
-    """二手估价：由行情现价折价推算（标注估算），无行情则不出该行，不写死数字"""
+    """二手估价：由行情现价折价推算（标注估算），无行情则不出该行，不写死数字
+
+    DEV-270-004A：只有正数现价才参与估算；0/缺失/非法值不折算成「≈0 元」。
+    """
     cfg = normalize_config(cfg)
     out = []
     if not cfg or not prices:
@@ -663,7 +666,7 @@ def estimate_resale(cfg, periphs, prices=None):
         key = m.group(1) if m else ""
         it = _match_price(prices, "CPU", key) if key else None
         cur = it.get("cur") if it else None
-        if isinstance(cur, (int, float)) and cp["rank"] is not None:
+        if isinstance(cur, (int, float)) and cur > 0 and cp["rank"] is not None:
             lo, hi = int(cur * 0.55), int(cur * 0.7)
             out.append(("CPU(在用)", cpu, f"≈{lo:,}-{hi:,}元",
                         "估算：按行情现价约 5.5-7 折（二手）"))
@@ -674,7 +677,7 @@ def estimate_resale(cfg, periphs, prices=None):
         short = gpu_short(gname)
         it = _match_price(prices, "显卡", short.split(" ")[0] + " " + " ".join(short.split(" ")[1:3]))
         cur = it.get("cur") if it else None
-        if isinstance(cur, (int, float)) and gpu_profile(gname)["known"]:
+        if isinstance(cur, (int, float)) and cur > 0 and gpu_profile(gname)["known"]:
             lo, hi = int(cur * 0.5), int(cur * 0.65)
             out.append(("显卡(在用)", gname, f"≈{lo:,}-{hi:,}元",
                         "估算：按行情现价约 5-6.5 折（二手）"))
@@ -702,7 +705,7 @@ def estimate_resale(cfg, periphs, prices=None):
             continue
         it = _match_price(prices, cat, needle + " NVMe")
         cur = it.get("cur") if it else None
-        if isinstance(cur, (int, float)):
+        if isinstance(cur, (int, float)) and cur > 0:
             out.append(("硬盘(在用)", d.get("model", ""), f"≈{int(cur * 0.35):,}-{int(cur * 0.5):,}元",
                         "估算：按行情现价约 3.5-5 折（二手）"))
     return out

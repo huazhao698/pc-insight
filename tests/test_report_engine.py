@@ -166,8 +166,8 @@ def test_price_position_and_stars_follow_position():
 def test_price_missing_fields_degrade_without_crash():
     """缺 source/link/trend 时不崩：来源显示 —，比价回落到 #。
 
-    注：缺 cur/low/high 时行情卡片仍按既有逻辑回退为 ¥0（重构前行为，本轮
-    按要求不改输出，已作为遗留风险在 DEV-270-004 报告中列出）。
+    缺 cur/low/high 的展示口径自 DEV-270-004A 起为 —（原先回退 ¥0），
+    专项断言见 tests/test_report_price_missing.py；本用例只锁「不崩 + 结构在」。
     """
     prices = {"meta": {}, "categories": [{"name": "显卡", "items": [
         {"name": "无来源卡", "cur": None, "low": None, "high": None}]}]}

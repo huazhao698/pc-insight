@@ -6,7 +6,13 @@
 
 口径保持重构前一致：条目自带 ``live_fetched_at`` 或来源含 "ZOL" 记为实时抓取，
 否则标注为内置基线；价格数值原样展示，不做任何再匹配或估算。
+缺价（字段缺失 / None / 空串 / 非数值 / 0）显示 —，不再回退成 ¥0（DEV-270-004A）。
 """
+def _money(v):
+    """价格单元格：有效数值按原格式加千分位，缺价显示 —。"""
+    return "—" if v is None else f"¥{v:,}"
+
+
 def render(model):
     esc = model.svc.esc
     cards = ""
@@ -19,15 +25,26 @@ def render(model):
             else:
                 src_cell = (f'<b style="color:#c3cbdb;font-weight:600;">{esc(it["src_raw"])}</b><br>'
                             f'<span class="dim">内置基线</span>')
+            if it["pos"] is None:
+                pos_cell = '<td><span class="dim">—</span></td>'
+            else:
+                pos_cell = (f'<td><div style="background:#1b2233;border-radius:3px;height:6px;width:100%;position:relative;">'
+                            f'<div style="background:{it["bar_color"]};border-radius:3px;height:6px;width:{it["pos"]}%;"></div>'
+                            f'</div><span class="dim">现价位置 {it["pos"]}%</span></td>')
+            if it["stars"] is None:
+                star_cell = '<td><span class="dim">—</span></td>'
+            else:
+                star_cell = (f'<td style="color:{it["star_color"]};font-weight:700;">{it["stars"]}<br>'
+                             f'<span class="dim" style="color:{it["star_color"]};">{it["buy_tip"]}</span></td>')
             items_html += f"""
             <tr>
               <td><b>{esc(it['name'])}</b><br><span class="dim">{esc(it['status'])}</span></td>
-              <td class="num">¥{it['cur']:,}</td>
-              <td class="num low">¥{it['low']:,}</td>
-              <td class="num high">¥{it['high']:,}</td>
+              <td class="num">{_money(it['cur'])}</td>
+              <td class="num low">{_money(it['low'])}</td>
+              <td class="num high">{_money(it['high'])}</td>
               <td class="num {('up' if it['trend'] in ('涨','暴涨') else ('down' if it['trend'] == '跌' else 'flat'))}">{esc(it['trend'])}</td>
-              <td><div style="background:#1b2233;border-radius:3px;height:6px;width:100%;position:relative;"><div style="background:{it['bar_color']};border-radius:3px;height:6px;width:{it['pos']}%;"></div></div><span class="dim">现价位置 {it['pos']}%</span></td>
-              <td style="color:{it['star_color']};font-weight:700;">{it['stars']}<br><span class="dim" style="color:{it['star_color']};">{it['buy_tip']}</span></td>
+              {pos_cell}
+              {star_cell}
               <td>{src_cell}</td>
               <td><a href="{esc(it['link'])}" target="_blank">比价</a></td>
             </tr>"""

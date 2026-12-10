@@ -10,12 +10,32 @@
 - 缺数据一律保留"未检测到/未提供/—"的既有表达，不猜具体型号。
 """
 import datetime
+import math
 import os
 import re
 
 CORE_NAMES = ("CPU", "显卡", "内存", "硬盘")
 # 雷达图不参与的评测项：系统信息与温度不是性能维度
 RADAR_EXCLUDE = ("操作系统", "主板", "温度", "GPU温度")
+
+
+def price_num(v):
+    """行情价格取数：只接受有限正数，其余一律返回 None（渲染为 —）。
+
+    数据契约（DEV-270-004A 核对）：
+    - ``data/prices.json`` 的 cur/low/high 是「当前参考价 / 历史最低 / 历史最高」，
+      24 条记录全部为正整数；
+    - 采集链路 ``fetch_live`` 只接受 50–200000 的整数报价，写不出 0；
+    - ``app`` 合并实时价用 ``if hit and hit.get("cur")``，0 本身也不会被合并。
+
+    所以 0、负数、NaN/Inf、空串、纯文本都无法表示一条真实报价，按「无可靠价格」
+    处理；不把缺失值伪装成 ¥0，也不对真实正数做任何改写。
+    """
+    if isinstance(v, bool) or not isinstance(v, (int, float)):
+        return None
+    if not math.isfinite(v) or v <= 0:
+        return None
+    return v
 
 
 class ReportModel:
@@ -70,26 +90,31 @@ class ReportModel:
 
     @staticmethod
     def _price_item(it):
-        cur = it.get("cur")
-        low = it.get("low")
-        high = it.get("high")
-        if not all(isinstance(x, (int, float)) for x in (cur, low, high)):
-            cur = cur if isinstance(cur, (int, float)) else 0
-            low = low if isinstance(low, (int, float)) else cur
-            high = high if isinstance(high, (int, float)) else cur
-        pos = int((cur - low) / (high - low) * 100) if high > low else 50
-        pos = max(0, min(100, pos))
-        bar_color = "#7ee0a3" if pos < 33 else ("#ffb45c" if pos < 66 else "#ff8a8a")
-        if pos < 20:
-            stars, buy_tip, star_color = "★★★★★", "历史低位，推荐入手", "#7ee0a3"
-        elif pos < 40:
-            stars, buy_tip, star_color = "★★★★☆", "偏低，可入手", "#7ee0a3"
-        elif pos < 60:
-            stars, buy_tip, star_color = "★★★☆☆", "中位，不急", "#ffb45c"
-        elif pos < 80:
-            stars, buy_tip, star_color = "★★☆☆☆", "偏高，建议观望", "#ff8a8a"
-        else:
-            stars, buy_tip, star_color = "★☆☆☆☆", "高位，不建议现在买", "#ff8a8a"
+        cur = price_num(it.get("cur"))
+        low = price_num(it.get("low"))
+        high = price_num(it.get("high"))
+        pos = None
+        if cur is not None and low is not None and high is not None:
+            if high > low:
+                pos = int((cur - low) / (high - low) * 100)
+                pos = max(0, min(100, pos))
+            elif high == low:
+                pos = 50          # 区间只有一档：仍按既有口径居中
+            # high < low：区间本身异常，位置不可判断，保持 —（不猜）
+        bar_color = ""
+        stars = buy_tip = star_color = None
+        if pos is not None:
+            bar_color = "#7ee0a3" if pos < 33 else ("#ffb45c" if pos < 66 else "#ff8a8a")
+            if pos < 20:
+                stars, buy_tip, star_color = "★★★★★", "历史低位，推荐入手", "#7ee0a3"
+            elif pos < 40:
+                stars, buy_tip, star_color = "★★★★☆", "偏低，可入手", "#7ee0a3"
+            elif pos < 60:
+                stars, buy_tip, star_color = "★★★☆☆", "中位，不急", "#ffb45c"
+            elif pos < 80:
+                stars, buy_tip, star_color = "★★☆☆☆", "偏高，建议观望", "#ff8a8a"
+            else:
+                stars, buy_tip, star_color = "★☆☆☆☆", "高位，不建议现在买", "#ff8a8a"
         src_raw = str(it.get("source", "—"))
         is_live = bool(it.get("live_fetched_at")) or ("ZOL" in src_raw)
         plat = src_raw.split("ZOL")[0].strip().strip("。·，、,.-") if is_live else ""
