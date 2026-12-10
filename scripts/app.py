@@ -3096,6 +3096,8 @@ CPU: {cpu.get('name','')} ({cpu.get('cores',0)}核{cpu.get('threads',0)}线程)
             win.destroy()
 
         def commit():
+            # 先留内存快照：写盘失败必须回滚，否则界面显示已导入、磁盘里却没有
+            snapshot = list(self.periphs)
             added = 0
             for row in preview_rows:
                 if not row["use"].get():
@@ -3116,9 +3118,15 @@ CPU: {cpu.get('name','')} ({cpu.get('cores',0)}核{cpu.get('threads',0)}线程)
             try:
                 path = save_peripheral_doc(self.periphs)
             except Exception as e:
-                LOG.exception("外设保存失败")
+                self.periphs[:] = snapshot
+                LOG.exception("外设保存失败，已回滚本次导入")
+                try:
+                    self._update_periphs_tab()
+                except Exception:
+                    LOG.debug("回滚后刷新外设列表失败", exc_info=True)
                 messagebox.showerror("保存失败",
-                                     "%s\n\n本次没有写入文件，请检查目录权限后重试。" % e, parent=win)
+                                     "%s\n\n本次没有写入文件，已撤销刚才的导入，请检查目录权限后重试。" % e,
+                                     parent=win)
                 return
             self._update_periphs_tab()
             if self.cfg:
