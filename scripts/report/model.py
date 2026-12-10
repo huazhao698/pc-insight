@@ -1,0 +1,198 @@
+# -*- coding: utf-8 -*-
+"""报告数据准备。
+
+把 ``build_html`` 的入参整理成各渲染模块直接可用的结构，并派生只用于展示的数值
+（价格位置、星级、功耗余量、显示器刷新率、快照差异等）。
+
+硬约束：
+- 不重新计算评分，评分值一律来自传入的 ``rows``；
+- 不改价格匹配结果与价格来源判断，行情条目原样取自传入的 ``prices``；
+- 缺数据一律保留"未检测到/未提供/—"的既有表达，不猜具体型号。
+"""
+import datetime
+import os
+import re
+
+CORE_NAMES = ("CPU", "显卡", "内存", "硬盘")
+# 雷达图不参与的评测项：系统信息与温度不是性能维度
+RADAR_EXCLUDE = ("操作系统", "主板", "温度", "GPU温度")
+
+
+class ReportModel:
+    """一次报告渲染所需的全部数据快照。"""
+
+    def __init__(self, cfg, prices, rows, bottleneck, plan, psu_watt, periphs,
+                 budget, usage, svc):
+        self.svc = svc
+        cfg = svc.normalize_config(cfg)
+        self.cfg = cfg
+        self.prices = prices or {"categories": [], "meta": {}}
+        self.meta = self.prices.get("meta", {}) or {}
+        self.rows = rows
+        self.bottleneck = bottleneck
+        self.plan = plan
+        self.psu_watt = psu_watt
+        self.periphs = periphs
+        self.budget = budget
+        self.usage = usage
+
+        self.cp = svc.cpu_profile(cfg["cpu"]) if cfg else svc.cpu_profile({})
+        self.gp = svc.gpu_profile(svc.gpu_name(cfg)) if cfg else svc.gpu_profile("")
+        self.rp = svc.ram_profile(cfg["ram"]) if cfg else svc.ram_profile({})
+        self.cooler = svc.get_cooler_info(periphs or [])
+        self.cool_need = svc.cpu_cool_load(cfg["cpu"]) if cfg else 0
+        self.cooler_adequate = bool(
+            self.cooler and self.cooler.get("tdp") and self.cooler["tdp"] >= self.cool_need - 10)
+
+        self.now = datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
+        self.cfg_status = "已检测到本机配置" if cfg else "未检测到配置（请先运行硬件检测）"
+        live_at = self.meta.get("live_fetched_at", "")
+        self.live_txt = live_at if live_at else "未获取（内置基线行情）"
+        self.psu_txt = f"{psu_watt}W" if psu_watt else "未填写"
+        self.gpu_drv = ""
+        _g = svc.pick_gpu(cfg) if cfg else None
+        if _g and _g.get("driver"):
+            self.gpu_drv = str(_g["driver"])
+            if _g.get("driver_date"):
+                self.gpu_drv += f"（{_g['driver_date']}）"
+        self.disclaimer = self.meta.get("disclaimer", "价格随行情波动，购买前请以电商页面为准。")
+
+    # ---------------------------------------------------------------- 行情
+    def price_view(self):
+        """按分类整理行情条目，附带价格位置与性价比分档（纯展示口径）。"""
+        cats = []
+        for cat in self.prices.get("categories", []):
+            if not cat.get("items"):
+                continue
+            items = [self._price_item(it) for it in cat["items"]]
+            cats.append({"name": cat.get("name", ""), "items": items})
+        return cats
+
+    @staticmethod
+    def _price_item(it):
+        cur = it.get("cur")
+        low = it.get("low")
+        high = it.get("high")
+        if not all(isinstance(x, (int, float)) for x in (cur, low, high)):
+            cur = cur if isinstance(cur, (int, float)) else 0
+            low = low if isinstance(low, (int, float)) else cur
+            high = high if isinstance(high, (int, float)) else cur
+        pos = int((cur - low) / (high - low) * 100) if high > low else 50
+        pos = max(0, min(100, pos))
+        bar_color = "#7ee0a3" if pos < 33 else ("#ffb45c" if pos < 66 else "#ff8a8a")
+        if pos < 20:
+            stars, buy_tip, star_color = "★★★★★", "历史低位，推荐入手", "#7ee0a3"
+        elif pos < 40:
+            stars, buy_tip, star_color = "★★★★☆", "偏低，可入手", "#7ee0a3"
+        elif pos < 60:
+            stars, buy_tip, star_color = "★★★☆☆", "中位，不急", "#ffb45c"
+        elif pos < 80:
+            stars, buy_tip, star_color = "★★☆☆☆", "偏高，建议观望", "#ff8a8a"
+        else:
+            stars, buy_tip, star_color = "★☆☆☆☆", "高位，不建议现在买", "#ff8a8a"
+        src_raw = str(it.get("source", "—"))
+        is_live = bool(it.get("live_fetched_at")) or ("ZOL" in src_raw)
+        plat = src_raw.split("ZOL")[0].strip().strip("。·，、,.-") if is_live else ""
+        return {
+            "name": it.get("name", ""), "status": it.get("status", ""),
+            "cur": cur, "low": low, "high": high,
+            "trend": it.get("trend", ""), "link": it.get("link", "#"),
+            "pos": pos, "bar_color": bar_color,
+            "stars": stars, "buy_tip": buy_tip, "star_color": star_color,
+            "is_live": is_live, "plat": plat, "src_raw": src_raw,
+        }
+
+    # ---------------------------------------------------------------- 雷达
+    def radar_view(self):
+        """核心四维评分（有外设时补第五维外设均值），供雷达图与侧栏使用。"""
+        names, vals, items = [], [], []
+        for name, val, score, note, color in self.rows:
+            if name in CORE_NAMES:
+                names.append(name)
+                vals.append(round(score, 1))
+                items.append((name, round(score, 1), color))
+        ext = [r for r in self.rows if r[0] not in CORE_NAMES and r[0] not in RADAR_EXCLUDE]
+        if ext:
+            avg = round(sum(r[2] for r in ext) / len(ext), 1)
+            names.append("外设")
+            vals.append(avg)
+            items.append(("外设", avg, "#7ea6ff"))
+        if not names:
+            names = ["CPU", "显卡", "内存", "硬盘"]
+            vals = [0, 0, 0, 0]
+        avg_score = round(sum(vals) / len(vals), 1) if vals else 0.0
+        return {"names": names, "vals": vals, "items": items,
+                "avg": avg_score, "dim_n": len(names)}
+
+    # ---------------------------------------------------------------- 功耗
+    def power_view(self):
+        """功耗测算与电源余量（估算）。无配置时返回 None。"""
+        if not self.cfg:
+            return None
+        gp = self.gp
+        cpu_tdp = self.svc.cpu_power_estimate(self.cfg["cpu"])
+        gpu_tdp = gp.get("tdp")
+        gpu_tdp_txt = f"≈{gpu_tdp}W" if gp["rank"] in (0, 1, 2, 3) else "未识别/核显"
+        base_w = 90
+        total_tdp = cpu_tdp + (gpu_tdp if isinstance(gpu_tdp, (int, float)) and gp["rank"] not in (-1, -2, None) else 0) + base_w
+        if isinstance(self.psu_watt, (int, float)) and self.psu_watt > 0:
+            margin_pct = int((self.psu_watt - total_tdp) / self.psu_watt * 100)
+        else:
+            margin_pct = None
+        if margin_pct is None:
+            margin_status, margin_color, margin_txt = "未填写电源，无法评估", "#ffb45c", "—"
+        elif margin_pct >= 40:
+            margin_status, margin_color, margin_txt = "非常充足", "#7ee0a3", f"{margin_pct}%"
+        elif margin_pct >= 20:
+            margin_status, margin_color, margin_txt = "充足", "#7ee0a3", f"{margin_pct}%"
+        elif margin_pct >= 10:
+            margin_status, margin_color, margin_txt = "够用", "#ffb45c", f"{margin_pct}%"
+        else:
+            margin_status, margin_color, margin_txt = "偏紧，建议换更大电源", "#ff8a8a", f"{margin_pct}%"
+        return {"cpu_tdp": cpu_tdp, "gpu_tdp_txt": gpu_tdp_txt, "base_w": base_w,
+                "total_tdp": total_tdp, "margin_status": margin_status,
+                "margin_color": margin_color, "margin_txt": margin_txt}
+
+    # ---------------------------------------------------------------- 帧率
+    def monitor_hz(self):
+        """外设库里第一块显示器的刷新率；识别不到返回 None。"""
+        for p in self.periphs or []:
+            if "显示器" in p.get("part", ""):
+                m = re.search(r"(\d{2,3})\s*Hz", p.get("spec", ""))
+                return int(m.group(1)) if m else None
+        return None
+
+    # ---------------------------------------------------------------- 快照
+    def snapshot_view(self):
+        """上次配置快照（同名目录下取倒数第二份），无可用快照返回 None。"""
+        svc = self.svc
+        snap_dir = svc.snap_dir
+        try:
+            if not os.path.isdir(snap_dir):
+                return None
+            snaps = sorted([f for f in os.listdir(snap_dir) if f.startswith("snap_") and f.endswith(".json")])
+            for old in snaps[:-10]:
+                try:
+                    os.remove(os.path.join(snap_dir, old))
+                except Exception:
+                    pass
+            snaps = snaps[-10:]
+            last_cfg = None
+            if len(snaps) >= 2 and self.cfg:
+                last_cfg = svc.safe_json(os.path.join(snap_dir, snaps[-2]))
+            if not isinstance(last_cfg, dict):
+                return None
+            if not last_cfg:
+                return None
+            last_cpu = (last_cfg.get("cpu") or {}).get("name", "未知")
+            last_gpu = svc.gpu_name(last_cfg) or "未知"
+            cur_cpu = self.cfg["cpu"].get("name", "未知")
+            cur_gpu = svc.gpu_name(self.cfg) or "未知"
+            cpu_changed = "（已变化）" if last_cpu != cur_cpu and cur_cpu != "未知" else ""
+            gpu_changed = "（已变化）" if last_gpu != cur_gpu and cur_gpu != "未知" else ""
+            return {"date": snaps[-2][5:13], "last_cpu": last_cpu, "last_gpu": last_gpu,
+                    "cur_cpu": cur_cpu, "cur_gpu": cur_gpu,
+                    "cpu_changed": cpu_changed, "gpu_changed": gpu_changed}
+        except Exception:
+            svc.logger.exception("快照对比生成失败")
+            return None

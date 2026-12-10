@@ -116,6 +116,7 @@ powershell -ExecutionPolicy Bypass -File build_installer.ps1   # 生成 release\
 
 ```
 scripts/            主程序、报告生成、数据库与天梯模块
+scripts/report/     HTML 报告引擎（DEV-270-004 起按职责拆分，见下节）
 installer/          安装程序与卸载脚本（打包时内嵌主程序）
 data/               内置数据库种子、天梯榜单、价格快照与价格来源映射
 docs/               数据字典、基准口径与界面预览
@@ -125,6 +126,24 @@ detect_config.ps1   硬件检测脚本
 build.ps1           主程序构建
 build_installer.ps1 安装包构建
 ```
+
+## 报告引擎结构（DEV-270-004 起）
+
+报告渲染从 `build_report.build_html`（曾 672 行）拆到 `scripts/report/`，`build_html` 只保留兼容入口（签名、默认值、返回值不变）：
+
+| 模块 | 职责 |
+| --- | --- |
+| `report/context.py` | `ReportServices`：渲染所需的既有能力（评分画像、方案生成、转义与格式化）在调用时显式注入 |
+| `report/model.py` | 数据准备：入参归一化、画像、行情视图、雷达数据、功耗、刷新率、快照差异（不重算评分与价格） |
+| `report/sections_price.py` | 价格与行情卡片 |
+| `report/sections_eval.py` | 当前配置评测表 + 内联 SVG 雷达图 |
+| `report/sections_hardware.py` | 功耗测算与电源余量、游戏帧率预估 |
+| `report/sections_plan.py` | 升级前后对比、推荐升级方案、整机推荐配置单 |
+| `report/sections_system.py` | 结论、开发者备注、快照对比、装机进度、目标总览、散热器、残值 |
+| `report/layout.py` / `report/styles.py` | 文档外壳与章节顺序 / 内联 CSS |
+| `report/engine.py` | 入口协调器，按固定顺序渲染并组装 |
+
+约束：`report` 不反向 import `build_report`（依赖单向，避免循环依赖与第二套口径）；报告本身不含 JavaScript，交互只有比价超链接。
 
 ## 已知边界
 
