@@ -40,6 +40,13 @@ CSS = """
   .down { color:#4dd6b6; font-weight:700; }
   .flat { color:#ffb45c; }
   .dim { color:#5f6b83; font-size:11px; }
+  /* 价格性质标签：ok=结构化字段可确认，warn=待核实/旧数据混写，muted=性质未标注 */
+  .ptag { display:inline-block; margin-top:6px; padding:1px 7px; border-radius:6px; font-size:10.5px;
+          color:#8a94a8; background:#1b2536; border:1px solid #26314a; }
+  .ptag.ok { color:#7ee0a3; background:#16241d; border-color:#2a4a3a; }
+  .ptag.warn { color:#ffb45c; background:#241f14; border-color:#4a3a1c; }
+  .ptag.muted { color:#8a94a8; }
+  .ptag-note { display:block; margin-top:10px; color:#8a94a8; font-size:11.5px; }
   a { color:#8fb3ff; text-decoration:none; }
   a:hover { text-decoration:underline; }
   .pt a, .plan-item a { display:inline-block; min-width:48px; min-height:26px; line-height:26px; text-align:center;

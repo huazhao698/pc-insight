@@ -1,0 +1,29 @@
+{
+  "_meta": {
+    "version": "2026-12-11",
+    "task": "PCInsight-DEV-270-004B",
+    "purpose": "报告条目 -> 天梯价格键 的人工审核桥接表。只作并列参考证据，不替换报告原价、不参与排序与总价。",
+    "key_format": "report_cat + report_name 定位报告行情条目；tier_key 必须是 data/tier_prices.json 里真实存在的键。",
+    "fields": {
+      "report_name": "报告行情条目的 name（须与 data/prices.json 完全一致）",
+      "report_cat": "报告行情条目的分类名（如 显卡、CPU、内存）",
+      "tier_key": "天梯价格表的键（data/tier_prices.json 的 price 键）",
+      "price_scope": "天梯记录口径：sku 单一型号 / family 同族或同系列最低 / launch 首发价",
+      "reason": "为什么判定为同一商品且粒度一致（必填，缺失即忽略）",
+      "reviewed": "人工审核日期 YYYY-MM-DD（必填，格式不符即忽略）",
+      "evidence_price": "可选：审核时的天梯价格快照（有限正数）",
+      "evidence_price_type": "可选：media_reference / retail_listing / retail_actual",
+      "evidence_source": "可选：来源名称，如 ZOL、京东",
+      "evidence_date": "可选：证据采集日期 YYYY-MM-DD"
+    },
+    "rules": [
+      "初始为空：没有经过人工审核的对照就不展示，报告不得虚构对照结果",
+      "每条必须写清 reason 与 reviewed，缺任一项整条忽略并记录诊断信息",
+      "price_scope 为 family 的记录只能显示为同族/系列最低，不得显示成具体 SKU 报价",
+      "型号名称相似、同名不同粒度、二手与新货、规格级与品牌 SKU 均不得写入",
+      "禁止为了覆盖率自动补全或批量生成记录"
+    ],
+    "record_count": 0
+  },
+  "bridges": []
+}

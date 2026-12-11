@@ -52,6 +52,7 @@ def plan_cards(model):
           <div class="plan-head"><span class="plan-title">{esc(p['title'])}</span><span class="plan-budget">{esc(p['budget'])}</span></div>
           {items}
           <div class="plan-note">{esc(p['note'])}</div>
+          <span class="ptag-note">价格性质：方案条目未带结构化性质字段，标注为性质未标注；总价按报告行情原价相加，不区分价格性质。</span>
         </div>"""
     if not plank:
         reason = model.svc.plan_empty_reason(
@@ -74,6 +75,7 @@ def recommended_systems(model):
           <div class="plan-head"><span class="plan-title">{esc(p['title'])}</span><span class="plan-budget">{esc(p['budget'])}</span></div>
           {ritems}
           <div class="plan-note">{esc(p['note'])}</div>
+          <span class="ptag-note">价格性质：配置单条目未带结构化性质字段，标注为性质未标注；总价按报告行情原价相加，不区分价格性质。</span>
         </div>"""
     except Exception:
         model.svc.logger.exception("整机推荐生成失败")

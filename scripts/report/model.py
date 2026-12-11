@@ -10,9 +10,11 @@
 - 缺数据一律保留"未检测到/未提供/—"的既有表达，不猜具体型号。
 """
 import datetime
+import json
 import math
 import os
 import re
+import sys
 
 CORE_NAMES = ("CPU", "显卡", "内存", "硬盘")
 # 雷达图不参与的评测项：系统信息与温度不是性能维度
@@ -38,6 +40,173 @@ def price_num(v):
     return v
 
 
+# ---------------------------------------------------------------- 价格性质（DEV-270-004B）
+# 只有条目自带的结构化字段才决定价格性质；平台名、来源文字、数值大小、名称相似度
+# 一律不参与判断。没有可信字段就是「性质未标注」，不猜、不降级、不冒充已确认。
+PRICE_TYPE_LABEL = {
+    "media_reference": "媒体参考价",
+    "retail_listing": "店铺挂牌价",
+    "retail_actual": "成交记录价",
+}
+VERIFY_STATUS_LABEL = {
+    "confirmed": "",
+    "downgraded": "旧数据混写",
+    "pending": "待核实",
+}
+SCOPE_TEXT = {
+    "sku": "",
+    "family": "同族/系列最低",
+    "launch": "首发价",
+}
+UNLABELED = "性质未标注"
+BRIDGE_FILE = "report_price_bridge.json"
+BRIDGE_FIELDS = ("report_name", "report_cat", "tier_key", "price_scope", "reason", "reviewed")
+
+
+def _valid_date(s):
+    return bool(re.match(r"^\d{4}-\d{2}-\d{2}$", str(s or "")))
+
+
+def nature_of(it):
+    """把条目自带的结构化性质字段翻成展示标签。
+
+    规则（DEV-270-004B 已裁定）：
+    - 只有 ``price_type`` 是合法枚举时才给出媒体参考价/店铺挂牌价/成交记录价；
+    - ``verification_status`` 为 pending → 显示待核实，绝不显示成已确认性质；
+    - ``price_scope`` 为 family/launch → 标签里写清口径，不得当成具体 SKU 报价；
+    - 字段缺失、值为 unknown、枚举非法、粒度不可判定 → 一律「性质未标注」。
+    """
+    info = {"nature_key": "unlabeled", "nature_label": UNLABELED,
+            "scope_text": "", "status_text": "", "tone": "muted", "trusted": False}
+    ptype = str(it.get("price_type") or "").strip()
+    status = str(it.get("verification_status") or "").strip()
+    scope = str(it.get("price_scope") or "").strip()
+    if status and status not in VERIFY_STATUS_LABEL:
+        return info          # 状态枚举非法：整条性质不可信，不静默降级成某种已确认性质
+    if scope and scope not in SCOPE_TEXT:
+        return info          # 粒度口径非法：不能声称是 SKU 报价或同族报价
+    if status == "pending":
+        info.update(nature_key="pending", nature_label="待核实",
+                    status_text="待核实", tone="warn")
+        return info
+    if ptype in PRICE_TYPE_LABEL:
+        label = PRICE_TYPE_LABEL[ptype]
+        scope_text = SCOPE_TEXT.get(scope, "")
+        if scope_text:
+            label += "（%s）" % scope_text
+        downgraded = status == "downgraded"
+        if downgraded:
+            label += "·旧数据混写"
+        info.update(nature_key=ptype, nature_label=label, scope_text=scope_text,
+                    status_text=VERIFY_STATUS_LABEL.get(status, ""),
+                    tone="warn" if downgraded else "ok", trusted=True)
+    return info
+
+
+def bridge_path():
+    """人工审核桥接表路径：优先打包资源目录，其次仓库根下的 data/。"""
+    meipass = getattr(sys, "_MEIPASS", "")
+    if meipass:
+        packed = os.path.join(meipass, "data", BRIDGE_FILE)
+        if os.path.exists(packed):
+            return packed
+    base = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    return os.path.join(base, "data", BRIDGE_FILE)
+
+
+def _bridge_evidence(rec, idx, errors):
+    """桥接记录的价格证据（可选）。非法则整条忽略，不半信半疑地展示。"""
+    price = rec.get("evidence_price")
+    ptype = str(rec.get("evidence_price_type") or "").strip()
+    if price is None and not ptype:
+        return None
+    v = price_num(price)
+    if v is None:
+        errors.append("第 %d 条 evidence_price 不是有限正数，已忽略" % idx)
+        return False
+    if ptype not in PRICE_TYPE_LABEL:
+        errors.append("第 %d 条 evidence_price_type 不是合法性质枚举，已忽略" % idx)
+        return False
+    src = str(rec.get("evidence_source") or "").strip()
+    date = str(rec.get("evidence_date") or "").strip()
+    if date and not _valid_date(date):
+        errors.append("第 %d 条 evidence_date 不是 YYYY-MM-DD，已忽略" % idx)
+        return False
+    return {"price": v, "price_type": ptype, "source": src, "date": date}
+
+
+def load_bridge(path, categories, errors):
+    """读取人工审核桥接表，返回 {(report_cat, report_name): 记录}。
+
+    只接受同时具备 report_name / report_cat / tier_key / price_scope / reason /
+    reviewed 且枚举与日期都合法的记录；其余整条忽略并写 errors（可诊断）。
+    同名重复记录两条都不采用——宁可没有对照，也不制造对照。
+    """
+    out = {}
+    try:
+        with open(path, "r", encoding="utf-8-sig") as f:
+            doc = json.load(f)
+    except FileNotFoundError:
+        errors.append("缺少 %s，报告不展示并列价格证据" % BRIDGE_FILE)
+        return out
+    except Exception as exc:
+        errors.append("%s 读取失败：%s（报告不展示并列价格证据）" % (BRIDGE_FILE, exc))
+        return out
+    if not isinstance(doc, dict):
+        errors.append("%s 顶层不是对象，整表忽略" % BRIDGE_FILE)
+        return out
+    rows = doc.get("bridges")
+    if rows is None:
+        rows = []
+    if not isinstance(rows, list):
+        errors.append("%s 的 bridges 不是列表，整表忽略" % BRIDGE_FILE)
+        return out
+    cats = {str(c) for c in (categories or [])}
+    found = []
+    for i, rec in enumerate(rows):
+        idx = i + 1
+        if not isinstance(rec, dict):
+            errors.append("第 %d 条不是对象，已忽略" % idx)
+            continue
+        name = str(rec.get("report_name") or "").strip()
+        cat = str(rec.get("report_cat") or "").strip()
+        key = str(rec.get("tier_key") or "").strip()
+        scope = str(rec.get("price_scope") or "").strip()
+        reason = str(rec.get("reason") or "").strip()
+        reviewed = str(rec.get("reviewed") or "").strip()
+        if not name or not cat or not key:
+            errors.append("第 %d 条缺少 report_name/report_cat/tier_key，已忽略" % idx)
+            continue
+        if cat not in cats:
+            errors.append("第 %d 条 report_cat「%s」不在行情分类里，已忽略" % (idx, cat))
+            continue
+        if scope not in SCOPE_TEXT:
+            errors.append("第 %d 条 price_scope「%s」非法，已忽略" % (idx, scope))
+            continue
+        if not reason:
+            errors.append("第 %d 条缺少审核理由 reason，已忽略" % idx)
+            continue
+        if not _valid_date(reviewed):
+            errors.append("第 %d 条 reviewed 不是 YYYY-MM-DD，已忽略" % idx)
+            continue
+        ev = _bridge_evidence(rec, idx, errors)
+        if ev is False:
+            continue
+        found.append(((cat, name), {"tier_key": key, "price_scope": scope,
+                                    "reason": reason, "reviewed": reviewed,
+                                    "evidence": ev}))
+    counts = {}
+    for k, _rec in found:
+        counts[k] = counts.get(k, 0) + 1
+    for k, _rec in found:
+        if counts[k] > 1:
+            errors.append("桥接表里「%s / %s」出现 %d 次，同名重复，全部不采用"
+                          % (k[0], k[1], counts[k]))
+            continue
+        out[k] = _rec
+    return out
+
+
 class ReportModel:
     """一次报告渲染所需的全部数据快照。"""
 
@@ -48,6 +217,13 @@ class ReportModel:
         self.cfg = cfg
         self.prices = prices or {"categories": [], "meta": {}}
         self.meta = self.prices.get("meta", {}) or {}
+        # 价格性质只来自条目自带字段 + 人工审核桥接表；不读天梯价格数值，不参与原价
+        self.bridge_errors = []
+        self.bridge_file = bridge_path()
+        self.bridge_map = load_bridge(
+            self.bridge_file,
+            [c.get("name", "") for c in (self.prices.get("categories") or []) if isinstance(c, dict)],
+            self.bridge_errors)
         self.rows = rows
         self.bottleneck = bottleneck
         self.plan = plan
@@ -79,17 +255,17 @@ class ReportModel:
 
     # ---------------------------------------------------------------- 行情
     def price_view(self):
-        """按分类整理行情条目，附带价格位置与性价比分档（纯展示口径）。"""
+        """按分类整理行情条目，附带价格位置、性价比分档与价格性质（纯展示口径）。"""
         cats = []
         for cat in self.prices.get("categories", []):
             if not cat.get("items"):
                 continue
-            items = [self._price_item(it) for it in cat["items"]]
-            cats.append({"name": cat.get("name", ""), "items": items})
+            name = cat.get("name", "")
+            items = [self._price_item(it, name) for it in cat["items"]]
+            cats.append({"name": name, "items": items})
         return cats
 
-    @staticmethod
-    def _price_item(it):
+    def _price_item(self, it, cat=""):
         cur = price_num(it.get("cur"))
         low = price_num(it.get("low"))
         high = price_num(it.get("high"))
@@ -118,6 +294,8 @@ class ReportModel:
         src_raw = str(it.get("source", "—"))
         is_live = bool(it.get("live_fetched_at")) or ("ZOL" in src_raw)
         plat = src_raw.split("ZOL")[0].strip().strip("。·，、,.-") if is_live else ""
+        nature = nature_of(it)
+        bridge = self.bridge_map.get((cat, str(it.get("name") or "")))
         return {
             "name": it.get("name", ""), "status": it.get("status", ""),
             "cur": cur, "low": low, "high": high,
@@ -125,7 +303,31 @@ class ReportModel:
             "pos": pos, "bar_color": bar_color,
             "stars": stars, "buy_tip": buy_tip, "star_color": star_color,
             "is_live": is_live, "plat": plat, "src_raw": src_raw,
+            "nature": nature, "nature_label": nature["nature_label"],
+            "nature_tone": nature["tone"], "nature_trusted": nature["trusted"],
+            "bridge_text": self._bridge_text(bridge), "bridge": bridge,
         }
+
+    @staticmethod
+    def _bridge_text(b):
+        """桥接证据文案：并列参考，不参与原价、排序与总价。"""
+        if not b:
+            return ""
+        scope = SCOPE_TEXT.get(b.get("price_scope") or "", "")
+        ev = b.get("evidence")
+        if not ev:
+            txt = "已审核同款对照：%s" % (b.get("tier_key") or "")
+            if scope:
+                txt += "（%s）" % scope
+            return txt + "，未附价格快照，不参与原价"
+        txt = "已审核同款对照：¥%s（%s" % (format(ev["price"], ","), PRICE_TYPE_LABEL[ev["price_type"]])
+        if scope:
+            txt += "，%s" % scope
+        if ev.get("source"):
+            txt += "，%s" % ev["source"]
+        if ev.get("date"):
+            txt += "，%s" % ev["date"]
+        return txt + "），不参与原价与总价"
 
     # ---------------------------------------------------------------- 雷达
     def radar_view(self):

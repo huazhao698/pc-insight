@@ -7,6 +7,10 @@
 口径保持重构前一致：条目自带 ``live_fetched_at`` 或来源含 "ZOL" 记为实时抓取，
 否则标注为内置基线；价格数值原样展示，不做任何再匹配或估算。
 缺价（字段缺失 / None / 空串 / 非数值 / 0）显示 —，不再回退成 ¥0（DEV-270-004A）。
+
+DEV-270-004B：来源格追加「价格性质」标签。标签只来自条目自带的 ``price_type`` /
+``verification_status`` / ``price_scope`` 结构化字段；没有就显示「性质未标注」，
+不按平台名或来源文字推断。人工审核桥接表只作并列证据，不参与原价。
 """
 def _money(v):
     """价格单元格：有效数值按原格式加千分位，缺价显示 —。"""
@@ -25,6 +29,13 @@ def render(model):
             else:
                 src_cell = (f'<b style="color:#c3cbdb;font-weight:600;">{esc(it["src_raw"])}</b><br>'
                             f'<span class="dim">内置基线</span>')
+            # 价格性质只按条目自带的结构化字段显示（DEV-270-004B）：缺字段就是「性质未标注」，
+            # 不从平台名/来源文字/数值推断；缺价行不挂性质标签，仍显示 —。
+            if it["cur"] is not None:
+                src_cell += (f'<div><span class="ptag {it["nature_tone"]}">'
+                             f'{esc(it["nature_label"])}</span></div>')
+                if it["bridge_text"]:
+                    src_cell += f'<div class="dim">{esc(it["bridge_text"])}</div>'
             if it["pos"] is None:
                 pos_cell = '<td><span class="dim">—</span></td>'
             else:
