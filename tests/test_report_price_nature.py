@@ -139,14 +139,64 @@ def test_family_scope_never_pretends_to_be_sku():
     row = only_row([item("族价卡", cur=2500, price_type="media_reference",
                          verification_status="confirmed", price_scope="family")])
     assert row[7].endswith("媒体参考价（同族/系列最低）")
-    info = nature_of({"price_type": "media_reference", "price_scope": "family"})
+    info = nature_of({"price_type": "media_reference",
+                      "verification_status": "confirmed", "price_scope": "family"})
     assert info["scope_text"] == "同族/系列最低"
 
 
-def test_downgraded_marks_legacy_mix():
-    row = only_row([item("降级卡", cur=2500, price_type="retail_listing",
-                         verification_status="downgraded", price_scope="sku")])
-    assert row[7].endswith("店铺挂牌价·旧数据混写")
+def test_pending_with_retail_listing_stays_pending():
+    """R1：pending 不得因为 price_type 合法就显示成「店铺挂牌价」。"""
+    row = only_row([item("待核挂牌卡", cur=2500, price_type="retail_listing",
+                         verification_status="pending", price_scope="sku")])
+    assert row[7].endswith("待核实")
+    assert "店铺挂牌价" not in row[7]
+
+
+def test_downgraded_is_not_a_confirmed_nature():
+    """R1：downgraded 显示「来源已降级／性质未确认」，不再挂已确认性质。"""
+    for ptype in ("retail_listing", "media_reference", "retail_actual"):
+        row = only_row([item("降级卡", cur=2500, price_type=ptype,
+                             verification_status="downgraded", price_scope="sku")])
+        assert row[7].endswith("来源已降级／性质未确认"), ptype
+        for token in ("店铺挂牌价", "媒体参考价", "成交记录价"):
+            assert token not in row[7], (ptype, token)
+
+
+def test_missing_status_is_unlabeled_even_with_valid_price_type():
+    """R1：状态是门禁字段，缺状态就不能给已确认性质。"""
+    info = nature_of({"price_type": "media_reference", "price_scope": "sku"})
+    assert info["nature_label"] == "性质未标注" and info["trusted"] is False
+    row = only_row([item("缺状态卡", cur=2500, price_type="media_reference", price_scope="sku")])
+    assert row[7].endswith("性质未标注")
+
+
+def test_status_type_errors_are_unlabeled():
+    for bad in (None, "", 123, True, ["confirmed"], {"status": "confirmed"}):
+        info = nature_of({"price_type": "media_reference", "verification_status": bad})
+        assert info["nature_label"] == "性质未标注", bad
+        assert info["trusted"] is False
+
+
+def test_scope_cannot_bypass_status_gate():
+    """family / launch / sku 都不能把未确认或已降级变成已确认。"""
+    for scope in ("sku", "family", "launch"):
+        p = nature_of({"price_type": "retail_listing", "verification_status": "pending",
+                       "price_scope": scope})
+        assert p["nature_label"] == "待核实", scope
+        d = nature_of({"price_type": "retail_listing", "verification_status": "downgraded",
+                       "price_scope": scope})
+        assert d["nature_label"] == "来源已降级／性质未确认", scope
+
+
+def test_incompatible_type_scope_falls_back_unlabeled():
+    """成交记录 + 同族/首发属于语义不兼容：保守显示未标注，不硬拼标签。"""
+    for scope in ("family", "launch"):
+        info = nature_of({"price_type": "retail_actual", "verification_status": "confirmed",
+                          "price_scope": scope})
+        assert info["nature_label"] == "性质未标注", scope
+    ok = nature_of({"price_type": "retail_actual", "verification_status": "confirmed",
+                    "price_scope": "sku"})
+    assert ok["nature_label"] == "成交记录价"
 
 
 # ---------------------------------------------------------------- 非法枚举 → 未标注

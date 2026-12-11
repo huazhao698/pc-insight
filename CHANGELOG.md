@@ -1,5 +1,49 @@
 # 更新日志
 
+## 未发布（PCInsight-DEV-270-004B 报告价格性质标签 + 人工审核桥接 + R1 语义修正）- 2026-12-11（基线 v2.6.9）
+
+> 报告行情卡的来源格里多了「价格性质」标签：条目自带合法结构化字段才显示媒体参考价 / 店铺挂牌价 / 成交记录价，否则一律「性质未标注」。同时新增人工审核桥接表（初始 0 条）作为并列参考证据，不参与原价、排序、预算与总价。**版本号仍为 v2.6.9**，未合并 main、未打包、未推送；价格数值、`_price_of()`、方案总价、排序、预算过滤、评分与推荐算法一律未动，也未联网采价。分支 `dev/270-004b`（父 `cc561d2`），阶段 B 提交 `e76a6b4`，R1 修正在同分支追加提交。
+
+### 阶段 A 结论（只读盘点，无改动）
+- `data/prices.json`：24 条记录 / 24 个唯一名，无 `price_type`、无核实状态字段（`status` 是「1K拉满 · 甜品卡」这类定位描述）。
+- 天梯 498 条价格与榜行型号整串 1:1，经 `pricemeta.enrich()` 得 media_reference 393 / retail_listing 54 / retail_actual 8 / unknown 43。
+- 两套数据三重实测（原始键、`normalize_model`、报告 `source` 按「·」切分查映射表）**可安全关联 0 条**，故报告条目不借用天梯性质。
+
+### 修改
+- `scripts/report/model.py`：新增 `PRICE_TYPE_LABEL`、`VERIFY_STATUS_LABEL`、`SCOPE_TEXT`、`TYPE_SCOPES`、`UNLABELED`、`DOWNGRADED_LABEL`、`nature_of()`、`bridge_path()`、`_bridge_evidence()`、`load_bridge()`；`price_view()` 传分类名，`_price_item(it, cat="")` 由静态方法改实例方法并多返回 `nature / nature_label / nature_tone / nature_trusted / bridge_text / bridge`，新增 `_bridge_text()`。`price_num()` 未改。
+- `scripts/report/sections_price.py`：来源格在「内置基线 / ZOL 实时」后追加 `<span class="ptag …">` 性质标签（仅 `cur` 非空时），有桥接证据再加一行 `<div class="dim">`。
+- `scripts/report/sections_plan.py`：方案卡与推荐卡各加一行 `<span class="ptag-note">` 说明「总价按报告行情原价相加，不区分价格性质」。
+- `scripts/report/layout.py`：banner 的行情来源说明改写为「抓取渠道不等于价格性质」，并补「价格性质」与「已审核同款对照」两段解释。
+- `scripts/report/styles.py`：新增 `.ptag / .ptag.ok / .ptag.warn / .ptag.muted / .ptag-note`。
+- 新增 `data/report_price_bridge.json`：`{_meta, bridges: []}`，**记录数 0**；字段 `report_name / report_cat / tier_key / price_scope / reason / reviewed` 缺项、缺理由或缺审核状态即整条忽略并记入 `bridge_errors`。
+
+### 价格性质判定规则（R1 修正后为最终口径）
+| verification_status | 显示 | 说明 |
+| --- | --- | --- |
+| `confirmed` + 合法 `price_type` | `媒体参考价` / `店铺挂牌价` / `成交记录价` | 唯一能出已确认性质的情形；`price_scope=family/launch` 追加「（同族/系列最低）」「（首发价）」 |
+| `pending` | `待核实` | 不显示任何已确认性质 |
+| `downgraded` | `来源已降级／性质未确认` | 不显示任何已确认性质 |
+| 缺失 / 非法 / 类型错误 | `性质未标注` | 状态是门禁字段，缺状态即不可信 |
+
+- `price_scope` 只补充粒度，不能把未确认变已确认；性质与粒度语义不兼容（如成交记录价 + 同族/首发）一律回落 `性质未标注`，不硬拼标签。
+- 不按平台名（淘宝/天猫/京东/闲鱼/ZOL）、`source` 文本、`live_fetched_at`、价格数值或型号相似度推断性质。
+- R1 修正掉两处旧缺陷：① 缺 `verification_status` 时旧实现仍会给已确认标签；② `downgraded` 旧实现显示「媒体参考价·旧数据混写」。
+
+### 测试
+- 新增 `tests/test_report_price_nature.py`（26 条）、`tests/test_report_price_bridge.py`（18 条）。
+- R1 新增 6 条（pending 不冒充挂牌、downgraded 三种性质都不出已确认标签、缺状态、状态类型错误、粒度不能绕过状态门禁、成交记录 + 同族/首发回落未标注），改写 1 条（原 `test_downgraded_marks_legacy_mix` → `test_downgraded_is_not_a_confirmed_nature`）。
+- 全量：**302 passed / 20 subtests**（阶段 B 297 + R1 新增 5，删除 0），20.1s；既有测试未删未弱化未跳过。
+
+### 验证
+- 与 `e76a6b4` 数值指纹对比（`git archive` 临时目录，8 组配置）：方案标题/total/budget/条目、四档推荐 total、评分、全部价格单元格完全一致；样例总价 A=3099、C=3099、F=2300。
+- 真实渲染（配置 A + 真实 24 条行情）：24 个行情行全部标「性质未标注」，桥接明细行 0 条，`元·参考/元·店铺/元·成交/元·待核` 均 0 次，无 `<script>`。
+- `data/prices.json`、`tier_prices.json`、`price_sources.json`、`price_aliases.json`、`tier_hardware.json`、`tier_sku_map.json` SHA256 前后一致；`%APPDATA%\pc_config_helper` 六文件 SHA256 前后一致。
+
+### 已知边界
+- 24 条报告价格目前没有任何结构化性质字段，所以真实报告只会出现「性质未标注」；要出现真正的媒体/挂牌/成交标签，需要数据侧补字段（未授权）或人工评审后填桥接表。
+- 桥接表始终为空，报告不会虚构对照结果。
+- `¥待补` / `价格待补` 与 `—` 是否统一仍未决，本任务未扩大范围。
+
 ## 未发布（PCInsight-DEV-270-004A-2 GUI 升级方案页缺价与复制修复）- 2026-12-11（基线 v2.6.9）
 
 > 补上第三处缺价口子：GUI「升级方案」卡片的配件价不再显示 `¥None`，右键/按钮的「复制购物清单」不再复制 `¥None`、也不再因 `it['price']` 抛 KeyError。**版本号仍为 v2.6.9**，未合并 main、未打包、未推送；价格数据、采集、匹配、来源映射、估价与推荐逻辑、报告引擎一律未动。

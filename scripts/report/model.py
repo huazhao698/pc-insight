@@ -50,7 +50,7 @@ PRICE_TYPE_LABEL = {
 }
 VERIFY_STATUS_LABEL = {
     "confirmed": "",
-    "downgraded": "旧数据混写",
+    "downgraded": "来源已降级／性质未确认",
     "pending": "待核实",
 }
 SCOPE_TEXT = {
@@ -58,6 +58,15 @@ SCOPE_TEXT = {
     "family": "同族/系列最低",
     "launch": "首发价",
 }
+# 只有 confirmed 才允许出现已确认性质；downgraded/pending 一律不给已确认标签。
+CONFIRMED_STATUS = "confirmed"
+# 合法性质与粒度口径的兼容矩阵：不兼容就保守显示「性质未标注」，不硬拼标签。
+TYPE_SCOPES = {
+    "media_reference": ("sku", "family", "launch"),
+    "retail_listing": ("sku", "family", "launch"),
+    "retail_actual": ("sku",),          # 成交记录只可能是单一型号，同族/首发不成立
+}
+DOWNGRADED_LABEL = "来源已降级／性质未确认"
 UNLABELED = "性质未标注"
 BRIDGE_FILE = "report_price_bridge.json"
 BRIDGE_FIELDS = ("report_name", "report_cat", "tier_key", "price_scope", "reason", "reviewed")
@@ -68,38 +77,48 @@ def _valid_date(s):
 
 
 def nature_of(it):
-    """把条目自带的结构化性质字段翻成展示标签。
+    """把条目自带的结构化性质字段翻成展示标签（DEV-270-004B / R1）。
 
-    规则（DEV-270-004B 已裁定）：
-    - 只有 ``price_type`` 是合法枚举时才给出媒体参考价/店铺挂牌价/成交记录价；
-    - ``verification_status`` 为 pending → 显示待核实，绝不显示成已确认性质；
-    - ``price_scope`` 为 family/launch → 标签里写清口径，不得当成具体 SKU 报价；
-    - 字段缺失、值为 unknown、枚举非法、粒度不可判定 → 一律「性质未标注」。
+    门禁顺序（R1 修正后）：
+    1. ``verification_status`` 必须是合法字符串枚举，缺失、非法、类型错误 → 性质未标注；
+    2. pending → 「待核实」，downgraded → 「来源已降级／性质未确认」，两者都**不显示**
+       媒体参考价/店铺挂牌价/成交记录价；
+    3. 只有 confirmed 才继续看 ``price_type``；price_type 缺失/非法/类型错误 → 性质未标注；
+    4. ``price_scope`` 只补充粒度，不能把未确认变成已确认；scope 非法、或与性质语义不兼容
+       （如成交记录 + 同族/首发）→ 性质未标注，不硬拼标签。
+
+    不通过 source、平台名、live_fetched_at、价格数值或型号相似度推断性质。
     """
     info = {"nature_key": "unlabeled", "nature_label": UNLABELED,
             "scope_text": "", "status_text": "", "tone": "muted", "trusted": False}
-    ptype = str(it.get("price_type") or "").strip()
-    status = str(it.get("verification_status") or "").strip()
-    scope = str(it.get("price_scope") or "").strip()
-    if status and status not in VERIFY_STATUS_LABEL:
-        return info          # 状态枚举非法：整条性质不可信，不静默降级成某种已确认性质
-    if scope and scope not in SCOPE_TEXT:
-        return info          # 粒度口径非法：不能声称是 SKU 报价或同族报价
+    status = it.get("verification_status")
+    if not isinstance(status, str) or status not in VERIFY_STATUS_LABEL:
+        return info          # 状态缺失/非法/类型错误：不猜、不降级成已确认性质
     if status == "pending":
         info.update(nature_key="pending", nature_label="待核实",
                     status_text="待核实", tone="warn")
         return info
-    if ptype in PRICE_TYPE_LABEL:
-        label = PRICE_TYPE_LABEL[ptype]
-        scope_text = SCOPE_TEXT.get(scope, "")
-        if scope_text:
-            label += "（%s）" % scope_text
-        downgraded = status == "downgraded"
-        if downgraded:
-            label += "·旧数据混写"
-        info.update(nature_key=ptype, nature_label=label, scope_text=scope_text,
-                    status_text=VERIFY_STATUS_LABEL.get(status, ""),
-                    tone="warn" if downgraded else "ok", trusted=True)
+    if status == "downgraded":
+        info.update(nature_key="downgraded", nature_label=DOWNGRADED_LABEL,
+                    status_text=DOWNGRADED_LABEL, tone="warn")
+        return info
+    # 以下只可能是 confirmed
+    ptype = it.get("price_type")
+    if not isinstance(ptype, str) or ptype not in PRICE_TYPE_LABEL:
+        return info
+    scope = it.get("price_scope")
+    if scope is None:
+        scope = ""
+    if not isinstance(scope, str) or (scope and scope not in SCOPE_TEXT):
+        return info
+    if scope and scope not in TYPE_SCOPES[ptype]:
+        return info          # 性质与粒度语义不兼容：保守显示未标注
+    label = PRICE_TYPE_LABEL[ptype]
+    scope_text = SCOPE_TEXT.get(scope, "")
+    if scope_text:
+        label += "（%s）" % scope_text
+    info.update(nature_key=ptype, nature_label=label, scope_text=scope_text,
+                status_text="", tone="ok", trusted=True)
     return info
 
 
