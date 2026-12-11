@@ -2432,6 +2432,17 @@ class App:
             self.lbl_summary.configure(text=f"评测渲染异常：{e}（详见日志）", fg=C_RED)
             self.set_status(f"概览渲染异常：{e}（日志：{os.path.join(tempfile.gettempdir(), 'pc_config_helper', 'logs')}）")
 
+    @staticmethod
+    def _price_cell(v):
+        """行情表「现价」单元格：与报告页共用同一套缺价判定（DEV-270-004A 的 price_num）。
+
+        缺失/None/空串/非数字/0/负数/NaN/Inf/布尔都视为无可靠价格，显示 —；
+        有效正数保持原值与 ¥ 前缀格式，不重算、不再匹配。
+        """
+        from report.model import price_num
+        n = price_num(v)
+        return f"¥{n:,}" if n is not None else "—"
+
     def _update_prices_tab(self):
         try:
             self.tree_prices.delete(*self.tree_prices.get_children())
@@ -2456,7 +2467,7 @@ class App:
                     tag = "up" if "涨" in trend else ("down" if "跌" in trend else "flat")
                     self.tree_prices.insert("", "end",
                                             values=("", it.get("name", ""),
-                                                    f"¥{it.get('cur', 0):,}", trend,
+                                                    self._price_cell(it.get("cur")), trend,
                                                     it.get("source", "")),
                                             tags=(tag, "z1" if i % 2 else "z0"))
             n = sum(len(c.get("items", [])) for c in self.prices.get("categories", []))
