@@ -149,6 +149,8 @@ build_installer.ps1 安装包构建
 
 GUI 行情页同一口径（DEV-270-004A-1 起）：`App._price_cell()` 复用 `report.model.price_num()`，现价列缺价显示 `—`，有效正数原样显示（千分位格式不变），NaN/Inf/布尔/字符串同样按缺价处理。
 
+GUI 升级方案页同一口径（DEV-270-004A-2 起）：`App._plan_price_text()` 复用同一个 `price_num()`，方案卡价格缺价显示 `—`（不再出现 `¥None`），「复制购物清单」缺价复制 `—` 且不再因 `it['price']` 抛 KeyError；有价时卡片保持千分位、复制保持原文。方案引用的型号不在行情库时价格即 `None`，语义是「该配件无可靠参考价」，不是 0 元。
+
 ## 已知边界
 
 - 只支持 Windows；其他平台未适配。

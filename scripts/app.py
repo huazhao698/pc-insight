@@ -2443,6 +2443,26 @@ class App:
         n = price_num(v)
         return f"¥{n:,}" if n is not None else "—"
 
+    @staticmethod
+    def _plan_price_text(v, grouped=True):
+        """升级方案 / 整机推荐的配件价：缺价显示 —，有价沿用该处原有格式（DEV-270-004A-2）。
+
+        price 来自 build_report：行情库 cur（正整数）或内置参考价常量（正整数）；
+        方案引用型号不在行情库时取到 None（不是 0，也不代表免费）。判定复用
+        report.model.price_num()，与行情页、报告页同一套口径，不复制第三套规则。
+        grouped=True 用于方案卡（带千分位，如 ¥3,099）；grouped=False 用于复制的
+        购物清单（沿用原文 ¥3099 的写法，不改既有复制格式）。
+        """
+        from report.model import price_num
+        if price_num(v) is None:
+            return "—"
+        if not grouped:
+            return f"¥{v}"
+        try:
+            return f"¥{int(str(v).replace(',', '').replace('¥', '')):,}"
+        except Exception:
+            return f"¥{v}"
+
     def _update_prices_tab(self):
         try:
             self.tree_prices.delete(*self.tree_prices.get_children())
@@ -2564,11 +2584,7 @@ class App:
         grid.columnconfigure(0, minsize=84)
         grid.columnconfigure(1, weight=1)
         for r, it in enumerate(p.get("items", [])):
-            pr = it.get("price", "")
-            try:
-                prtxt = f"¥{int(str(pr).replace(',', '').replace('¥', '')):,}"
-            except Exception:
-                prtxt = f"¥{pr}"
+            prtxt = self._plan_price_text(it.get("price"))
             tk.Label(grid, text=it.get("part", ""), bg=C_CARD, fg=C_MUTED,
                      font=fnt(9), anchor="w").grid(row=r, column=0, sticky="w", pady=3)
             tk.Label(grid, text=it.get("model", ""), bg=C_CARD, fg=C_TEXT,
@@ -2965,7 +2981,8 @@ CPU: {cpu.get('name','')} ({cpu.get('cores',0)}核{cpu.get('threads',0)}线程)
             best = plan[0]
             txt = f"【升级购物清单 · {best['title']}】\n预算：{best['budget']}\n\n"
             for it in best["items"]:
-                txt += f"  {it['part']}: {it['model']}  ¥{it['price']}\n"
+                txt += (f"  {it['part']}: {it['model']}  "
+                        f"{self._plan_price_text(it.get('price'), grouped=False)}\n")
             txt += "\n注：价格为参考价，实际以电商页面为准。"
             self.root.clipboard_clear()
             self.root.clipboard_append(txt)
