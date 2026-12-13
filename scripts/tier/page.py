@@ -497,12 +497,13 @@ class TierPage(object):
             name_px = 220
         short = tier_data.SHORT_COLS[self.cat]
         for i, r in enumerate(rows):
-            p = self.data.price_of(r["name"])
+            p = self.data.price_for_row(r)
             a = self._aggs.get(r["name"]) or {}
             # 价格单元格必须带性质标签：参考=媒体参考价，店铺=店铺挂牌价，成交=成交记录价，
             # 待核=来源无法确认。本机 30 天内的采集样本本身就是 ZOL 参考价，同样标“参考”；
             # 离线快照超 30 天加 *，让人一眼看出不是现价
-            if a.get("last_price") and a.get("state") in ("fresh", "stale"):
+            ambiguous = self.data.spec_variants(r["name"]) > 1
+            if (not ambiguous) and a.get("last_price") and a.get("state") in ("fresh", "stale"):
                 price_txt = "%d 元·参考%s" % (a["last_price"], "*" if a.get("state") == "stale" else "")
             else:
                 price_txt = self.data.price_cell(p)
@@ -696,7 +697,7 @@ class TierPage(object):
         r = self._selected()
         if not r:
             return
-        p_sel = self.data.price_of(r["name"]) or {}
+        p_sel = self.data.price_for_row(r) or {}
         self.store.record_snapshot(r["name"], p_sel.get("price"), p_sel.get("date"),
                                    p_sel.get("source_name"))
         txt = tier_data.detail_lines(r, self.data)
@@ -747,7 +748,7 @@ class TierPage(object):
             cat, name = f.get("cat"), f.get("name")
             if cat not in tier_data.CATS:
                 continue
-            p = self.data.price_of(name) or {}
+            p = self.data.price_for_row({"name": name}) or {}
             a = self.store.alert_for(cat, name) or {}
             price = p.get("price")
             state = "—"
@@ -807,7 +808,7 @@ class TierPage(object):
             self.tree_cmp.column(key, width=width, anchor=anchor)
         self.tree_cmp.delete(*self.tree_cmp.get_children())
         fields = [f for f in tier_data.FIELDS[cat] if f[0] != "name"]
-        p_all = [self.data.price_of(r["name"]) for r in rows]
+        p_all = [self.data.price_for_row(r) for r in rows]
         for i, (key, label, _w, _a) in enumerate(fields):
             if key == "score":
                 label = tier_data.SCORE_LABEL[cat]
@@ -832,7 +833,7 @@ class TierPage(object):
             return
         parts = sel[0].split("|")
         cat, name = parts[0], (parts[1] if len(parts) > 1 else "")
-        p_cur = self.data.price_of(name) or {}
+        p_cur = self.data.price_for_row({"name": name}) or {}
         cur = p_cur.get("price")
         default = str(int(cur * 0.9)) if cur else "0"
         val = simpledialog.askstring("设置价格提醒",
@@ -869,7 +870,7 @@ class TierPage(object):
         for a in self.store.alerts():
             if not a.get("enabled"):
                 continue
-            p = self.data.price_of(a["name"]) or {}
+            p = self.data.price_for_row({"name": a["name"]}) or {}
             price, target = p.get("price"), a.get("target")
             if price is None or not target:
                 continue

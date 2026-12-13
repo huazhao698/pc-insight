@@ -290,7 +290,7 @@ def _mk(part, model, price, link="#"):
 def _pack(title, items, note):
     total = plan_total(items)
     return {"title": title, "items": items, "note": note, "total": total,
-            "budget": money(total) if total is not None else "价格待补"}
+            "budget": money(total) if total is not None else "总价待补"}
 
 
 def gen_upgrade_plan(cfg, prices, psu_watt, budget="不设限", usage="纯游戏", periphs=None):
@@ -726,12 +726,17 @@ def esc(s):
 
 
 def _fmt_price(v):
-    if v is None:
-        return "待补"
+    """价格单元格文本：有价带 ¥ 与千分位，缺价 / 空串统一 —（DEV-270-005B）。
+
+    口径：单元格层只用「—」；聚合态（方案总价、预算胶囊、复制清单总额）用
+    「总价待补」。不再出现 ¥待补、裸 ¥、价格待补三种写法并存。
+    """
+    if v is None or str(v).strip() == "":
+        return "—"
     out = []
     for part in str(v).split('-'):
         part = part.strip().lstrip('¥')
-        out.append(f"{int(part):,}" if part.isdigit() else part)
+        out.append(f"¥{int(part):,}" if part.isdigit() else part)
     return '-'.join(out)
 
 

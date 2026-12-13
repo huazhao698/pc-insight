@@ -21,6 +21,16 @@ CAT_LABEL = {
     "mem": "内存", "psu": "电源", "cooler": "散热器",
 }
 
+# 判定“同名是否多个规格”的字段：只在同品类内比较，缺字段时按整行名视为同一规格
+SPEC_FIELDS = {
+    "cpu": ("cores", "threads", "base", "boost"),
+    "gpu": ("vram", "memtype", "arch", "year"),
+    "mbo": ("chipset", "platform", "form"),
+    "mem": ("gen", "cap", "freq"),
+    "psu": ("watt", "cert"),
+    "cooler": ("type", "radiator", "tdp"),
+}
+
 # 分数列的真实含义（不把两种口径混成一个“综合分”）
 SCORE_LABEL = {
     "cpu": "CPU Mark",      # PassMark CPU Mark 公开成绩
@@ -151,6 +161,7 @@ class TierData(object):
         self.load_errors = []
         self._price_index = {}          # 归一化型号 -> [价格记录]，严格整串匹配
         self._price_hit = {}            # 型号 -> 价格记录 查询结果缓存
+        self._spec_variants = {}        # 归一化型号 -> {规格元组}，判定同名多规格
         self.source_map = None
         self.aliases = None
         self._load()
@@ -173,6 +184,16 @@ class TierData(object):
         for cat in CATS:
             rows = hw.get(cat) or []
             self.cats[cat] = [self._norm(cat, r) for r in rows if isinstance(r, (list, tuple))]
+
+        # 同名多规格：内存等品类同一型号名对应多个容量/频率版本，而价格快照只按
+        # 型号名采集、不带规格，无法归属到具体某一行。这里只登记清单，不做猜测。
+        self._spec_variants = {}
+        for cat, rows in self.cats.items():
+            fields = SPEC_FIELDS.get(cat) or ()
+            for r in rows:
+                k = pricemeta.normalize_model(r.get("name"))
+                spec = tuple(r.get(f) for f in fields) if fields else (r.get("name"),)
+                self._spec_variants.setdefault(k, set()).add(spec)
 
         pr = self._read_json(self._path("data", "tier_prices.json"), {}) or {}
         self.price = pr.get("price") or {}
@@ -282,7 +303,7 @@ class TierData(object):
             out.sort(key=lambda x: (-(x.get("score") or 0), x.get("rank") or 0))
         elif order == "price":
             def _pkey(x):
-                p = self.price_of(x["name"]) or {}
+                p = self.price_for_row(x) or {}
                 v = p.get("price")
                 return (v if isinstance(v, (int, float)) else 10 ** 9, x.get("rank") or 0)
             out.sort(key=_pkey)
@@ -297,6 +318,22 @@ class TierData(object):
         return None
 
     # ---------------- 价格 ----------------
+    def spec_variants(self, name):
+        """该型号名在库内对应的不同规格数；1 表示可唯一归属"""
+        return len(self._spec_variants.get(pricemeta.normalize_model(name)) or ())
+
+    def price_for_row(self, row):
+        """行级价格：同名多规格时价格无法归属到具体一行，返回 None（显示 —）。
+
+        price_of() 仍返回按型号名命中的那条记录，供“价格表里有没有这条”的检查与
+        说明使用；能不能挂到某一行，由本函数判定（DEV-270-005B）。
+        """
+        if not row:
+            return None
+        if self.spec_variants(row.get("name")) > 1:
+            return None
+        return self.price_of(row.get("name"))
+
     def price_of(self, name):
         """取价格记录：只认归一化后整串相等的型号，绝不用字符串包含去“猜”同款。
 
@@ -392,12 +429,23 @@ def detail_lines(row, data):
         if key == "score":
             label = SCORE_LABEL[cat]
         lines.append("  %s：%s" % (label, _dash(row.get(key))))
-    p = data.price_of(row["name"])
+    p = data.price_for_row(row)
+    nv = data.spec_variants(row["name"])
     lines.append("")
     lines.append("— 价格快照（内置离线数据，非实时行情）—")
-    for ln in str(data.price_note(p)).splitlines():
-        lines.append("  " + ln)
-    lines.append("  走势：" + data.price_trend(p))
+    if nv > 1:
+        lines.append("  同名多规格：该型号名在库内有 %d 个规格（容量 / 频率等不同），" % nv)
+        lines.append("  价格记录按型号名采集、未标规格，无法确认归属到本行，故不显示价格。")
+        rec = data.price_of(row["name"])
+        v = (rec or {}).get("price")
+        if isinstance(v, (int, float)):
+            lines.append("  记录值：%d 元（%s，%s），仅为同名系列的记录价，不代表本行规格。" % (
+                int(v), str(rec.get("date") or "—"), data.price_nature(rec)))
+        lines.append("  走势：—")
+    else:
+        for ln in str(data.price_note(p)).splitlines():
+            lines.append("  " + ln)
+        lines.append("  走势：" + data.price_trend(p))
     b = data.bench_for(cat, row["name"])
     if b:
         lines.append("")

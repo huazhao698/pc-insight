@@ -58,7 +58,11 @@ def filter_plans(plans, label):
 
 
 def money(n):
-    """数值 -> '≈12,345元'"""
+    """数值 -> '≈12,345元'；缺价 / 非数值 -> '总价待补'（DEV-270-005B）
+
+    本函数只服务汇总态（方案总价、预算胶囊、复制清单总额）；单个价格位
+    （表格单元格、方案条目）统一用「—」，由各展示层自己决定。
+    """
     if not isinstance(n, (int, float)):
-        return "价格待补"
+        return "总价待补"
     return f"≈{int(round(n)):,}元"
