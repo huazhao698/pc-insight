@@ -1,176 +1,256 @@
 ﻿# 电脑智评 PCInsight
 
-Windows 本机硬件检测与配置评测工具：一键读取 CPU / 显卡 / 内存 / 主板 / 硬盘 / 显示器，给出分项评分与升级建议，内置六类硬件天梯榜单、DIY 行情与价格快照，可导出完整 HTML 报告。全部在本机运行，不依赖账号，不上传数据。
+Windows 本机硬件检测与配置评测工具：一键读取 CPU / 显卡 / 内存 / 主板 / 硬盘 / 显示器，给出 12 项分项评分与升级建议，内置六类硬件天梯、DIY 行情与价格快照，可导出完整 HTML 报告。全部在本机运行，不登录、不上传数据。
 
-> 版本：v2.6.9 · 许可证：GNU GPL-3.0 · 平台：Windows 10 / 11（x64）
+> 版本 **v2.6.9** · 许可证 **GPL-3.0** · 平台 **Windows 10 / 11（x64）** · 运行时只用 Python 标准库
 
 ## 功能
 
-| 模块 | 内容 |
+| 页面 | 内容 |
 | --- | --- |
-| 概览与评测 | 一键检测，12 项分项评分与评语，系统与驱动信息条（驱动版本、日期、显卡温度） |
-| 实时行情 | 6 类 24 项 DIY 配件报价，按平台/店铺给出出处与比价链接，抓取失败回退内置行情 |
-| 我的外设 | 电源、散热、机箱、显示器等检测不到的项目手动登记，参与评分与报告；支持整段文字粘贴，自动识别并批量导入，逐条可改备注 |
-| 升级方案 | 按用途与预算给出升级路径和推荐配置 |
-| 装机进度 | 采购与装机步骤跟踪 |
-| 硬件数据库 | 本机硬件库，支持检索、比对同类成绩 |
-| 硬件天梯 | CPU / 显卡 / 内存 / 硬盘 / 主板 / 电源六类榜单，联动对比、收藏与目标价提醒；价格 / 基线 / 近 30 天低三列紧跟型号，价格单元格自带性质标签（参考 / 店铺 / 成交 / 待核），可按分类一键抓最新价；右侧详情固定 300px，收藏行在名次前标 ★ |
-| 性能评测 | CPU / GPU 分项目成绩与相对位置，规则型瓶颈分析，无正式成绩时明确标注“未知” |
-| 报告 | 一键生成 HTML 评测报告，含行情、出处与比价链接，浏览器直接查看 |
-| 外观 | 深色（黑底白字）/ 浅色（白底黑字）一键切换，顶栏按钮或 `Ctrl+T`，选择记入本机设置 |
+| 概览与评测 | 一键检测，12 项分项评分与评语，最大短板、核心平均分，系统与驱动信息条（驱动版本、日期、显卡温度） |
+| 实时行情 | 6 类 24 项 DIY 配件报价，按平台/店铺给出出处与比价链接，抓取失败回退内置行情，缺价显示 `—` |
+| 我的外设 | 电源、散热、机箱、显示器等检测不到的项目手动登记，参与评分与报告；支持整段文字粘贴自动识别、逐条勾选导入 |
+| 升级方案 | 按用途（纯游戏 / AI生图 / 生产力）与预算（3000 / 5000 / 8000 / 不设限）给出升级路径与整机推荐配置，可一键复制购物清单 |
+| 装机进度 | 按使用状态（使用中 / 在役 / 已装机 / 待装机 / 已退役 / 备用）给部件打色标，一眼看出还差什么 |
+| 硬件数据库 | 本机硬件库，CPU / GPU 规格与基准成绩分表存储，支持检索、匹配本机配置、比较选中成绩 |
+| 硬件天梯 | CPU / 显卡 / 主板 / 内存 / 电源 / 散热器六类榜单，搜索、联动对比、我的收藏、目标价提醒；价格 / 基线 / 30天低三列紧跟型号，价格单元格自带性质标签 |
+| 性能评测 | CPU / GPU 分项目成绩与相对位置（样本数、超过比例、与最佳差距、可信度），规则型瓶颈分析逐条给出结论、依据、来源与可能误判 |
+| 报告 | 一键生成离线可看的 HTML 评测报告，含雷达图、功耗与帧率预估、方案与行情出处 |
 
-## 界面与运行方式
+## 快速开始
 
-- 深浅两套主题同源重着色：整窗、表格、滚动条与弹窗一起换色，不会残留系统白底滚动条；启动时沿用上次选择。
-- 浅色主题的说明文字按 WCAG AA 校准（白底对比度 ≥ 4.5）：小字号灰字不再发白，天梯状态行、页副标题、详情字段名均可读。
-- 字号按整窗倍率统一放大（1.18×），表格行高、表头内边距、列宽与默认窗口尺寸（1330×830）联动，避免字大了挤在一起。
-- 检测与卸载等后台动作全部隐藏运行：检测时会在后台起 PowerShell 执行 `detect_config.ps1`，用 `CREATE_NO_WINDOW` + 隐藏窗口启动，不会弹控制台抢占前台，也不会闪黑框；只有界面本体可见。
-
-
-## 稳定性与容错（v2.6.7 起）
-
-- **坏数据不拦启动**：`prices.json` / `peripherals.json` 被截断、结构不对时退回空库并提示，窗口照常打开；各页面缺数据处显示 `—`，不编造。
-- **线程不碰界面**：行情采集、硬件检测在后台线程只产出结果，统一由主线程刷新界面，长采集过程中界面不会卡死或丢回调。
-- **退出干净**：关窗时先停后台刷新、取消定时检测与气泡任务再销毁窗口，不再出现 Tcl `invalid command name`。
-- **采集写入更稳**：价格历史整批一次写入并对文件占用做退避重试，多个入口同时采集也不会写出半行 JSON。
-- **报告离线可看**：HTML 报告里的评分雷达图是生成时就画好的内联 SVG，不依赖 CDN 与脚本，断网、内网、直接双击都能正常显示。
-
-## 外设录入：粘贴即导入（v2.6.9 起）
-
-- 打开「我的外设」→「批量粘贴导入」，把清单整段粘进去，一行一个部件（同一行用分号隔开也可以）：
-  `电源 鑫谷 GM850W 850W 金牌全模组 ATX3.1 已装机 备注:主力机`
-  `散热 瓦尔基里 EL125 双塔6热管 260W解热 高157mm`
-- 点「识别预览」后逐条核对：可勾选是否导入，可直接改型号、规格、评分、备注；同类型同型号的已有条目会标「已存在」并默认不勾选，不会重复入库。
-- 类型词（电源 / 散热 / 机箱 / 显示器 / 风扇）必须出现在行内，否则该行进「未识别」提示；程序只按文本推断，不联网查型号，认不准就留给人工改。
-- 备注三种写法都行：`备注:xxx`、`说明:xxx`、`| xxx`；「编辑外设」里也能选中单条点「编辑备注」。
-- 状态词会写进部件名：已装机 / 在用参与评分，已退役 / 备用 / 吃灰按既有规则跳过评分，报告里仍保留记录。
-
-## 价格数据说明（v2.6.5 起，DEV-270-003 重整来源语义）
-
-- **口径**：天梯页的自动采集只来自 ZOL 详情页的媒体参考报价（`S2`），不是电商实时成交价；商家报价子页是 JS 渲染，静态抓不到多店铺价，因此本机不冒充“全网最低成交价”。
-- **价格列**：单元格形如 `334 元·参考`，标签区分价格性质——`参考` = 媒体参考价、`店铺` = 店铺挂牌价、`成交` = 旧数据标注的成交记录价、`待核` = 来源无法确认；没有可靠价格显示 `—`。`*` 表示离线快照超过 30 天。
-- **型号匹配**：只认归一化（全半角、大小写、空白统一）后**整串相等**的型号，不再用字符串包含去“猜同款”。`RX 6900` 与 `RX 6900 XT`、`3600` 与 `3600 XT`、`PQ1000P` 与 `PQ1000P ATX3.1` 一律视为不同型号；确认不了就显示 `—`，不为了覆盖率降低标准。人工审核过的别名单独放在 `data/price_aliases.json`（当前为空表）。
-- **来源语义**：旧数据的 `platform` / `store` 两个字段混装了来源平台、媒体名、价格性质和店铺名，现按逐对核对过的 `data/price_sources.json`（118 组，覆盖全部 498 条记录）拆成 `source_type`（media / retailer / unknown）、`source_name`、`store`、`price_type`（media_reference / retail_listing / retail_actual / unknown）、`price_scope`（sku / family / launch）。媒体来源的 `store` 一律留空，不把来源平台当店铺；来源自相矛盾或来自比价站的记录标 `pending`，界面显示“来源待核实”，不猜成成交价。
-- **三列含义**：`价格` = 本机最近一次采集价（30 天内，本身也是 ZOL 参考价），没有采集记录时退回离线快照；`基线` = 近 90 天样本中位数（样本 < 3 条显示 `—`）；`30天低` = 近 30 天有效样本最小值。
-- **真实性与时效**：抓不到就显示 `—`，不插值、不推算、不用同族价顶替；每次采集都记 URL、价格节点原文与时间，可在详情面板复核；采集失败只记原因，不覆盖已有价格；超过 30 天的记录标“过期”，不参与基线/最低。
-- **离线快照**：随包内置的价格是**离线快照**（当前 `2026-11-30 03:00`），状态栏与详情都明确写“非实时行情”；在线采价全失败时提示“已回退内置离线快照（更新 …）”，不伪造更新时间，也不为了让时间好看去改历史价格。
-- **覆盖范围**：目前自动接入 41 / 2116 款（CPU 11、主板 18、电源 12），只收名称严格对齐的型号。显卡天梯是芯片级、ZOL 收录的是整卡，口径不一致所以不自动映射；散热器无可用索引。未接入的型号明确显示 `—`。
-- **抓最新价**：天梯页工具栏按钮，只采当前分类、按“最久没采”轮转，单次上限 20 个、间隔 4 秒；启动 25 秒后还会静默补采 3 个。
-- **无人值守采集**：`PCInsight.exe --collect-prices --limit 20`（`--windowed` 打包，计划任务里调用不闪黑框）；开发态用 `python scripts\app.py --collect-prices --limit 20`。
-
-## 安装
+### 安装
 
 1. 下载 `PCInsight-Setup.exe`；
-2. 在安装界面选择安装位置，默认 `D:\PCInsight`（没有 D 盘时回退到 `%LOCALAPPDATA%\Programs\PCInsight`）；
-3. 可选创建桌面/开始菜单快捷方式，安装完成后可直接启动。
+2. 选择安装位置，默认 `D:\PCInsight`（没有 D 盘时回退到 `%LOCALAPPDATA%\Programs\PCInsight`）；
+3. 可选创建桌面 / 开始菜单快捷方式，装完可直接启动。
 
-卸载：开始菜单「电脑智评 PCInsight → 卸载」，或安装目录下的 `卸载电脑智评.bat`，或 Windows 设置 → 应用。卸载时会询问是否一并删除本机数据（默认保留）。卸载由 `wscript` 启动器转交隐藏的 PowerShell 执行，全程不出现控制台窗口。
-
-命令行静默安装：
+卸载：开始菜单「电脑智评 PCInsight → 卸载」、安装目录下的 `卸载电脑智评.bat`，或 Windows 设置 → 应用。卸载时会询问是否一并删除本机数据（默认保留），全程不出现控制台窗口。
 
 ```powershell
+# 静默安装
 PCInsight-Setup.exe --silent --dir "D:\PCInsight"
-```
 
-静默卸载（不弹确认框，保留本机数据）：
-
-```powershell
+# 静默卸载（保留本机数据）
 wscript "D:\PCInsight\uninstall_launcher.vbs" -Silent
-# 或直接调用脚本：
-powershell -NoProfile -ExecutionPolicy Bypass -File "D:\PCInsight\uninstall.ps1" -Silent -KeepData
 ```
 
-## 源码运行
+### 源码运行
 
 ```powershell
 python -m pip install -r requirements.txt
 python scripts\app.py
 ```
 
-需要 Windows + Python 3.12；检测脚本 `detect_config.ps1` 依赖系统自带 PowerShell 与 WMI。
+需要 Windows + Python 3.12（开发与打包基准为 3.12.10）。检测脚本 `detect_config.ps1` 依赖系统自带 PowerShell 与 WMI。
+
+首次启动会在 `%APPDATA%\pc_config_helper` 建库；没有随包数据库时，用 `scripts/hardware_db/seed_data.json`（17 款 CPU、17 款 GPU、10 组基准）作为种子，之后升级替换程序不会覆盖本机已增补的数据。
+
+### 命令行与无人值守
+
+```powershell
+# 打包版：后台静默采价，无控制台、不弹黑框，可挂计划任务
+PCInsight.exe --collect-prices --limit 20
+
+# 开发态
+python scripts\app.py --collect-prices --limit 20 --cat cpu
+python scripts\app.py --selftest
+```
+
+无图形环境（缺少 tkinter）时自动退化为命令行模式：刷新行情 → 检测配置 → 生成报告并打印路径。
+
+## 界面与交互
+
+- 深色（黑底白字）/ 浅色（白底黑字）一键切换：顶栏按钮或 `Ctrl+T`，选择记入本机设置；整窗、表格、滚动条与弹窗同源换色，不残留系统白底。
+- 浅色主题说明文字按 WCAG AA 校准（白底对比度 ≥ 4.5），天梯状态行、页副标题、详情字段名均可读。
+- 字号按整窗倍率统一放大（1.18×），表格行高、表头内边距、列宽与默认窗口（1330×830）联动。
+- 快捷键：`F5` 刷行情 · `Ctrl+R` 出报告 · `Ctrl+1~8` 切页 · `Ctrl+T` 换主题 · `F1` 帮助。
+- 检测、采价、卸载等后台动作全部隐藏运行（隐藏窗口 + `CREATE_NO_WINDOW`），只有界面本体可见。
+
+## 评分口径
+
+12 个分项：操作系统、CPU、显卡、内存、主板、硬盘、温度、GPU 温度、电源、散热器、机箱、显示器。
+
+- 评分来自型号档位与规格，不编造实测；型号未收录时明确写「档位无法判断，评分仅供占位」。
+- 电源、散热器、机箱、显示器检测不到就留空，可在「我的外设」补录后参与评分；已退役 / 备用 / 吃灰按既有规则跳过评分，报告里仍保留记录。
+- 外设粘贴导入：一行一个部件（同类型可用分号分隔），类型词必须是电源 / 散热 / 机箱 / 显示器 / 风扇；备注支持 `备注:xxx`、`说明:xxx`、`| xxx`。程序只按文本推断，不联网查型号，认不准就留给人工改；同类型同型号已存在的条目标「已存在」并默认不勾选。
+
+## 硬件天梯与价格口径
+
+### 六类榜单
+
+| 分类 | 行数 |
+| --- | --- |
+| CPU | 509 |
+| 显卡 | 513 |
+| 主板 | 406 |
+| 内存 | 289 |
+| 电源 | 249 |
+| 散热器 | 150 |
+
+共 2116 行，榜单数据更新 `2026-10-11 12:04`。天梯不含固态硬盘；榜单只收型号与规格，不按核心数或位宽推算成绩。
+
+### 价格三列
+
+- **价格**：本机最近一次采集价（30 天内，本身是 ZOL 媒体参考报价），没有采集记录时退回离线快照。
+- **基线**：近 90 天样本中位数，样本 < 3 条显示 `—`。
+- **30天低**：近 30 天有效样本最小值。
+
+超过 30 天的记录标 `*` 并写「过期」，不参与基线与最低价计算。
+
+### 价格性质标签
+
+单元格形如 `334 元·参考`，标签区分性质：`参考` = 媒体参考价、`店铺` = 店铺挂牌价、`成交` = 成交记录价、`待核` = 来源待核实；没有可靠价格显示 `—`。
+
+报告侧的「价格性质」判定更严格（DEV-270-004B / R1 最终口径），只看条目自带的结构化字段：
+
+| verification_status | 显示 | 说明 |
+| --- | --- | --- |
+| `confirmed` + 合法 `price_type` | `媒体参考价` / `店铺挂牌价` / `成交记录价` | 唯一能出已确认性质的情形；`price_scope=family / launch` 追加「（同族/系列最低）」「（首发价）」 |
+| `pending` | `待核实` | 不显示任何已确认性质 |
+| `downgraded` | `来源已降级／性质未确认` | 不显示任何已确认性质 |
+| 缺失 / 非法 / 类型错误 | `性质未标注` | 状态是门禁字段，缺状态即不可信 |
+
+- 不按平台名（淘宝 / 天猫 / 京东 / 闲鱼 / ZOL）、来源文字、采集时间、价格数值或型号相似度推断性质。
+- `price_scope` 只补粒度，不能把未确认变成已确认；性质与粒度语义不兼容（如成交记录价 + 同族/首发）一律回落 `性质未标注`。
+- 人工审核桥接表 `data/report_price_bridge.json`（初始 0 条）只提供并列参考证据，字段不全即忽略；不替换原价，不参与排序、性价比、预算与总价。
+
+### 缺价显示
+
+| 位置 | 缺价表现 |
+| --- | --- |
+| 报告行情卡（现价 / 历史最低 / 历史最高、价格位置、性价比） | `—` |
+| GUI 行情页现价列 | `—` |
+| GUI 方案卡 / 推荐配置条目价 | `—` |
+| 复制购物清单条目价 | `—` |
+| 报告方案卡条目单价 | `¥待补` |
+| 报告方案卡右上预算胶囊、复制清单预算行 | `价格待补` |
+
+判定统一走 `report.model.price_num()`：字段缺失、`None`、空串、非数字、0、负数、NaN / Inf、布尔值都视为「无可靠价格」，不当作 0 元。`data/prices.json` 全部是正整数，采集链路只接受 50–200000 的报价。
+
+> 已知未统一：`¥待补` / `价格待补` 与 `—` 目前是三种写法（报告方案卡与 GUI 同名条目表现不同）。这是已登记待决事项，不影响价格数值本身。
+
+### 型号匹配
+
+只认归一化（全半角、大小写、空白统一）后**整串相等**的型号，不用字符串包含去猜同款。`RX 6900` 与 `RX 6900 XT`、`3600` 与 `3600 XT`、`PQ1000P` 与 `PQ1000P ATX3.1` 一律视为不同型号；确认不了就显示 `—`，不为了覆盖率降标准。人工审核的别名单独放在 `data/price_aliases.json`（当前为空表）。
+
+### 采集与离线快照
+
+- 自动采集只来自 ZOL 详情页的媒体参考报价，不是电商实时成交价；商家报价子页为 JS 渲染，静态抓不到多店铺价，因此不冒充「全网最低成交价」。
+- 可自动采集 **41 / 2116** 款（CPU 11、主板 18、电源 12），只收名称严格对齐的型号。显卡天梯是芯片级、ZOL 收录整卡，口径不一致故不自动映射；散热器无可用索引。
+- 天梯页「抓最新价」只采当前分类，按最久未采轮转，单次上限 20 个、间隔 4 秒；启动 25 秒后静默补采 3 个。
+- 随包价格是**离线快照**（当前 `2026-11-30 03:00`，498 条），状态栏与详情明确写「非实时行情」；在线全失败时提示「已回退内置离线快照（更新 …）」，不改历史价格、不伪造时间。
+- 来源语义由 `data/price_sources.json`（118 组「platform || store」组合）拆成 `source_type`、`source_name`、`store`、`price_type`、`price_scope`；媒体来源的 `store` 一律留空，来源自相矛盾的记录标 `pending`，界面显示「来源待核实」。
+
+## HTML 报告
+
+章节顺序是报告的契约（测试逐项锁定）：
+
+结论 → 开发者备注 → 快照对比 → 装机进度 → 目标总览 → 散热器 → 残值 → 当前配置评测 → 评分雷达图 → 最大短板 → 升级前后对比 → 功耗 → 帧率 → 推荐升级方案 → 整机推荐配置单 → 硬件行情速览 → 页脚说明
+
+- 雷达图是生成时就画好的内联 SVG，不含 JavaScript，断网、内网、双击都能看；交互只有比价超链接。
+- 二手残值按行情现价折价估算（5.5–7 折 / 5–6.5 折），带「估算」备注；没有行情就不出该行，不写死数字。
+- 报告与天梯是两套数据集：实测可安全关联 0 条，报告不借用天梯的价格性质，也不合并两套价格。
+
+## 稳定性与容错
+
+- **坏数据不拦启动**：`prices.json` / `peripherals.json` 截断或结构异常时退回空库并提示，窗口照常打开；各页面缺数据处显示 `—`，不编造。
+- **线程不碰界面**：采价、检测在后台线程只产出结果，统一由主线程刷新界面。
+- **退出干净**：关窗先停后台刷新、取消定时检测与气泡任务再销毁窗口，不出现 Tcl `invalid command name`。
+- **采集写入更稳**：价格历史整批写入并对文件占用退避重试，多入口同时采集也不会写出半行 JSON。
+- **报告离线可看**：不依赖 CDN 与脚本。
+
+## 数据文件
+
+| 文件 | 内容 |
+| --- | --- |
+| `data/prices.json` | 报告与行情页的行情库：6 类 24 条，更新 `2026-10-23` |
+| `data/tier_hardware.json` | 六类榜单 2116 行，更新 `2026-10-11 12:04` |
+| `data/tier_prices.json` | 天梯价格快照 498 条，`2026-11-30 03:00`（离线，非实时） |
+| `data/tier_price_urls.json` | 可自动采集的 41 个型号与 ZOL 详情页地址（coverage 41/2116） |
+| `data/price_sources.json` | 118 组来源映射，决定媒体 / 店铺 / 成交 / 待核实 |
+| `data/price_aliases.json` | 人工审核别名表（当前 0 条） |
+| `data/report_price_bridge.json` | 报告价与天梯价的并列证据桥接表（当前 0 条） |
+| `data/tier_sku_map.json` / `tier_vendor_spec_urls.json` | 型号到电商 SKU 与厂商规格页的对照 |
+| `data/benchmarks_pcdev004.json` | 基准成绩定义与 Golden 样本 |
+
+## 目录结构
+
+```
+scripts/                主程序、检测、采价与报告入口
+scripts/core/           预算与价格聚合（plan_total / filter_plans / money）
+scripts/hardware_db/    本机硬件库（schema、导入、查询、性能评测、种子数据）
+scripts/tier/           硬件天梯（数据、价格来源与性质、界面）
+scripts/report/         HTML 报告引擎（按职责拆分）
+installer/              安装与卸载脚本（打包时内嵌主程序）
+data/                   榜单、行情、价格快照、来源映射与基准样本
+docs/                   数据字典、基准口径、导入与备份规则
+tests/                  回归测试（pytest，17 个文件）
+assets/                 图标与版本资源
+detect_config.ps1       硬件检测脚本
+build.ps1               主程序构建
+build_installer.ps1     安装包构建
+```
+
+`data/peripherals.json`、`data/host_notes.json`、`data/hardware.db`、`data/config.json`、`output/` 属于本机数据，已列入 `.gitignore`，不入库也不随包分发。
+
+## 报告引擎结构
+
+报告渲染从 `build_report.build_html`（曾 672 行）拆到 `scripts/report/`，`build_html` 只保留兼容入口（签名、默认值、返回值不变）：
+
+| 模块 | 职责 |
+| --- | --- |
+| `report/context.py` | `ReportServices`：评分画像、方案生成、转义与格式化的显式注入 |
+| `report/model.py` | 数据准备：入参归一化、画像、行情视图、雷达数据、功耗、刷新率、快照差异；含 `price_num()` 与 `nature_of()` |
+| `report/sections_price.py` | 行情卡片与价格性质标签 |
+| `report/sections_eval.py` | 当前配置评测表与内联 SVG 雷达图 |
+| `report/sections_hardware.py` | 功耗与电源余量、游戏帧率预估 |
+| `report/sections_plan.py` | 升级前后对比、推荐升级方案、整机推荐配置单 |
+| `report/sections_system.py` | 结论、开发者备注、快照对比、装机进度、目标总览、散热器、残值 |
+| `report/layout.py` / `report/styles.py` | 文档外壳与章节顺序 / 内联 CSS |
+| `report/engine.py` | 入口协调器，按固定顺序渲染并组装 |
+
+约束：`report` 不反向 import `build_report`（依赖单向，避免循环依赖与第二套口径）。
 
 ## 构建
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File build.ps1            # 生成 release\<版本>\PCInsight.exe
-powershell -ExecutionPolicy Bypass -File build_installer.ps1   # 生成 release\<版本>\PCInsight-Setup.exe
+powershell -ExecutionPolicy Bypass -File build.ps1            # release\<版本>\PCInsight.exe
+powershell -ExecutionPolicy Bypass -File build_installer.ps1   # release\<版本>\PCInsight-Setup.exe
 ```
 
-详细参数、版本资源与回滚见 [BUILD.md](BUILD.md)，历史变更见 [CHANGELOG.md](CHANGELOG.md)，启动与常见问题见 [启动问题说明.md](启动问题说明.md)。
+详细参数、版本资源与回滚见 [BUILD.md](BUILD.md)；历史变更见 [CHANGELOG.md](CHANGELOG.md)；启动与常见问题见 [启动问题说明.md](启动问题说明.md)。
 
-## 数据与口径
+## 测试
 
-- 硬件天梯随包发布：六类榜单 509 / 513 / 406 / 289 / 249 / 150 条，数据更新 2026-10-11 12:04；价格快照 2026-11-30 03:00（498 条，离线快照，非实时）。
-- 成绩只认公开基准（PassMark、3DMark 等）与本机实测；没有正式成绩时显示“未知”，不用规格参数推算顶替。
-- 价格与行情为公开页面采集，带采集时间与来源；来源类别与价格性质分开标注（媒体参考价 / 店铺挂牌价 / 成交记录 / 待核实），抓取失败时明确提示并回退内置离线快照，不编造报价、不把媒体参考价说成成交价。
-- 基准成绩、导入与备份规则见 [docs/](docs/)：`pcdev004_perf_eval_rules.md`、`pcdev004_benchmark_sources.md`、`hardware_schema.md`。
+```powershell
+python -m pytest tests -q
+```
+
+当前基线：**302 passed / 20 subtests**（17 个测试文件，约 24 秒）。20 个 subtests 来自 `tests/test_universal.py` 的 `unittest` 子测试，单独计数，不并入 passed。测试覆盖缺价口径、价格性质门禁、桥接表、型号匹配、报告章节顺序与 GUI 隔离读写。
+
+## 已知边界
+
+- 只支持 Windows；其他平台未适配。
+- 电源、散热、机箱、显示器型号通常无法自动识别，需在「我的外设」补录；模板见 `data/peripherals.sample.json`。
+- 天梯榜单与价格快照是随包数据，过期需重新采集；41/2116 的覆盖率是严格型号匹配的必然结果。
+- 报告行情库 24 条目前都没有结构化性质字段，真实报告只会显示「性质未标注」；要出现真正的媒体 / 挂牌 / 成交标签，需要数据侧补字段或人工审核填桥接表。
+- `¥待补` / `价格待补` 与 `—` 尚未统一。
+- 程序未做代码签名，首次运行可能被安全软件提示。
 
 ## 隐私
 
 - 硬件信息只在本机读取，检测结果、外设登记、窗口位置写入 `%APPDATA%\pc_config_helper`，不上传。
 - 联网仅用于公开行情与价格页面查询；不登录、不采集账号信息。
 - 日志位于 `%TEMP%\pc_config_helper\logs\app.log`，仅本地留存。
-- 仓库与发行包里不含任何开发者本机配置：`data/config.json`、`data/peripherals.json`、`data/host_notes.json` 已列入 `.gitignore`，打包时也会被剔除；随包发布的只有公开的硬件天梯、基准成绩与价格快照。
-
-## 目录结构
-
-```
-scripts/            主程序、报告生成、数据库与天梯模块
-scripts/report/     HTML 报告引擎（DEV-270-004 起按职责拆分，见下节）
-installer/          安装程序与卸载脚本（打包时内嵌主程序）
-data/               内置数据库种子、天梯榜单、价格快照与价格来源映射
-docs/               数据字典、基准口径与界面预览
-tests/              回归测试（pytest）
-assets/             图标与版本资源
-detect_config.ps1   硬件检测脚本
-build.ps1           主程序构建
-build_installer.ps1 安装包构建
-```
-
-## 报告引擎结构（DEV-270-004 起）
-
-报告渲染从 `build_report.build_html`（曾 672 行）拆到 `scripts/report/`，`build_html` 只保留兼容入口（签名、默认值、返回值不变）：
-
-| 模块 | 职责 |
-| --- | --- |
-| `report/context.py` | `ReportServices`：渲染所需的既有能力（评分画像、方案生成、转义与格式化）在调用时显式注入 |
-| `report/model.py` | 数据准备：入参归一化、画像、行情视图、雷达数据、功耗、刷新率、快照差异（不重算评分与价格） |
-| `report/sections_price.py` | 价格与行情卡片 |
-| `report/sections_eval.py` | 当前配置评测表 + 内联 SVG 雷达图 |
-| `report/sections_hardware.py` | 功耗测算与电源余量、游戏帧率预估 |
-| `report/sections_plan.py` | 升级前后对比、推荐升级方案、整机推荐配置单 |
-| `report/sections_system.py` | 结论、开发者备注、快照对比、装机进度、目标总览、散热器、残值 |
-| `report/layout.py` / `report/styles.py` | 文档外壳与章节顺序 / 内联 CSS |
-| `report/engine.py` | 入口协调器，按固定顺序渲染并组装 |
-
-约束：`report` 不反向 import `build_report`（依赖单向，避免循环依赖与第二套口径）；报告本身不含 JavaScript，交互只有比价超链接。
-
-行情价格口径（DEV-270-004A 起）：报告行情卡只在拿到正数价格时显示金额；字段缺失、`None`、空串、非数字、0、负数一律显示 `—`，且价格位置与性价比同步显示 `—`。0 不作为价格——`data/prices.json` 全为正整数，采集链路只接受 50–200000 的报价。报告方案卡缺价沿用既有「¥待补」文案，不显示 `¥0`。
-
-GUI 行情页同一口径（DEV-270-004A-1 起）：`App._price_cell()` 复用 `report.model.price_num()`，现价列缺价显示 `—`，有效正数原样显示（千分位格式不变），NaN/Inf/布尔/字符串同样按缺价处理。
-
-GUI 升级方案页同一口径（DEV-270-004A-2 起）：`App._plan_price_text()` 复用同一个 `price_num()`，方案卡价格缺价显示 `—`（不再出现 `¥None`），「复制购物清单」缺价复制 `—` 且不再因 `it['price']` 抛 KeyError；有价时卡片保持千分位、复制保持原文。方案引用的型号不在行情库时价格即 `None`，语义是「该配件无可靠参考价」，不是 0 元。
-
-报告价格性质（DEV-270-004B 起）：行情卡的来源格会显示「价格性质」标签，判定只看条目自带的结构化字段，不看平台名、来源文字或价格数值。
-
-- 只有 `verification_status=confirmed` 且 `price_type` 合法时才显示 `媒体参考价` / `店铺挂牌价` / `成交记录价`；`price_scope=family/launch` 追加「（同族/系列最低）」「（首发价）」，只是粒度补充。
-- `pending` 显示 `待核实`，`downgraded` 显示 `来源已降级／性质未确认`，两者都不显示任何已确认性质。
-- 状态或性质字段缺失、非法、类型错误，以及性质与粒度语义不兼容（如成交记录价 + 同族/首发）→ 一律 `性质未标注`。
-- 人工审核桥接表 `data/report_price_bridge.json`（随包，初始 0 条）只提供并列参考证据：条目的 `reason`、`reviewed` 等字段不全即忽略，桥接结果不替换原价、不参与排序、性价比、预算与总价。
-- 报告价格与天梯价格没有可验证的共同主键（DEV-270-004B 阶段 A 实测可安全关联 0 条），报告侧不借用天梯价格性质，也不合并两套数据集。
-
-## 已知边界
-
-- 只支持 Windows；其他平台未适配。
-- 部分硬件（电源、散热、机箱、显示器型号）无法自动识别，需在「我的外设」手动填写，模板见 `data/peripherals.sample.json`。
-- 天梯榜单与价格快照为随包数据，过期后需重新采集。
-- 程序未做代码签名，首次运行可能被安全软件提示。
+- 仓库与发行包不含开发者本机配置：`data/config.json`、`data/peripherals.json`、`data/host_notes.json`、`data/hardware.db` 已列入 `.gitignore`，打包时也会剔除；随包发布的只有公开榜单、基准样本与价格快照。
 
 ## 参与贡献
 
-欢迎 Issue 与 Pull Request。提交前请运行 `pytest -q`，并保持“无正式数据就显示未知”的口径，不要用估算值填充。
+欢迎 Issue 与 Pull Request。提交前请运行 `python -m pytest tests -q`，并保持两条口径：没有正式数据就显示未知或 `—`，不用估算值填充；价格性质只能来自结构化字段，不按平台名或来源文字猜。
 
-## License
+## 许可证
 
 GNU General Public License v3.0，见 [LICENSE](LICENSE)。衍生作品须同样以 GPL-3.0 开源并提供对应源代码。
 
@@ -178,9 +258,12 @@ GNU General Public License v3.0，见 [LICENSE](LICENSE)。衍生作品须同样
 
 ## English
 
-**PCInsight** is a local Windows hardware inspection and configuration review tool. It detects CPU, GPU, memory, mainboard, storage and display, scores each part, suggests upgrades, and ships with six hardware tier lists, DIY price snapshots and a full HTML report generator. Everything runs locally — no account, no upload.
+**PCInsight** is a local Windows hardware inspection and review tool. It detects CPU, GPU, memory, mainboard, storage and display, scores 12 categories, suggests upgrades against your budget and use case, and ships with six hardware tier lists, DIY price snapshots and a full offline HTML report.
 
-- Install: run `PCInsight-Setup.exe`, choose any install directory (default `D:\PCInsight`).
-- Build from source: `python -m pip install -r requirements.txt`, then `build.ps1` and `build_installer.ps1` (see `BUILD.md`).
-- Principles: scores come only from public benchmarks or real measurements; missing data is shown as unknown, never estimated.
+- Install: run `PCInsight-Setup.exe` and pick a directory (default `D:\PCInsight`).
+- From source: `python -m pip install -r requirements.txt`, then `python scripts\app.py` (Windows + Python 3.12).
+- Build: `build.ps1` for the exe, `build_installer.ps1` for the installer (see `BUILD.md`).
+- Price semantics: tier cells look like `334 元·参考` (`参考` media reference, `店铺` retail listing, `成交` recorded deal, `待核` unverified source); the HTML report only shows a confirmed nature when the record carries valid structured fields, otherwise `性质未标注`. Missing prices show `—`, never `¥0` or an estimate.
+- Principles: scores come only from public benchmarks or real measurements; missing data is shown as unknown; nothing is uploaded.
+- Tests: `python -m pytest tests -q` — 302 passed / 20 subtests.
 - License: GPL-3.0.
