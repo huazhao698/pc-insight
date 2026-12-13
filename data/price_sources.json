@@ -1,6 +1,6 @@
 {
  "_meta": {
-  "version": "2026-12-10",
+  "version": "2026-12-13",
   "task": "PCInsight-DEV-270-003 价格来源语义规范化",
   "key_format": "旧字段 platform + ' || ' + 旧字段 store；逐对映射，不做模式推断",
   "fields": {
@@ -29,7 +29,8 @@
    "平台是电商、店铺却写媒体或短视频的，标 pending（来源自相矛盾）",
    "聚合/比价站（慢慢买、什么值得买、BigGo）转录价标 pending",
    "同族/同系列最低价单独标 family，明确不是单一型号报价"
-  ]
+  ],
+  "last_bulk_collect": "2026-12-13 天梯补采：ZOL 产品库参考价经两轮详情页回查（标题核对 + 参考价复核 + 报价状态检查）后写入 111 条。同名口径=厂商命名等价化（13th Gen 前缀、Core/酷睿、Ryzen/锐龙、连接符）后整串相等，或品牌前缀剥离后整串相等。"
  },
  "1688 || Thermalright品牌旗舰店": {
   "source_type": "retailer",
@@ -137,7 +138,7 @@
   "note": "媒体参考价",
   "platform": "ZOL 参考价",
   "store_legacy": "媒体参考价（非实时成交价）",
-  "legacy_count": 87
+  "legacy_count": 198
  },
  "ZOL 排行榜参考价 || ZOL 排行榜参考价（同族取最低）": {
   "source_type": "media",

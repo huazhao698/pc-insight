@@ -1,10 +1,90 @@
 {
-  "coverage": "41/2116",
+  "coverage": "150/2116",
   "models": {
+    "12th Gen Intel Core i3-12100F": {
+      "cat": "cpu",
+      "zol": "https://detail.zol.com.cn/cpu/index1396494.shtml",
+      "zol_name": "Intel 酷睿 i3 12100F"
+    },
+    "12th Gen Intel Core i5-12400": {
+      "cat": "cpu",
+      "zol": "https://detail.zol.com.cn/cpu/index1394653.shtml",
+      "zol_name": "Intel 酷睿 i5 12400"
+    },
+    "12th Gen Intel Core i5-12600K": {
+      "cat": "cpu",
+      "zol": "https://detail.zol.com.cn/cpu/index1393370.shtml",
+      "zol_name": "Intel 酷睿 i5 12600K"
+    },
+    "12th Gen Intel Core i7-12700KF": {
+      "cat": "cpu",
+      "zol": "https://detail.zol.com.cn/cpu/index1393369.shtml",
+      "zol_name": "Intel 酷睿 i7 12700KF"
+    },
+    "12th Gen Intel Core i9-12900KF": {
+      "cat": "cpu",
+      "zol": "https://detail.zol.com.cn/cpu/index1311041.shtml",
+      "zol_name": "Intel 酷睿 i9 12900KF"
+    },
+    "12th Gen Intel Core i9-12900KS": {
+      "cat": "cpu",
+      "zol": "https://detail.zol.com.cn/cpu/index1396016.shtml",
+      "zol_name": "Intel 酷睿 i9 12900KS"
+    },
+    "13th Gen Intel Core i3-13100F": {
+      "cat": "cpu",
+      "zol": "https://detail.zol.com.cn/cpu/index1440455.shtml",
+      "zol_name": "Intel 酷睿 i3 13100F"
+    },
+    "13th Gen Intel Core i5-13400F": {
+      "cat": "cpu",
+      "zol": "https://detail.zol.com.cn/cpu/index1440555.shtml",
+      "zol_name": "Intel 酷睿 i5 13400F"
+    },
+    "13th Gen Intel Core i5-13600KF": {
+      "cat": "cpu",
+      "zol": "https://detail.zol.com.cn/cpu/index1429351.shtml",
+      "zol_name": "Intel 酷睿 i5 13600KF"
+    },
+    "13th Gen Intel Core i7-13700": {
+      "cat": "cpu",
+      "zol": "https://detail.zol.com.cn/cpu/index1440476.shtml",
+      "zol_name": "Intel 酷睿 i7 13700"
+    },
+    "13th Gen Intel Core i7-13700KF": {
+      "cat": "cpu",
+      "zol": "https://detail.zol.com.cn/cpu/index1429329.shtml",
+      "zol_name": "Intel 酷睿 i7 13700KF"
+    },
+    "13th Gen Intel Core i9-13900K": {
+      "cat": "cpu",
+      "zol": "https://detail.zol.com.cn/cpu/index1428844.shtml",
+      "zol_name": "Intel 酷睿 i9 13900K"
+    },
+    "13th Gen Intel Core i9-13900KF": {
+      "cat": "cpu",
+      "zol": "https://detail.zol.com.cn/cpu/index1428011.shtml",
+      "zol_name": "Intel 酷睿 i9 13900KF"
+    },
+    "A320M-A PRO": {
+      "cat": "mbo",
+      "zol": "https://detail.zol.com.cn/motherboard/index1291801.shtml",
+      "zol_name": "微星A320M-A PRO"
+    },
+    "A520-VH-W": {
+      "cat": "mbo",
+      "zol": "https://detail.zol.com.cn/motherboard/index2099224.shtml",
+      "zol_name": "昂达A520-VH-W"
+    },
     "A520M-A PRO": {
       "cat": "mbo",
       "zol": "https://detail.zol.com.cn/motherboard/index1336519.shtml",
       "zol_name": "微星A520M-A PRO"
+    },
+    "AMD Ryzen 5 3500X": {
+      "cat": "cpu",
+      "zol": "https://detail.zol.com.cn/cpu/index1295080.shtml",
+      "zol_name": "AMD Ryzen 5 3500X"
     },
     "AMD Ryzen 5 5500X3D": {
       "cat": "cpu",
@@ -56,10 +136,25 @@
       "zol": "https://detail.zol.com.cn/cpu/index2158673.shtml",
       "zol_name": "AMD Ryzen 7 9850X3D"
     },
+    "AMD Ryzen 9 3950X": {
+      "cat": "cpu",
+      "zol": "https://detail.zol.com.cn/cpu/index1278896.shtml",
+      "zol_name": "AMD Ryzen 9 3950X"
+    },
     "AMD Ryzen 9 5900XT": {
       "cat": "cpu",
       "zol": "https://detail.zol.com.cn/cpu/index2179823.shtml",
       "zol_name": "AMD Ryzen 9 5900XT"
+    },
+    "B250M-D3H": {
+      "cat": "mbo",
+      "zol": "https://detail.zol.com.cn/motherboard/index1163553.shtml",
+      "zol_name": "技嘉B250M-D3H"
+    },
+    "B360M MORTAR": {
+      "cat": "mbo",
+      "zol": "https://detail.zol.com.cn/motherboard/index1211981.shtml",
+      "zol_name": "微星B360M MORTAR"
     },
     "B365M AORUS ELITE": {
       "cat": "mbo",
@@ -71,20 +166,70 @@
       "zol": "https://detail.zol.com.cn/motherboard/index1288908.shtml",
       "zol_name": "微星B450M MORTAR MAX"
     },
+    "B460M AORUS ELITE": {
+      "cat": "mbo",
+      "zol": "https://detail.zol.com.cn/motherboard/index1335866.shtml",
+      "zol_name": "技嘉B460M AORUS ELITE"
+    },
+    "B460M-HDV": {
+      "cat": "mbo",
+      "zol": "https://detail.zol.com.cn/motherboard/index1322999.shtml",
+      "zol_name": "华擎B460M-HDV"
+    },
+    "B550MH": {
+      "cat": "mbo",
+      "zol": "https://detail.zol.com.cn/motherboard/index1331170.shtml",
+      "zol_name": "技嘉B550M H"
+    },
+    "B650M AORUS ELITE AX": {
+      "cat": "mbo",
+      "zol": "https://detail.zol.com.cn/motherboard/index1430317.shtml",
+      "zol_name": "技嘉B650M AORUS ELITE AX"
+    },
+    "B660M AORUS ELITE AX DDR4": {
+      "cat": "mbo",
+      "zol": "https://detail.zol.com.cn/motherboard/index1416161.shtml",
+      "zol_name": "技嘉B660M AORUS ELITE AX DDR4"
+    },
+    "B760M AORUS ELITE DDR4": {
+      "cat": "mbo",
+      "zol": "https://detail.zol.com.cn/motherboard/index1440151.shtml",
+      "zol_name": "技嘉B760M AORUS ELITE DDR4"
+    },
     "B760MD4-W": {
       "cat": "mbo",
       "zol": "https://detail.zol.com.cn/motherboard/index1441184.shtml",
       "zol_name": "铭瑄 MS-终结者 B760M D4 W"
+    },
+    "B850 AORUS ELITE WIFI7 ICE": {
+      "cat": "mbo",
+      "zol": "https://detail.zol.com.cn/motherboard/index2118278.shtml",
+      "zol_name": "技嘉B850 AORUS ELITE WIFI7 ICE"
     },
     "B850 AORUS ELITE-P ICE": {
       "cat": "mbo",
       "zol": "https://detail.zol.com.cn/motherboard/index2177218.shtml",
       "zol_name": "技嘉B850 AORUS ELITE-P ICE"
     },
+    "BATTLE-AX A620M-D PRO V14": {
+      "cat": "mbo",
+      "zol": "https://detail.zol.com.cn/motherboard/index2071192.shtml",
+      "zol_name": "七彩虹BATTLE-AX A620M-D PRO V14"
+    },
+    "BATTLE-AX B760M-PLUS V20": {
+      "cat": "mbo",
+      "zol": "https://detail.zol.com.cn/motherboard/index1986036.shtml",
+      "zol_name": "七彩虹BATTLE-AX B760M-PLUS V20"
+    },
     "CORE GX-650": {
       "cat": "psu",
       "zol": "https://detail.zol.com.cn/power/index1289953.shtml",
       "zol_name": "海韵CORE GX-650"
+    },
+    "CVN B650M GAMING FROZEN V14": {
+      "cat": "mbo",
+      "zol": "https://detail.zol.com.cn/motherboard/index1994606.shtml",
+      "zol_name": "七彩虹CVN B650M GAMING FROZEN V14"
     },
     "FOCUS GX-1000": {
       "cat": "psu",
@@ -116,6 +261,176 @@
       "zol": "https://detail.zol.com.cn/motherboard/index1631527.shtml",
       "zol_name": "七彩虹H610M-K M.2 V20"
     },
+    "HX1000i": {
+      "cat": "psu",
+      "zol": "https://detail.zol.com.cn/power/index387922.shtml",
+      "zol_name": "海盗船HX1000i"
+    },
+    "Intel Celeron G4930": {
+      "cat": "cpu",
+      "zol": "https://detail.zol.com.cn/cpu/index1269845.shtml",
+      "zol_name": "Intel 赛扬 G4930"
+    },
+    "Intel Celeron G5900": {
+      "cat": "cpu",
+      "zol": "https://detail.zol.com.cn/cpu/index1321789.shtml",
+      "zol_name": "Intel 赛扬 G5900"
+    },
+    "Intel Celeron G5920": {
+      "cat": "cpu",
+      "zol": "https://detail.zol.com.cn/cpu/index1321787.shtml",
+      "zol_name": "Intel 赛扬 G5920"
+    },
+    "Intel Core Ultra 5 230F": {
+      "cat": "cpu",
+      "zol": "https://detail.zol.com.cn/cpu/index2130894.shtml",
+      "zol_name": "Intel 酷睿 Ultra 5 230F"
+    },
+    "Intel Core Ultra 5 250KF Plus": {
+      "cat": "cpu",
+      "zol": "https://detail.zol.com.cn/cpu/index2179677.shtml",
+      "zol_name": "Intel 酷睿 Ultra 5 250KF Plus"
+    },
+    "Intel Core Ultra 7 270K Plus": {
+      "cat": "cpu",
+      "zol": "https://detail.zol.com.cn/cpu/index2162063.shtml",
+      "zol_name": "Intel 酷睿 Ultra 7 270K Plus"
+    },
+    "Intel Core i3-10100": {
+      "cat": "cpu",
+      "zol": "https://detail.zol.com.cn/cpu/index1296179.shtml",
+      "zol_name": "Intel 酷睿i3 10100"
+    },
+    "Intel Core i3-8100": {
+      "cat": "cpu",
+      "zol": "https://detail.zol.com.cn/cpu/index1179798.shtml",
+      "zol_name": "Intel 酷睿i3 8100"
+    },
+    "Intel Core i3-9100F": {
+      "cat": "cpu",
+      "zol": "https://detail.zol.com.cn/cpu/index1277885.shtml",
+      "zol_name": "Intel 酷睿i3 9100F"
+    },
+    "Intel Core i3-9350KF": {
+      "cat": "cpu",
+      "zol": "https://detail.zol.com.cn/cpu/index1256980.shtml",
+      "zol_name": "Intel 酷睿i3 9350KF"
+    },
+    "Intel Core i5-10400F": {
+      "cat": "cpu",
+      "zol": "https://detail.zol.com.cn/cpu/index1307002.shtml",
+      "zol_name": "Intel 酷睿i5 10400F"
+    },
+    "Intel Core i5-10500": {
+      "cat": "cpu",
+      "zol": "https://detail.zol.com.cn/cpu/index1307623.shtml",
+      "zol_name": "Intel 酷睿i5 10500"
+    },
+    "Intel Core i5-10600K": {
+      "cat": "cpu",
+      "zol": "https://detail.zol.com.cn/cpu/index1307622.shtml",
+      "zol_name": "Intel 酷睿i5 10600K"
+    },
+    "Intel Core i5-10600KF": {
+      "cat": "cpu",
+      "zol": "https://detail.zol.com.cn/cpu/index1312010.shtml",
+      "zol_name": "Intel 酷睿i5 10600KF"
+    },
+    "Intel Core i5-11400F": {
+      "cat": "cpu",
+      "zol": "https://detail.zol.com.cn/cpu/index1362953.shtml",
+      "zol_name": "Intel 酷睿i5 11400F"
+    },
+    "Intel Core i5-11500": {
+      "cat": "cpu",
+      "zol": "https://detail.zol.com.cn/cpu/index1357482.shtml",
+      "zol_name": "Intel 酷睿i5 11500"
+    },
+    "Intel Core i5-11600K": {
+      "cat": "cpu",
+      "zol": "https://detail.zol.com.cn/cpu/index1360148.shtml",
+      "zol_name": "Intel 酷睿i5 11600K"
+    },
+    "Intel Core i5-8400": {
+      "cat": "cpu",
+      "zol": "https://detail.zol.com.cn/cpu/index1177032.shtml",
+      "zol_name": "Intel 酷睿i5 8400"
+    },
+    "Intel Core i7-10700F": {
+      "cat": "cpu",
+      "zol": "https://detail.zol.com.cn/cpu/index1311821.shtml",
+      "zol_name": "Intel 酷睿i7 10700F"
+    },
+    "Intel Core i7-10700KF": {
+      "cat": "cpu",
+      "zol": "https://detail.zol.com.cn/cpu/index1312009.shtml",
+      "zol_name": "Intel 酷睿i7 10700KF"
+    },
+    "Intel Core i7-11700": {
+      "cat": "cpu",
+      "zol": "https://detail.zol.com.cn/cpu/index1359776.shtml",
+      "zol_name": "Intel 酷睿i7 11700"
+    },
+    "Intel Core i7-11700KF": {
+      "cat": "cpu",
+      "zol": "https://detail.zol.com.cn/cpu/index1363249.shtml",
+      "zol_name": "Intel 酷睿i7 11700KF"
+    },
+    "Intel Core i7-7700": {
+      "cat": "cpu",
+      "zol": "https://detail.zol.com.cn/cpu/index1159128.shtml",
+      "zol_name": "Intel 酷睿i7 7700"
+    },
+    "Intel Core i7-8700": {
+      "cat": "cpu",
+      "zol": "https://detail.zol.com.cn/cpu/index1177029.shtml",
+      "zol_name": "Intel 酷睿i7 8700"
+    },
+    "Intel Core i7-8700K": {
+      "cat": "cpu",
+      "zol": "https://detail.zol.com.cn/cpu/index1177026.shtml",
+      "zol_name": "Intel 酷睿i7 8700K"
+    },
+    "Intel Core i7-9700": {
+      "cat": "cpu",
+      "zol": "https://detail.zol.com.cn/cpu/index1269848.shtml",
+      "zol_name": "Intel 酷睿i7 9700"
+    },
+    "Intel Core i7-9700KF": {
+      "cat": "cpu",
+      "zol": "https://detail.zol.com.cn/cpu/index1249007.shtml",
+      "zol_name": "Intel 酷睿i7 9700KF"
+    },
+    "Intel Core i9-11900": {
+      "cat": "cpu",
+      "zol": "https://detail.zol.com.cn/cpu/index1363257.shtml",
+      "zol_name": "Intel 酷睿i9 11900"
+    },
+    "Intel Core i9-11900F": {
+      "cat": "cpu",
+      "zol": "https://detail.zol.com.cn/cpu/index1363256.shtml",
+      "zol_name": "Intel 酷睿i9 11900F"
+    },
+    "Intel Core i9-7960X": {
+      "cat": "cpu",
+      "zol": "https://detail.zol.com.cn/cpu/index1172350.shtml",
+      "zol_name": "Intel 酷睿i9 7960X"
+    },
+    "Intel Core i9-9940X": {
+      "cat": "cpu",
+      "zol": "https://detail.zol.com.cn/cpu/index1233495.shtml",
+      "zol_name": "Intel 酷睿i9 9940X"
+    },
+    "Intel Pentium G5400": {
+      "cat": "cpu",
+      "zol": "https://detail.zol.com.cn/cpu/index1227445.shtml",
+      "zol_name": "Intel 奔腾 G5400"
+    },
+    "Intel Pentium G5500": {
+      "cat": "cpu",
+      "zol": "https://detail.zol.com.cn/cpu/index1229576.shtml",
+      "zol_name": "Intel 奔腾 G5500"
+    },
     "MAG B365M MORTAR": {
       "cat": "mbo",
       "zol": "https://detail.zol.com.cn/motherboard/index1283449.shtml",
@@ -126,20 +441,215 @@
       "zol": "https://detail.zol.com.cn/motherboard/index1327592.shtml",
       "zol_name": "微星MAG B550M MORTAR WIFI"
     },
+    "MAG B660M MORTAR DDR4": {
+      "cat": "mbo",
+      "zol": "https://detail.zol.com.cn/motherboard/index1396627.shtml",
+      "zol_name": "微星MAG B660M MORTAR DDR4"
+    },
+    "MAG B760M MORTAR WIFI": {
+      "cat": "mbo",
+      "zol": "https://detail.zol.com.cn/motherboard/index1440301.shtml",
+      "zol_name": "微星MAG B760M MORTAR WIFI"
+    },
+    "MAG B850M MORTAR WIFI": {
+      "cat": "mbo",
+      "zol": "https://detail.zol.com.cn/motherboard/index2124548.shtml",
+      "zol_name": "微星MAG B850M MORTAR WIFI"
+    },
+    "MAG X870 TOMAHAWK WIFI": {
+      "cat": "mbo",
+      "zol": "https://detail.zol.com.cn/motherboard/index2108986.shtml",
+      "zol_name": "微星MAG X870 TOMAHAWK WIFI"
+    },
+    "MEG Z790 ACE": {
+      "cat": "mbo",
+      "zol": "https://detail.zol.com.cn/motherboard/index1433084.shtml",
+      "zol_name": "微星MEG Z790 ACE"
+    },
+    "MEG Z890 ACE": {
+      "cat": "mbo",
+      "zol": "https://detail.zol.com.cn/motherboard/index2109654.shtml",
+      "zol_name": "微星MEG Z890 ACE"
+    },
     "MPG A850GS PCIE5": {
       "cat": "psu",
       "zol": "https://detail.zol.com.cn/power/index2124581.shtml",
       "zol_name": "微星MPG A850GS PCIE5"
+    },
+    "MPG Z690 CARBON WIFI": {
+      "cat": "mbo",
+      "zol": "https://detail.zol.com.cn/motherboard/index1393562.shtml",
+      "zol_name": "微星MPG Z690 CARBON WIFI"
+    },
+    "MS-挑战者 B660M": {
+      "cat": "mbo",
+      "zol": "https://detail.zol.com.cn/motherboard/index1396633.shtml",
+      "zol_name": "铭瑄 MS-挑战者 B660M"
+    },
+    "MVP K750X": {
+      "cat": "psu",
+      "zol": "https://detail.zol.com.cn/power/index1300710.shtml",
+      "zol_name": "航嘉MVP K750X"
+    },
+    "PRIME B650M-F": {
+      "cat": "mbo",
+      "zol": "https://detail.zol.com.cn/motherboard/index2104538.shtml",
+      "zol_name": "华硕PRIME B650M-F"
+    },
+    "PRIME B660M-A D4": {
+      "cat": "mbo",
+      "zol": "https://detail.zol.com.cn/motherboard/index1396981.shtml",
+      "zol_name": "华硕PRIME B660M-A D4"
     },
     "PRIME PX-1600": {
       "cat": "psu",
       "zol": "https://detail.zol.com.cn/power/index2105041.shtml",
       "zol_name": "海韵PRIME PX-1600"
     },
+    "PRO B650M-E": {
+      "cat": "mbo",
+      "zol": "https://detail.zol.com.cn/motherboard/index2071209.shtml",
+      "zol_name": "微星PRO B650M-E"
+    },
+    "PRO B760M-G DDR4": {
+      "cat": "mbo",
+      "zol": "https://detail.zol.com.cn/motherboard/index1984968.shtml",
+      "zol_name": "微星PRO B760M-G DDR4"
+    },
     "PRO H610M-E DDR4": {
       "cat": "mbo",
       "zol": "https://detail.zol.com.cn/motherboard/index1544325.shtml",
       "zol_name": "微星PRO H610M-E DDR4"
+    },
+    "PRO Z690-A DDR4": {
+      "cat": "mbo",
+      "zol": "https://detail.zol.com.cn/motherboard/index1393568.shtml",
+      "zol_name": "微星PRO Z690-A DDR4"
+    },
+    "PRO Z790-P WIFI DDR4": {
+      "cat": "mbo",
+      "zol": "https://detail.zol.com.cn/motherboard/index1466062.shtml",
+      "zol_name": "微星PRO Z790-P WIFI DDR4"
+    },
+    "Quadro GV100": {
+      "cat": "gpu",
+      "zol": "https://detail.zol.com.cn/vga/index1210101.shtml",
+      "zol_name": "NVIDIA Quadro GV100"
+    },
+    "Quadro P1000": {
+      "cat": "gpu",
+      "zol": "https://detail.zol.com.cn/vga/index1206725.shtml",
+      "zol_name": "丽台Quadro P1000"
+    },
+    "Quadro P2200": {
+      "cat": "gpu",
+      "zol": "https://detail.zol.com.cn/vga/index1296769.shtml",
+      "zol_name": "丽台Quadro P2200"
+    },
+    "Quadro P4000": {
+      "cat": "gpu",
+      "zol": "https://detail.zol.com.cn/vga/index1204942.shtml",
+      "zol_name": "丽台Quadro P4000"
+    },
+    "Quadro P5000": {
+      "cat": "gpu",
+      "zol": "https://detail.zol.com.cn/vga/index1188717.shtml",
+      "zol_name": "丽台Quadro P5000"
+    },
+    "Quadro P6000": {
+      "cat": "gpu",
+      "zol": "https://detail.zol.com.cn/vga/index1206661.shtml",
+      "zol_name": "丽台Quadro P6000"
+    },
+    "Quadro RTX 4000": {
+      "cat": "gpu",
+      "zol": "https://detail.zol.com.cn/vga/index1255676.shtml",
+      "zol_name": "丽台Quadro RTX 4000"
+    },
+    "Quadro RTX 5000": {
+      "cat": "gpu",
+      "zol": "https://detail.zol.com.cn/vga/index1228485.shtml",
+      "zol_name": "NVIDIA Quadro RTX 5000"
+    },
+    "Quadro RTX 8000": {
+      "cat": "gpu",
+      "zol": "https://detail.zol.com.cn/vga/index1228490.shtml",
+      "zol_name": "NVIDIA Quadro RTX 8000"
+    },
+    "Quadro T1000": {
+      "cat": "gpu",
+      "zol": "https://detail.zol.com.cn/vga/index1276866.shtml",
+      "zol_name": "NVIDIA Quadro T1000"
+    },
+    "ROG MAXIMUS Z690 HERO": {
+      "cat": "mbo",
+      "zol": "https://detail.zol.com.cn/motherboard/index1390702.shtml",
+      "zol_name": "华硕ROG MAXIMUS Z690 HERO"
+    },
+    "ROG MAXIMUS Z790 APEX": {
+      "cat": "mbo",
+      "zol": "https://detail.zol.com.cn/motherboard/index1465970.shtml",
+      "zol_name": "华硕ROG MAXIMUS Z790 APEX"
+    },
+    "ROG RYUJIN III 360": {
+      "cat": "cooler",
+      "zol": "https://detail.zol.com.cn/cooling_product/index2005047.shtml",
+      "zol_name": "华硕ROG RYUJIN III 360"
+    },
+    "ROG STRIX Z790-E GAMING WIFI": {
+      "cat": "mbo",
+      "zol": "https://detail.zol.com.cn/motherboard/index1429478.shtml",
+      "zol_name": "华硕ROG STRIX Z790-E GAMING WIFI"
+    },
+    "ROG STRIX 雷鹰 AURA 1000W": {
+      "cat": "psu",
+      "zol": "https://detail.zol.com.cn/power/index1983851.shtml",
+      "zol_name": "华硕ROG STRIX 雷鹰AURA 1000W"
+    },
+    "RTX A1000": {
+      "cat": "gpu",
+      "zol": "https://detail.zol.com.cn/vga/index2111163.shtml",
+      "zol_name": "NVIDIA RTX A1000"
+    },
+    "RTX A400": {
+      "cat": "gpu",
+      "zol": "https://detail.zol.com.cn/vga/index2111162.shtml",
+      "zol_name": "NVIDIA RTX A400"
+    },
+    "RTX A4000": {
+      "cat": "gpu",
+      "zol": "https://detail.zol.com.cn/vga/index1385304.shtml",
+      "zol_name": "NVIDIA RTX A4000"
+    },
+    "RTX A4500": {
+      "cat": "gpu",
+      "zol": "https://detail.zol.com.cn/vga/index1399846.shtml",
+      "zol_name": "NVIDIA RTX A4500"
+    },
+    "TG-1000": {
+      "cat": "psu",
+      "zol": "https://detail.zol.com.cn/power/index1913271.shtml",
+      "zol_name": "利民TG1000"
+    },
+    "TG650": {
+      "cat": "psu",
+      "zol": "https://detail.zol.com.cn/power/index1913301.shtml",
+      "zol_name": "利民TG650"
+    },
+    "TG850": {
+      "cat": "psu",
+      "zol": "https://detail.zol.com.cn/power/index1913264.shtml",
+      "zol_name": "利民TG850"
+    },
+    "TITAN RTX": {
+      "cat": "gpu",
+      "zol": "https://detail.zol.com.cn/vga/index1247472.shtml",
+      "zol_name": "NVIDIA TITAN RTX"
+    },
+    "TITAN V": {
+      "cat": "gpu",
+      "zol": "https://detail.zol.com.cn/vga/index1209408.shtml",
+      "zol_name": "NVIDIA TITAN V"
     },
     "TR-KG750-W": {
       "cat": "psu",
@@ -151,6 +661,16 @@
       "zol": "https://detail.zol.com.cn/motherboard/index1222920.shtml",
       "zol_name": "华硕TUF B360M-PLUS GAMING"
     },
+    "TUF GAMING B660M-E D4": {
+      "cat": "mbo",
+      "zol": "https://detail.zol.com.cn/motherboard/index1396655.shtml",
+      "zol_name": "华硕TUF GAMING B660M-E D4"
+    },
+    "TUF GAMING B660M-PLUS WIFI D4": {
+      "cat": "mbo",
+      "zol": "https://detail.zol.com.cn/motherboard/index1396654.shtml",
+      "zol_name": "华硕TUF GAMING B660M-PLUS WIFI D4"
+    },
     "TUF GAMING B850M-PLUS": {
       "cat": "mbo",
       "zol": "https://detail.zol.com.cn/motherboard/index2118288.shtml",
@@ -160,6 +680,11 @@
       "cat": "mbo",
       "zol": "https://detail.zol.com.cn/motherboard/index1282978.shtml",
       "zol_name": "华硕TUF GAMING X570-PLUS"
+    },
+    "TUF GAMING Z690-PLUS WIFI D4": {
+      "cat": "mbo",
+      "zol": "https://detail.zol.com.cn/motherboard/index1395086.shtml",
+      "zol_name": "华硕TUF GAMING Z690-PLUS WIFI D4"
     },
     "WD500K": {
       "cat": "psu",
@@ -191,6 +716,11 @@
       "zol": "https://detail.zol.com.cn/motherboard/index1282863.shtml",
       "zol_name": "微星MPG X570 GAMING PLUS"
     },
+    "X670E AORUS MASTER": {
+      "cat": "mbo",
+      "zol": "https://detail.zol.com.cn/motherboard/index1429415.shtml",
+      "zol_name": "技嘉X670E AORUS MASTER"
+    },
     "Z390 AORUS PRO": {
       "cat": "mbo",
       "zol": "https://detail.zol.com.cn/motherboard/index1233486.shtml",
@@ -201,6 +731,21 @@
       "zol": "https://detail.zol.com.cn/motherboard/index1233529.shtml",
       "zol_name": "技嘉Z390 UD"
     },
+    "Z690 GAMING X DDR4": {
+      "cat": "mbo",
+      "zol": "https://detail.zol.com.cn/motherboard/index1395341.shtml",
+      "zol_name": "技嘉Z690 GAMING X DDR4"
+    },
+    "Z790 AORUS XTREME": {
+      "cat": "mbo",
+      "zol": "https://detail.zol.com.cn/motherboard/index1466058.shtml",
+      "zol_name": "技嘉Z790 AORUS XTREME"
+    },
+    "Z890 AORUS MASTER": {
+      "cat": "mbo",
+      "zol": "https://detail.zol.com.cn/motherboard/index2109644.shtml",
+      "zol_name": "技嘉Z890 AORUS MASTER"
+    },
     "黑暗骑士650DK": {
       "cat": "psu",
       "zol": "https://detail.zol.com.cn/power/index1901998.shtml",
@@ -208,5 +753,5 @@
     }
   },
   "note": "型号 -> ZOL 详情页；仅收录名称严格对齐的型号",
-  "updatedAt": "2026-12-08"
+  "updatedAt": "2026-12-13"
 }

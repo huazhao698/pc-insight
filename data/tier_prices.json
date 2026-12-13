@@ -1,5 +1,109 @@
 {
   "price": {
+    "12th Gen Intel Core i3-12100F": {
+      "date": "2026-12-13",
+      "platform": "ZOL 参考价",
+      "price": 850,
+      "price_ts": "2026-12-13 21:30:00",
+      "source": "localcollector:single:zol",
+      "store": "媒体参考价（非实时成交价）"
+    },
+    "12th Gen Intel Core i5-12400": {
+      "date": "2026-12-13",
+      "platform": "ZOL 参考价",
+      "price": 1480,
+      "price_ts": "2026-12-13 21:30:00",
+      "source": "localcollector:single:zol",
+      "store": "媒体参考价（非实时成交价）"
+    },
+    "12th Gen Intel Core i5-12600K": {
+      "date": "2026-12-13",
+      "platform": "ZOL 参考价",
+      "price": 1930,
+      "price_ts": "2026-12-13 21:30:00",
+      "source": "localcollector:single:zol",
+      "store": "媒体参考价（非实时成交价）"
+    },
+    "12th Gen Intel Core i7-12700KF": {
+      "date": "2026-12-13",
+      "platform": "ZOL 参考价",
+      "price": 2730,
+      "price_ts": "2026-12-13 21:30:00",
+      "source": "localcollector:single:zol",
+      "store": "媒体参考价（非实时成交价）"
+    },
+    "12th Gen Intel Core i9-12900KF": {
+      "date": "2026-12-13",
+      "platform": "ZOL 参考价",
+      "price": 4230,
+      "price_ts": "2026-12-13 21:30:00",
+      "source": "localcollector:single:zol",
+      "store": "媒体参考价（非实时成交价）"
+    },
+    "12th Gen Intel Core i9-12900KS": {
+      "date": "2026-12-13",
+      "platform": "ZOL 参考价",
+      "price": 5630,
+      "price_ts": "2026-12-13 21:30:00",
+      "source": "localcollector:single:zol",
+      "store": "媒体参考价（非实时成交价）"
+    },
+    "13th Gen Intel Core i3-13100F": {
+      "date": "2026-12-13",
+      "platform": "ZOL 参考价",
+      "price": 949,
+      "price_ts": "2026-12-13 21:30:00",
+      "source": "localcollector:single:zol",
+      "store": "媒体参考价（非实时成交价）"
+    },
+    "13th Gen Intel Core i5-13400F": {
+      "date": "2026-12-13",
+      "platform": "ZOL 参考价",
+      "price": 1699,
+      "price_ts": "2026-12-13 21:30:00",
+      "source": "localcollector:single:zol",
+      "store": "媒体参考价（非实时成交价）"
+    },
+    "13th Gen Intel Core i5-13600KF": {
+      "date": "2026-12-13",
+      "platform": "ZOL 参考价",
+      "price": 2600,
+      "price_ts": "2026-12-13 21:30:00",
+      "source": "localcollector:single:zol",
+      "store": "媒体参考价（非实时成交价）"
+    },
+    "13th Gen Intel Core i7-13700": {
+      "date": "2026-12-13",
+      "platform": "ZOL 参考价",
+      "price": 3049,
+      "price_ts": "2026-12-13 21:30:00",
+      "source": "localcollector:single:zol",
+      "store": "媒体参考价（非实时成交价）"
+    },
+    "13th Gen Intel Core i7-13700KF": {
+      "date": "2026-12-13",
+      "platform": "ZOL 参考价",
+      "price": 3700,
+      "price_ts": "2026-12-13 21:30:00",
+      "source": "localcollector:single:zol",
+      "store": "媒体参考价（非实时成交价）"
+    },
+    "13th Gen Intel Core i9-13900K": {
+      "date": "2026-12-13",
+      "platform": "ZOL 参考价",
+      "price": 5500,
+      "price_ts": "2026-12-13 21:30:00",
+      "source": "localcollector:single:zol",
+      "store": "媒体参考价（非实时成交价）"
+    },
+    "13th Gen Intel Core i9-13900KF": {
+      "date": "2026-12-13",
+      "platform": "ZOL 参考价",
+      "price": 5200,
+      "price_ts": "2026-12-13 21:30:00",
+      "source": "localcollector:single:zol",
+      "store": "媒体参考价（非实时成交价）"
+    },
     "24K金牌550W": {
       "date": "2026-10-07",
       "platform": "抖音电商",
@@ -17,6 +121,22 @@
       "platform": "ZOL 参考价",
       "price": 334,
       "price_ts": "2026-11-30 03:00:00",
+      "source": "localcollector:single:zol",
+      "store": "媒体参考价（非实时成交价）"
+    },
+    "A320M-A PRO": {
+      "date": "2026-12-13",
+      "platform": "ZOL 参考价",
+      "price": 350,
+      "price_ts": "2026-12-13 21:30:00",
+      "source": "localcollector:single:zol",
+      "store": "媒体参考价（非实时成交价）"
+    },
+    "A520-VH-W": {
+      "date": "2026-12-13",
+      "platform": "ZOL 参考价",
+      "price": 359,
+      "price_ts": "2026-12-13 21:30:00",
       "source": "localcollector:single:zol",
       "store": "媒体参考价（非实时成交价）"
     },
@@ -97,6 +217,14 @@
           359
         ]
       ]
+    },
+    "AMD Ryzen 5 3500X": {
+      "date": "2026-12-13",
+      "platform": "ZOL 参考价",
+      "price": 1099,
+      "price_ts": "2026-12-13 21:30:00",
+      "source": "localcollector:single:zol",
+      "store": "媒体参考价（非实时成交价）"
     },
     "AMD Ryzen 5 3600XT": {
       "date": "2026-11-30",
@@ -339,6 +467,14 @@
       "platform": "ZOL 参考价",
       "price": 3599,
       "price_ts": "2026-11-30 03:00:00",
+      "source": "localcollector:single:zol",
+      "store": "媒体参考价（非实时成交价）"
+    },
+    "AMD Ryzen 9 3950X": {
+      "date": "2026-12-13",
+      "platform": "ZOL 参考价",
+      "price": 5749,
+      "price_ts": "2026-12-13 21:30:00",
       "source": "localcollector:single:zol",
       "store": "媒体参考价（非实时成交价）"
     },
@@ -601,6 +737,22 @@
       "source": "zolwap:single:zol",
       "store": "ZOL 排行榜参考价（同族取最低）"
     },
+    "B250M-D3H": {
+      "date": "2026-12-13",
+      "platform": "ZOL 参考价",
+      "price": 699,
+      "price_ts": "2026-12-13 21:30:00",
+      "source": "localcollector:single:zol",
+      "store": "媒体参考价（非实时成交价）"
+    },
+    "B360M MORTAR": {
+      "date": "2026-12-13",
+      "platform": "ZOL 参考价",
+      "price": 769,
+      "price_ts": "2026-12-13 21:30:00",
+      "source": "localcollector:single:zol",
+      "store": "媒体参考价（非实时成交价）"
+    },
     "B365M AORUS ELITE": {
       "date": "2026-11-30",
       "platform": "ZOL 排行榜参考价",
@@ -617,6 +769,22 @@
       "source": "zolwap:single:zol",
       "store": "ZOL 排行榜参考价（同族取最低）"
     },
+    "B460M AORUS ELITE": {
+      "date": "2026-12-13",
+      "platform": "ZOL 参考价",
+      "price": 718,
+      "price_ts": "2026-12-13 21:30:00",
+      "source": "localcollector:single:zol",
+      "store": "媒体参考价（非实时成交价）"
+    },
+    "B460M-HDV": {
+      "date": "2026-12-13",
+      "platform": "ZOL 参考价",
+      "price": 579,
+      "price_ts": "2026-12-13 21:30:00",
+      "source": "localcollector:single:zol",
+      "store": "媒体参考价（非实时成交价）"
+    },
     "B550 AORUS PRO": {
       "date": "2026-10-07",
       "platform": "中关村在线",
@@ -630,6 +798,14 @@
       "price_ts": "2026-11-30 03:00:00",
       "source": "zolwap:single:zol",
       "store": "ZOL 排行榜参考价（同族取最低）"
+    },
+    "B550MH": {
+      "date": "2026-12-13",
+      "platform": "ZOL 参考价",
+      "price": 649,
+      "price_ts": "2026-12-13 21:30:00",
+      "source": "localcollector:single:zol",
+      "store": "媒体参考价（非实时成交价）"
     },
     "B650 Pro RS": {
       "date": "2026-10-20",
@@ -660,6 +836,14 @@
       "platform": "ZOL 参考价",
       "price": 3899,
       "price_ts": "2026-10-20 11:50:21",
+      "source": "localcollector:single:zol",
+      "store": "媒体参考价（非实时成交价）"
+    },
+    "B650M AORUS ELITE AX": {
+      "date": "2026-12-13",
+      "platform": "ZOL 参考价",
+      "price": 1499,
+      "price_ts": "2026-12-13 21:30:00",
       "source": "localcollector:single:zol",
       "store": "媒体参考价（非实时成交价）"
     },
@@ -711,6 +895,14 @@
       "source": "localcollector:single:zol",
       "store": "媒体参考价（非实时成交价）"
     },
+    "B660M AORUS ELITE AX DDR4": {
+      "date": "2026-12-13",
+      "platform": "ZOL 参考价",
+      "price": 1069,
+      "price_ts": "2026-12-13 21:30:00",
+      "source": "localcollector:single:zol",
+      "store": "媒体参考价（非实时成交价）"
+    },
     "B660M AORUS ELITE DDR4": {
       "date": "2026-10-07",
       "platform": "淘宝",
@@ -733,6 +925,14 @@
       "source": "localcollector:single:zol",
       "store": "媒体参考价（非实时成交价）"
     },
+    "B760M AORUS ELITE DDR4": {
+      "date": "2026-12-13",
+      "platform": "ZOL 参考价",
+      "price": 1279,
+      "price_ts": "2026-12-13 21:30:00",
+      "source": "localcollector:single:zol",
+      "store": "媒体参考价（非实时成交价）"
+    },
     "B760M GAMING D4": {
       "date": "2026-11-30",
       "platform": "ZOL 参考价",
@@ -746,6 +946,14 @@
       "platform": "ZOL 参考价",
       "price": 459,
       "price_ts": "2026-10-20 11:50:21",
+      "source": "localcollector:single:zol",
+      "store": "媒体参考价（非实时成交价）"
+    },
+    "B850 AORUS ELITE WIFI7 ICE": {
+      "date": "2026-12-13",
+      "platform": "ZOL 参考价",
+      "price": 1699,
+      "price_ts": "2026-12-13 21:30:00",
       "source": "localcollector:single:zol",
       "store": "媒体参考价（非实时成交价）"
     },
@@ -778,6 +986,22 @@
       "platform": "淘宝",
       "price": 83,
       "store": "广州盈科电脑"
+    },
+    "BATTLE-AX A620M-D PRO V14": {
+      "date": "2026-12-13",
+      "platform": "ZOL 参考价",
+      "price": 549,
+      "price_ts": "2026-12-13 21:30:00",
+      "source": "localcollector:single:zol",
+      "store": "媒体参考价（非实时成交价）"
+    },
+    "BATTLE-AX B760M-PLUS V20": {
+      "date": "2026-12-13",
+      "platform": "ZOL 参考价",
+      "price": 799,
+      "price_ts": "2026-12-13 21:30:00",
+      "source": "localcollector:single:zol",
+      "store": "媒体参考价（非实时成交价）"
     },
     "BATTLE-AX B760M-WHITE WIFI V20": {
       "date": "2026-11-30",
@@ -881,6 +1105,14 @@
           229
         ]
       ]
+    },
+    "CVN B650M GAMING FROZEN V14": {
+      "date": "2026-12-13",
+      "platform": "ZOL 参考价",
+      "price": 999,
+      "price_ts": "2026-12-13 21:30:00",
+      "source": "localcollector:single:zol",
+      "store": "媒体参考价（非实时成交价）"
     },
     "DA360 PRO ARGB": {
       "date": "2026-11-30",
@@ -1613,6 +1845,14 @@
       "price": 749,
       "store": "pconline行货参考价"
     },
+    "H510M-K M.2 V20": {
+      "date": "2026-12-13",
+      "platform": "ZOL 参考价",
+      "price": 569,
+      "price_ts": "2026-12-13 21:30:00",
+      "source": "localcollector:single:zol",
+      "store": "媒体参考价（非实时成交价）"
+    },
     "H610M H DDR4": {
       "date": "2026-11-30",
       "platform": "ZOL 排行榜参考价",
@@ -1698,6 +1938,14 @@
       "store": "全汉京东",
       "trend": []
     },
+    "HX1000i": {
+      "date": "2026-12-13",
+      "platform": "ZOL 参考价",
+      "price": 1799,
+      "price_ts": "2026-12-13 21:30:00",
+      "source": "localcollector:single:zol",
+      "store": "媒体参考价（非实时成交价）"
+    },
     "Hydro G Pro 850W": {
       "date": "2026-11-30",
       "platform": "ZOL 参考价",
@@ -1735,12 +1983,44 @@
         ]
       ]
     },
+    "Intel Celeron G4930": {
+      "date": "2026-12-13",
+      "platform": "ZOL 参考价",
+      "price": 339,
+      "price_ts": "2026-12-13 21:30:00",
+      "source": "localcollector:single:zol",
+      "store": "媒体参考价（非实时成交价）"
+    },
+    "Intel Celeron G5900": {
+      "date": "2026-12-13",
+      "platform": "ZOL 参考价",
+      "price": 289,
+      "price_ts": "2026-12-13 21:30:00",
+      "source": "localcollector:single:zol",
+      "store": "媒体参考价（非实时成交价）"
+    },
+    "Intel Celeron G5920": {
+      "date": "2026-12-13",
+      "platform": "ZOL 参考价",
+      "price": 399,
+      "price_ts": "2026-12-13 21:30:00",
+      "source": "localcollector:single:zol",
+      "store": "媒体参考价（非实时成交价）"
+    },
     "Intel Core Ultra 5 225F": {
       "date": "2026-10-20",
       "platform": "PConline 参考价",
       "price": 1999,
       "price_ts": "2026-10-20 11:50:21",
       "source": "localcollector:single:pconline",
+      "store": "媒体参考价（非实时成交价）"
+    },
+    "Intel Core Ultra 5 230F": {
+      "date": "2026-12-13",
+      "platform": "ZOL 参考价",
+      "price": 1599,
+      "price_ts": "2026-12-13 21:30:00",
+      "source": "localcollector:single:zol",
       "store": "媒体参考价（非实时成交价）"
     },
     "Intel Core Ultra 5 235": {
@@ -1775,6 +2055,14 @@
       "source": "localcollector:single:zol",
       "store": "媒体参考价（非实时成交价）"
     },
+    "Intel Core Ultra 5 250KF Plus": {
+      "date": "2026-12-13",
+      "platform": "ZOL 参考价",
+      "price": 1449,
+      "price_ts": "2026-12-13 21:30:00",
+      "source": "localcollector:single:zol",
+      "store": "媒体参考价（非实时成交价）"
+    },
     "Intel Core Ultra 7 265": {
       "date": "2026-11-30",
       "platform": "ZOL 参考价",
@@ -1805,12 +2093,28 @@
       "source": "jdbrowser:single:jd",
       "store": "京东真实成交价（盒装·到手）"
     },
+    "Intel Core Ultra 7 270K Plus": {
+      "date": "2026-12-13",
+      "platform": "ZOL 参考价",
+      "price": 2499,
+      "price_ts": "2026-12-13 21:30:00",
+      "source": "localcollector:single:zol",
+      "store": "媒体参考价（非实时成交价）"
+    },
     "Intel Core Ultra 9 285K": {
       "date": "2026-11-30",
       "platform": "ZOL/PConline 参考价",
       "price": 4799,
       "price_ts": "2026-11-30 03:00:00",
       "source": "localcollector:multi:pconline+zol",
+      "store": "媒体参考价（非实时成交价）"
+    },
+    "Intel Core i3-10100": {
+      "date": "2026-12-13",
+      "platform": "ZOL 参考价",
+      "price": 899,
+      "price_ts": "2026-12-13 21:30:00",
+      "source": "localcollector:single:zol",
       "store": "媒体参考价（非实时成交价）"
     },
     "Intel Core i3-14100F": {
@@ -1821,11 +2125,91 @@
       "source": "localcollector:single:zol",
       "store": "媒体参考价（非实时成交价）"
     },
+    "Intel Core i3-8100": {
+      "date": "2026-12-13",
+      "platform": "ZOL 参考价",
+      "price": 899,
+      "price_ts": "2026-12-13 21:30:00",
+      "source": "localcollector:single:zol",
+      "store": "媒体参考价（非实时成交价）"
+    },
     "Intel Core i3-9100": {
       "date": "2026-11-30",
       "platform": "ZOL 参考价",
       "price": 1299,
       "price_ts": "2026-11-30 03:00:00",
+      "source": "localcollector:single:zol",
+      "store": "媒体参考价（非实时成交价）"
+    },
+    "Intel Core i3-9100F": {
+      "date": "2026-12-13",
+      "platform": "ZOL 参考价",
+      "price": 799,
+      "price_ts": "2026-12-13 21:30:00",
+      "source": "localcollector:single:zol",
+      "store": "媒体参考价（非实时成交价）"
+    },
+    "Intel Core i3-9350KF": {
+      "date": "2026-12-13",
+      "platform": "ZOL 参考价",
+      "price": 999,
+      "price_ts": "2026-12-13 21:30:00",
+      "source": "localcollector:single:zol",
+      "store": "媒体参考价（非实时成交价）"
+    },
+    "Intel Core i5-10400F": {
+      "date": "2026-12-13",
+      "platform": "ZOL 参考价",
+      "price": 880,
+      "price_ts": "2026-12-13 21:30:00",
+      "source": "localcollector:single:zol",
+      "store": "媒体参考价（非实时成交价）"
+    },
+    "Intel Core i5-10500": {
+      "date": "2026-12-13",
+      "platform": "ZOL 参考价",
+      "price": 1449,
+      "price_ts": "2026-12-13 21:30:00",
+      "source": "localcollector:single:zol",
+      "store": "媒体参考价（非实时成交价）"
+    },
+    "Intel Core i5-10600K": {
+      "date": "2026-12-13",
+      "platform": "ZOL 参考价",
+      "price": 1849,
+      "price_ts": "2026-12-13 21:30:00",
+      "source": "localcollector:single:zol",
+      "store": "媒体参考价（非实时成交价）"
+    },
+    "Intel Core i5-10600KF": {
+      "date": "2026-12-13",
+      "platform": "ZOL 参考价",
+      "price": 1230,
+      "price_ts": "2026-12-13 21:30:00",
+      "source": "localcollector:single:zol",
+      "store": "媒体参考价（非实时成交价）"
+    },
+    "Intel Core i5-11400F": {
+      "date": "2026-12-13",
+      "platform": "ZOL 参考价",
+      "price": 1130,
+      "price_ts": "2026-12-13 21:30:00",
+      "source": "localcollector:single:zol",
+      "store": "媒体参考价（非实时成交价）"
+    },
+    "Intel Core i5-11500": {
+      "date": "2026-12-13",
+      "platform": "ZOL 参考价",
+      "price": 1799,
+      "price_ts": "2026-12-13 21:30:00",
+      "source": "localcollector:single:zol",
+      "store": "媒体参考价（非实时成交价）"
+    },
+    "Intel Core i5-11600K": {
+      "date": "2026-12-13",
+      "platform": "ZOL 参考价",
+      "price": 1949,
+      "price_ts": "2026-12-13 21:30:00",
       "source": "localcollector:single:zol",
       "store": "媒体参考价（非实时成交价）"
     },
@@ -1867,6 +2251,14 @@
       "source": "jdbrowser:single:jd",
       "store": "京东真实成交价（盒装）"
     },
+    "Intel Core i5-8400": {
+      "date": "2026-12-13",
+      "platform": "ZOL 参考价",
+      "price": 1689,
+      "price_ts": "2026-12-13 21:30:00",
+      "source": "localcollector:single:zol",
+      "store": "媒体参考价（非实时成交价）"
+    },
     "Intel Core i5-8500T": {
       "date": "2026-11-30",
       "platform": "ZOL 参考价",
@@ -1907,11 +2299,43 @@
       "source": "localcollector:single:zol",
       "store": "媒体参考价（非实时成交价）"
     },
+    "Intel Core i7-10700F": {
+      "date": "2026-12-13",
+      "platform": "ZOL 参考价",
+      "price": 1890,
+      "price_ts": "2026-12-13 21:30:00",
+      "source": "localcollector:single:zol",
+      "store": "媒体参考价（非实时成交价）"
+    },
     "Intel Core i7-10700K": {
       "date": "2026-10-20",
       "platform": "ZOL 参考价",
       "price": 2150,
       "price_ts": "2026-10-20 11:50:21",
+      "source": "localcollector:single:zol",
+      "store": "媒体参考价（非实时成交价）"
+    },
+    "Intel Core i7-10700KF": {
+      "date": "2026-12-13",
+      "platform": "ZOL 参考价",
+      "price": 2199,
+      "price_ts": "2026-12-13 21:30:00",
+      "source": "localcollector:single:zol",
+      "store": "媒体参考价（非实时成交价）"
+    },
+    "Intel Core i7-11700": {
+      "date": "2026-12-13",
+      "platform": "ZOL 参考价",
+      "price": 2300,
+      "price_ts": "2026-12-13 21:30:00",
+      "source": "localcollector:single:zol",
+      "store": "媒体参考价（非实时成交价）"
+    },
+    "Intel Core i7-11700KF": {
+      "date": "2026-12-13",
+      "platform": "ZOL 参考价",
+      "price": 2899,
+      "price_ts": "2026-12-13 21:30:00",
       "source": "localcollector:single:zol",
       "store": "媒体参考价（非实时成交价）"
     },
@@ -1957,6 +2381,14 @@
       "source": "localcollector:single:zol",
       "store": "媒体参考价（非实时成交价）"
     },
+    "Intel Core i7-7700": {
+      "date": "2026-12-13",
+      "platform": "ZOL 参考价",
+      "price": 3150,
+      "price_ts": "2026-12-13 21:30:00",
+      "source": "localcollector:single:zol",
+      "store": "媒体参考价（非实时成交价）"
+    },
     "Intel Core i7-8086K": {
       "date": "2026-11-30",
       "platform": "ZOL 参考价",
@@ -1965,11 +2397,43 @@
       "source": "localcollector:single:zol",
       "store": "媒体参考价（非实时成交价）"
     },
+    "Intel Core i7-8700": {
+      "date": "2026-12-13",
+      "platform": "ZOL 参考价",
+      "price": 2859,
+      "price_ts": "2026-12-13 21:30:00",
+      "source": "localcollector:single:zol",
+      "store": "媒体参考价（非实时成交价）"
+    },
+    "Intel Core i7-8700K": {
+      "date": "2026-12-13",
+      "platform": "ZOL 参考价",
+      "price": 2799,
+      "price_ts": "2026-12-13 21:30:00",
+      "source": "localcollector:single:zol",
+      "store": "媒体参考价（非实时成交价）"
+    },
+    "Intel Core i7-9700": {
+      "date": "2026-12-13",
+      "platform": "ZOL 参考价",
+      "price": 2599,
+      "price_ts": "2026-12-13 21:30:00",
+      "source": "localcollector:single:zol",
+      "store": "媒体参考价（非实时成交价）"
+    },
     "Intel Core i7-9700F": {
       "date": "2026-11-30",
       "platform": "ZOL 参考价",
       "price": 2399,
       "price_ts": "2026-11-30 03:00:00",
+      "source": "localcollector:single:zol",
+      "store": "媒体参考价（非实时成交价）"
+    },
+    "Intel Core i7-9700KF": {
+      "date": "2026-12-13",
+      "platform": "ZOL 参考价",
+      "price": 2169,
+      "price_ts": "2026-12-13 21:30:00",
       "source": "localcollector:single:zol",
       "store": "媒体参考价（非实时成交价）"
     },
@@ -2037,6 +2501,22 @@
       "source": "localcollector:single:zol",
       "store": "媒体参考价（非实时成交价）"
     },
+    "Intel Core i9-11900": {
+      "date": "2026-12-13",
+      "platform": "ZOL 参考价",
+      "price": 3780,
+      "price_ts": "2026-12-13 21:30:00",
+      "source": "localcollector:single:zol",
+      "store": "媒体参考价（非实时成交价）"
+    },
+    "Intel Core i9-11900F": {
+      "date": "2026-12-13",
+      "platform": "ZOL 参考价",
+      "price": 3699,
+      "price_ts": "2026-12-13 21:30:00",
+      "source": "localcollector:single:zol",
+      "store": "媒体参考价（非实时成交价）"
+    },
     "Intel Core i9-14900K": {
       "date": "2026-10-23",
       "platform": "PConline 参考价",
@@ -2058,6 +2538,14 @@
       "platform": "ZOL 参考价",
       "price": 6299,
       "price_ts": "2026-11-30 03:00:00",
+      "source": "localcollector:single:zol",
+      "store": "媒体参考价（非实时成交价）"
+    },
+    "Intel Core i9-7960X": {
+      "date": "2026-12-13",
+      "platform": "ZOL 参考价",
+      "price": 11899,
+      "price_ts": "2026-12-13 21:30:00",
       "source": "localcollector:single:zol",
       "store": "媒体参考价（非实时成交价）"
     },
@@ -2085,11 +2573,35 @@
       "source": "localcollector:single:zol",
       "store": "媒体参考价（非实时成交价）"
     },
+    "Intel Core i9-9940X": {
+      "date": "2026-12-13",
+      "platform": "ZOL 参考价",
+      "price": 5999,
+      "price_ts": "2026-12-13 21:30:00",
+      "source": "localcollector:single:zol",
+      "store": "媒体参考价（非实时成交价）"
+    },
     "Intel Core i9-9980XE": {
       "date": "2026-11-30",
       "platform": "ZOL 参考价",
       "price": 8199,
       "price_ts": "2026-11-30 03:00:00",
+      "source": "localcollector:single:zol",
+      "store": "媒体参考价（非实时成交价）"
+    },
+    "Intel Pentium G5400": {
+      "date": "2026-12-13",
+      "platform": "ZOL 参考价",
+      "price": 1099,
+      "price_ts": "2026-12-13 21:30:00",
+      "source": "localcollector:single:zol",
+      "store": "媒体参考价（非实时成交价）"
+    },
+    "Intel Pentium G5500": {
+      "date": "2026-12-13",
+      "platform": "ZOL 参考价",
+      "price": 599,
+      "price_ts": "2026-12-13 21:30:00",
       "source": "localcollector:single:zol",
       "store": "媒体参考价（非实时成交价）"
     },
@@ -2213,6 +2725,30 @@
       "source": "zolwap:single:zol",
       "store": "ZOL 排行榜参考价（同族取最低）"
     },
+    "MAG B660M MORTAR DDR4": {
+      "date": "2026-12-13",
+      "platform": "ZOL 参考价",
+      "price": 1099,
+      "price_ts": "2026-12-13 21:30:00",
+      "source": "localcollector:single:zol",
+      "store": "媒体参考价（非实时成交价）"
+    },
+    "MAG B760M MORTAR WIFI": {
+      "date": "2026-12-13",
+      "platform": "ZOL 参考价",
+      "price": 1449,
+      "price_ts": "2026-12-13 21:30:00",
+      "source": "localcollector:single:zol",
+      "store": "媒体参考价（非实时成交价）"
+    },
+    "MAG B850M MORTAR WIFI": {
+      "date": "2026-12-13",
+      "platform": "ZOL 参考价",
+      "price": 1499,
+      "price_ts": "2026-12-13 21:30:00",
+      "source": "localcollector:single:zol",
+      "store": "媒体参考价（非实时成交价）"
+    },
     "MAG B860M MORTAR WIFI": {
       "date": "2026-11-30",
       "platform": "ZOL 排行榜参考价",
@@ -2220,6 +2756,14 @@
       "price_ts": "2026-11-30 03:00:00",
       "source": "zolwap:single:zol",
       "store": "ZOL 排行榜参考价（同族取最低）"
+    },
+    "MAG X870 TOMAHAWK WIFI": {
+      "date": "2026-12-13",
+      "platform": "ZOL 参考价",
+      "price": 2499,
+      "price_ts": "2026-12-13 21:30:00",
+      "source": "localcollector:single:zol",
+      "store": "媒体参考价（非实时成交价）"
     },
     "MC360": {
       "date": "2026-10-07",
@@ -2255,6 +2799,22 @@
       "price": 2999,
       "store": "华盛电脑中心"
     },
+    "MEG Z790 ACE": {
+      "date": "2026-12-13",
+      "platform": "ZOL 参考价",
+      "price": 5199,
+      "price_ts": "2026-12-13 21:30:00",
+      "source": "localcollector:single:zol",
+      "store": "媒体参考价（非实时成交价）"
+    },
+    "MEG Z890 ACE": {
+      "date": "2026-12-13",
+      "platform": "ZOL 参考价",
+      "price": 5499,
+      "price_ts": "2026-12-13 21:30:00",
+      "source": "localcollector:single:zol",
+      "store": "媒体参考价（非实时成交价）"
+    },
     "ML360 Core ARGB": {
       "date": "2026-10-07",
       "platform": "1688",
@@ -2289,11 +2849,27 @@
       "store": "京东",
       "trend": []
     },
+    "MPG Z690 CARBON WIFI": {
+      "date": "2026-12-13",
+      "platform": "ZOL 参考价",
+      "price": 3699,
+      "price_ts": "2026-12-13 21:30:00",
+      "source": "localcollector:single:zol",
+      "store": "媒体参考价（非实时成交价）"
+    },
     "MPG Z790 CARBON WIFI": {
       "date": "2026-10-07",
       "platform": "中关村在线",
       "price": 2979,
       "store": "ZOL在售电商"
+    },
+    "MS-挑战者 B660M": {
+      "date": "2026-12-13",
+      "platform": "ZOL 参考价",
+      "price": 699,
+      "price_ts": "2026-12-13 21:30:00",
+      "source": "localcollector:single:zol",
+      "store": "媒体参考价（非实时成交价）"
     },
     "MS-终结者 B760M D4 WIFI": {
       "date": "2026-11-30",
@@ -2302,6 +2878,14 @@
       "price_ts": "2026-11-30 03:00:00",
       "source": "zolwap:single:zol",
       "store": "ZOL 排行榜参考价（同族取最低）"
+    },
+    "MVP K750X": {
+      "date": "2026-12-13",
+      "platform": "ZOL 参考价",
+      "price": 699,
+      "price_ts": "2026-12-13 21:30:00",
+      "source": "localcollector:single:zol",
+      "store": "媒体参考价（非实时成交价）"
     },
     "MVP K850": {
       "date": "2026-11-30",
@@ -2592,6 +3176,22 @@
       "store": "华硕官方商城",
       "trend": []
     },
+    "PRIME B650M-F": {
+      "date": "2026-12-13",
+      "platform": "ZOL 参考价",
+      "price": 1549,
+      "price_ts": "2026-12-13 21:30:00",
+      "source": "localcollector:single:zol",
+      "store": "媒体参考价（非实时成交价）"
+    },
+    "PRIME B660M-A D4": {
+      "date": "2026-12-13",
+      "platform": "ZOL 参考价",
+      "price": 999,
+      "price_ts": "2026-12-13 21:30:00",
+      "source": "localcollector:single:zol",
+      "store": "媒体参考价（非实时成交价）"
+    },
     "PRIME B760M-A D4": {
       "date": "2026-10-07",
       "platform": "太平洋科技",
@@ -2630,6 +3230,14 @@
       "source": "zolwap:single:zol",
       "store": "ZOL 排行榜参考价（同族取最低）"
     },
+    "PRIME PX-1600": {
+      "date": "2026-12-13",
+      "platform": "ZOL 参考价",
+      "price": 3399,
+      "price_ts": "2026-12-13 21:30:00",
+      "source": "localcollector:single:zol",
+      "store": "媒体参考价（非实时成交价）"
+    },
     "PRIME TX-1000": {
       "date": "2026-11-30",
       "platform": "ZOL 参考价",
@@ -2654,6 +3262,22 @@
       "price": 1560,
       "store": "广州石牌邦伟电子促销"
     },
+    "PRO B650M-E": {
+      "date": "2026-12-13",
+      "platform": "ZOL 参考价",
+      "price": 649,
+      "price_ts": "2026-12-13 21:30:00",
+      "source": "localcollector:single:zol",
+      "store": "媒体参考价（非实时成交价）"
+    },
+    "PRO B760M-G DDR4": {
+      "date": "2026-12-13",
+      "platform": "ZOL 参考价",
+      "price": 929,
+      "price_ts": "2026-12-13 21:30:00",
+      "source": "localcollector:single:zol",
+      "store": "媒体参考价（非实时成交价）"
+    },
     "PRO H610M-E DDR4": {
       "date": "2026-11-30",
       "platform": "ZOL 排行榜参考价",
@@ -2668,6 +3292,14 @@
       "price": 758,
       "store": "京东自营",
       "trend": []
+    },
+    "PRO Z690-A DDR4": {
+      "date": "2026-12-13",
+      "platform": "ZOL 参考价",
+      "price": 1699,
+      "price_ts": "2026-12-13 21:30:00",
+      "source": "localcollector:single:zol",
+      "store": "媒体参考价（非实时成交价）"
     },
     "PRO Z790-P WIFI": {
       "date": "2026-10-07",
@@ -2684,6 +3316,14 @@
           1299
         ]
       ]
+    },
+    "PRO Z790-P WIFI DDR4": {
+      "date": "2026-12-13",
+      "platform": "ZOL 参考价",
+      "price": 1935,
+      "price_ts": "2026-12-13 21:30:00",
+      "source": "localcollector:single:zol",
+      "store": "媒体参考价（非实时成交价）"
     },
     "PX1000W": {
       "date": "2026-10-07",
@@ -2723,6 +3363,86 @@
           189
         ]
       ]
+    },
+    "Quadro GV100": {
+      "date": "2026-12-13",
+      "platform": "ZOL 参考价",
+      "price": 56599,
+      "price_ts": "2026-12-13 21:30:00",
+      "source": "localcollector:single:zol",
+      "store": "媒体参考价（非实时成交价）"
+    },
+    "Quadro P1000": {
+      "date": "2026-12-13",
+      "platform": "ZOL 参考价",
+      "price": 2380,
+      "price_ts": "2026-12-13 21:30:00",
+      "source": "localcollector:single:zol",
+      "store": "媒体参考价（非实时成交价）"
+    },
+    "Quadro P2200": {
+      "date": "2026-12-13",
+      "platform": "ZOL 参考价",
+      "price": 3700,
+      "price_ts": "2026-12-13 21:30:00",
+      "source": "localcollector:single:zol",
+      "store": "媒体参考价（非实时成交价）"
+    },
+    "Quadro P4000": {
+      "date": "2026-12-13",
+      "platform": "ZOL 参考价",
+      "price": 6988,
+      "price_ts": "2026-12-13 21:30:00",
+      "source": "localcollector:single:zol",
+      "store": "媒体参考价（非实时成交价）"
+    },
+    "Quadro P5000": {
+      "date": "2026-12-13",
+      "platform": "ZOL 参考价",
+      "price": 14999,
+      "price_ts": "2026-12-13 21:30:00",
+      "source": "localcollector:single:zol",
+      "store": "媒体参考价（非实时成交价）"
+    },
+    "Quadro P6000": {
+      "date": "2026-12-13",
+      "platform": "ZOL 参考价",
+      "price": 42679,
+      "price_ts": "2026-12-13 21:30:00",
+      "source": "localcollector:single:zol",
+      "store": "媒体参考价（非实时成交价）"
+    },
+    "Quadro RTX 4000": {
+      "date": "2026-12-13",
+      "platform": "ZOL 参考价",
+      "price": 7050,
+      "price_ts": "2026-12-13 21:30:00",
+      "source": "localcollector:single:zol",
+      "store": "媒体参考价（非实时成交价）"
+    },
+    "Quadro RTX 5000": {
+      "date": "2026-12-13",
+      "platform": "ZOL 参考价",
+      "price": 12000,
+      "price_ts": "2026-12-13 21:30:00",
+      "source": "localcollector:single:zol",
+      "store": "媒体参考价（非实时成交价）"
+    },
+    "Quadro RTX 8000": {
+      "date": "2026-12-13",
+      "platform": "ZOL 参考价",
+      "price": 53100,
+      "price_ts": "2026-12-13 21:30:00",
+      "source": "localcollector:single:zol",
+      "store": "媒体参考价（非实时成交价）"
+    },
+    "Quadro T1000": {
+      "date": "2026-12-13",
+      "platform": "ZOL 参考价",
+      "price": 1940,
+      "price_ts": "2026-12-13 21:30:00",
+      "source": "localcollector:single:zol",
+      "store": "媒体参考价（非实时成交价）"
     },
     "RM1000x 2024": {
       "date": "2026-10-07",
@@ -2810,11 +3530,35 @@
       "price": 5999,
       "store": "ZOL京东报价"
     },
+    "ROG MAXIMUS Z690 HERO": {
+      "date": "2026-12-13",
+      "platform": "ZOL 参考价",
+      "price": 4699,
+      "price_ts": "2026-12-13 21:30:00",
+      "source": "localcollector:single:zol",
+      "store": "媒体参考价（非实时成交价）"
+    },
+    "ROG MAXIMUS Z790 APEX": {
+      "date": "2026-12-13",
+      "platform": "ZOL 参考价",
+      "price": 5499,
+      "price_ts": "2026-12-13 21:30:00",
+      "source": "localcollector:single:zol",
+      "store": "媒体参考价（非实时成交价）"
+    },
     "ROG MAXIMUS Z790 HERO": {
       "date": "2026-10-07",
       "platform": "中关村在线",
       "price": 5499,
       "store": "ZOL参考报价"
+    },
+    "ROG RYUJIN III 360": {
+      "date": "2026-12-13",
+      "platform": "ZOL 参考价",
+      "price": 2599,
+      "price_ts": "2026-12-13 21:30:00",
+      "source": "localcollector:single:zol",
+      "store": "媒体参考价（非实时成交价）"
     },
     "ROG RYUJIN III 360 ARGB": {
       "date": "2026-10-07",
@@ -2856,6 +3600,14 @@
       "source": "zolwap:single:zol",
       "store": "ZOL 排行榜参考价（同族取最低）"
     },
+    "ROG STRIX Z790-E GAMING WIFI": {
+      "date": "2026-12-13",
+      "platform": "ZOL 参考价",
+      "price": 4199,
+      "price_ts": "2026-12-13 21:30:00",
+      "source": "localcollector:single:zol",
+      "store": "媒体参考价（非实时成交价）"
+    },
     "ROG STRIX Z790-F GAMING WIFI": {
       "date": "2026-10-07",
       "platform": "中关村在线",
@@ -2891,6 +3643,14 @@
           1399
         ]
       ]
+    },
+    "ROG STRIX 雷鹰 AURA 1000W": {
+      "date": "2026-12-13",
+      "platform": "ZOL 参考价",
+      "price": 1299,
+      "price_ts": "2026-12-13 21:30:00",
+      "source": "localcollector:single:zol",
+      "store": "媒体参考价（非实时成交价）"
     },
     "ROG STRIX 雷鹰 AURA 1200W": {
       "date": "2026-10-07",
@@ -2947,6 +3707,14 @@
         ]
       ]
     },
+    "RTX A1000": {
+      "date": "2026-12-13",
+      "platform": "ZOL 参考价",
+      "price": 3399,
+      "price_ts": "2026-12-13 21:30:00",
+      "source": "localcollector:single:zol",
+      "store": "媒体参考价（非实时成交价）"
+    },
     "RTX A2000": {
       "date": "2026-11-30",
       "platform": "ZOL 排行榜参考价",
@@ -2954,6 +3722,30 @@
       "price_ts": "2026-11-30 03:00:00",
       "source": "zolwap:single:zol",
       "store": "ZOL 排行榜参考价（同族取最低）"
+    },
+    "RTX A400": {
+      "date": "2026-12-13",
+      "platform": "ZOL 参考价",
+      "price": 1349,
+      "price_ts": "2026-12-13 21:30:00",
+      "source": "localcollector:single:zol",
+      "store": "媒体参考价（非实时成交价）"
+    },
+    "RTX A4000": {
+      "date": "2026-12-13",
+      "platform": "ZOL 参考价",
+      "price": 5950,
+      "price_ts": "2026-12-13 21:30:00",
+      "source": "localcollector:single:zol",
+      "store": "媒体参考价（非实时成交价）"
+    },
+    "RTX A4500": {
+      "date": "2026-12-13",
+      "platform": "ZOL 参考价",
+      "price": 9170,
+      "price_ts": "2026-12-13 21:30:00",
+      "source": "localcollector:single:zol",
+      "store": "媒体参考价（非实时成交价）"
     },
     "RTX PRO 6000": {
       "date": "2026-11-30",
@@ -3413,6 +4205,46 @@
         ]
       ]
     },
+    "TG-1000": {
+      "date": "2026-12-13",
+      "platform": "ZOL 参考价",
+      "price": 659,
+      "price_ts": "2026-12-13 21:30:00",
+      "source": "localcollector:single:zol",
+      "store": "媒体参考价（非实时成交价）"
+    },
+    "TG650": {
+      "date": "2026-12-13",
+      "platform": "ZOL 参考价",
+      "price": 399,
+      "price_ts": "2026-12-13 21:30:00",
+      "source": "localcollector:single:zol",
+      "store": "媒体参考价（非实时成交价）"
+    },
+    "TG850": {
+      "date": "2026-12-13",
+      "platform": "ZOL 参考价",
+      "price": 559,
+      "price_ts": "2026-12-13 21:30:00",
+      "source": "localcollector:single:zol",
+      "store": "媒体参考价（非实时成交价）"
+    },
+    "TITAN RTX": {
+      "date": "2026-12-13",
+      "platform": "ZOL 参考价",
+      "price": 28999,
+      "price_ts": "2026-12-13 21:30:00",
+      "source": "localcollector:single:zol",
+      "store": "媒体参考价（非实时成交价）"
+    },
+    "TITAN V": {
+      "date": "2026-12-13",
+      "platform": "ZOL 参考价",
+      "price": 24999,
+      "price_ts": "2026-12-13 21:30:00",
+      "source": "localcollector:single:zol",
+      "store": "媒体参考价（非实时成交价）"
+    },
     "TR-APFX1000": {
       "date": "2026-10-23",
       "platform": "ZOL 参考价",
@@ -3464,6 +4296,22 @@
       "source": "zolwap:single:zol",
       "store": "ZOL 排行榜参考价（同族取最低）"
     },
+    "TUF GAMING B660M-E D4": {
+      "date": "2026-12-13",
+      "platform": "ZOL 参考价",
+      "price": 999,
+      "price_ts": "2026-12-13 21:30:00",
+      "source": "localcollector:single:zol",
+      "store": "媒体参考价（非实时成交价）"
+    },
+    "TUF GAMING B660M-PLUS WIFI D4": {
+      "date": "2026-12-13",
+      "platform": "ZOL 参考价",
+      "price": 1199,
+      "price_ts": "2026-12-13 21:30:00",
+      "source": "localcollector:single:zol",
+      "store": "媒体参考价（非实时成交价）"
+    },
     "TUF GAMING B850M-PLUS": {
       "date": "2026-11-30",
       "platform": "ZOL 排行榜参考价",
@@ -3487,6 +4335,14 @@
       "price_ts": "2026-11-30 03:00:00",
       "source": "zolwap:single:zol",
       "store": "ZOL 排行榜参考价（同族取最低）"
+    },
+    "TUF GAMING Z690-PLUS WIFI D4": {
+      "date": "2026-12-13",
+      "platform": "ZOL 参考价",
+      "price": 2199,
+      "price_ts": "2026-12-13 21:30:00",
+      "source": "localcollector:single:zol",
+      "store": "媒体参考价（非实时成交价）"
     },
     "TUF GAMING Z790-PLUS WIFI D5": {
       "date": "2026-10-07",
@@ -3634,6 +4490,14 @@
       "source": "zolwap:single:zol",
       "store": "ZOL 排行榜参考价（同族取最低）"
     },
+    "X670E AORUS MASTER": {
+      "date": "2026-12-13",
+      "platform": "ZOL 参考价",
+      "price": 4799,
+      "price_ts": "2026-12-13 21:30:00",
+      "source": "localcollector:single:zol",
+      "store": "媒体参考价（非实时成交价）"
+    },
     "X870E AORUS MASTER": {
       "date": "2026-11-30",
       "platform": "ZOL 排行榜参考价",
@@ -3680,6 +4544,14 @@
       "source": "zolwap:single:zol",
       "store": "ZOL 排行榜参考价（同族取最低）"
     },
+    "Z690 GAMING X DDR4": {
+      "date": "2026-12-13",
+      "platform": "ZOL 参考价",
+      "price": 1999,
+      "price_ts": "2026-12-13 21:30:00",
+      "source": "localcollector:single:zol",
+      "store": "媒体参考价（非实时成交价）"
+    },
     "Z790 AORUS MASTER": {
       "date": "2026-11-30",
       "platform": "ZOL 排行榜参考价",
@@ -3698,11 +4570,27 @@
         ]
       ]
     },
+    "Z790 AORUS XTREME": {
+      "date": "2026-12-13",
+      "platform": "ZOL 参考价",
+      "price": 9999,
+      "price_ts": "2026-12-13 21:30:00",
+      "source": "localcollector:single:zol",
+      "store": "媒体参考价（非实时成交价）"
+    },
     "Z790M AORUS ELITE AX": {
       "date": "2026-10-07",
       "platform": "京东",
       "price": 1399,
       "store": "技嘉京东自营官方旗舰店"
+    },
+    "Z890 AORUS MASTER": {
+      "date": "2026-12-13",
+      "platform": "ZOL 参考价",
+      "price": 4999,
+      "price_ts": "2026-12-13 21:30:00",
+      "source": "localcollector:single:zol",
+      "store": "媒体参考价（非实时成交价）"
     },
     "Z97 Extreme6": {
       "date": "2026-10-07",
@@ -4422,5 +5310,5 @@
       "store": "媒体参考价（非实时成交价）"
     }
   },
-  "updatedAt": "2026-11-30 03:00"
+  "updatedAt": "2026-12-13 21:30"
 }

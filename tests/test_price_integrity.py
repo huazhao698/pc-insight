@@ -4,7 +4,7 @@
 覆盖四类要求：
 1. 严格型号匹配——只认归一化后整串相等，禁止字符串包含，28 条原模糊命中逐条复核；
 2. 来源语义——旧字段 (platform, store) 逐对映射到 source_type/source_name/store/price_type，
-   映射表覆盖全部 498 条记录，媒体来源不进店铺字段；
+   映射表覆盖全部 609 条记录，媒体来源不进店铺字段；
 3. 展示口径——媒体参考价 / 店铺挂牌价 / 成交记录价 / 待核实 / 无记录 五种文案；
 4. 内置快照标识——离线快照、更新时间、在线失败回退文案，不伪造时间。
 """
@@ -269,7 +269,7 @@ def test_price_and_legacy_fields_never_modified(data):
 
 
 def test_source_table_covers_all_records(data):
-    """118 个 (platform, store) 组合全覆盖，条数合计 498，枚举值合法，媒体不进店铺"""
+    """118 个 (platform, store) 组合全覆盖，条数合计 609，枚举值合法，媒体不进店铺"""
     with open(os.path.join(ROOT, "data", "tier_prices.json"), encoding="utf-8-sig") as f:
         raw = json.load(f)
     pairs = {}
@@ -278,7 +278,7 @@ def test_source_table_covers_all_records(data):
         pairs[k] = pairs.get(k, 0) + 1
     sm = data.source_map
     assert len(sm.map) == len(pairs) == 118
-    assert sum(pairs.values()) == 498
+    assert sum(pairs.values()) == 609
     for k, n in pairs.items():
         assert k in sm.map, "缺少来源判定：" + k
         assert sm.map[k]["legacy_count"] == n
