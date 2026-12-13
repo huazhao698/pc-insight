@@ -126,7 +126,12 @@ foreach ($g in $gpus) {
       }
     }
   }
-  if (-not $vram -and $g.AdapterRAM) { $vram = [int64]$g.AdapterRAM }
+  # Win32_VideoController.AdapterRAM 是 32 位字段：4GB 及以上的卡会饱和成 4095/4096MB，
+  # 和真实的 4GB 卡在数值上无法区分。这种情况宁可留空（界面显示“—”），
+  # 也不要把 8GB/16GB 卡写成 4GB；NVIDIA 走 nvidia-smi、多数驱动走注册表 qwMemorySize 都不会走到这里。
+  if (-not $vram -and $g.AdapterRAM -and [int64]$g.AdapterRAM -lt 4293918720) {
+    $vram = [int64]$g.AdapterRAM
+  }
   $gpuList += [ordered]@{
     name          = $gname
     driver        = $drv
