@@ -136,7 +136,7 @@ def cooler_section(model):
               <td class="dim">{esc(c['type'])}</td>
               <td class="num">{c['height']}mm</td>
               <td class="num">{c['tdp']}W</td>
-              <td class="num low">¥{c['price']}</td>
+              <td class="num low">¥{c['price']}（估算）</td>
               <td class="dim">余量{case_h - c['height']}mm</td>
               <td>{'✅ 兼容' if c.get('am5') else '—'}</td>
             </tr>"""
@@ -152,7 +152,7 @@ def cooler_section(model):
           <div class="card-title">散热器状态与兼容核对（机箱限高 {case_h}mm · 保守可用 ≈{usable_h}mm）</div>
           <table class="pt">
             <colgroup><col style="width:26%"><col style="width:16%"><col style="width:10%"><col style="width:10%"><col style="width:10%"><col style="width:12%"><col style="width:16%"></colgroup>
-            <thead><tr><th>型号</th><th>类型</th><th>高度</th><th>压制</th><th>价格</th><th>侧板余量</th><th>AM5</th></tr></thead>
+            <thead><tr><th>型号</th><th>类型</th><th>高度</th><th>压制</th><th>价格(估算)</th><th>侧板余量</th><th>AM5</th></tr></thead>
             <tbody>{rows_html}</tbody>
           </table>
           <div class="plan-note">{status_note}</div>

@@ -283,8 +283,11 @@ def _price_of(prices, cat, name):
     return None, "#"
 
 
-def _mk(part, model, price, link="#"):
-    return {"part": part, "model": model, "price": price, "link": link}
+def _mk(part, model, price, link="#", est=False):
+    """方案条目：est=True 表示这个价是内置参考价 / 回退估算，不是行情现价，
+    展示层据此标「估算」，避免与真实行情价长得一模一样（DEV-270-005C）。"""
+    return {"part": part, "model": model, "price": price, "link": link,
+            "est": bool(est)}
 
 
 def _pack(title, items, note):
@@ -387,7 +390,8 @@ def gen_upgrade_plan(cfg, prices, psu_watt, budget="不设限", usage="纯游戏
         if cooler and cooler.get("tdp") and cooler["tdp"] < need - 10 and case_h:
             rec, err = recommend_cooler(periphs, cpu_tdp=need)
             if rec:
-                items = [_mk("散热器", c["name"], c["price"], "#") for c in rec["compatible_list"][:2]]
+                items = [_mk("散热器", c["name"], c["price"], "#", est=True)
+                         for c in rec["compatible_list"][:2]]
                 add("方案A · 更换散热器", items,
                     f"当前散热器解热 {cooler['tdp']}W，低于 {cp['name']} 满载需求的 ≈{need}W，"
                     f"机箱限高 {case_h}mm；下表按限高与解热匹配推荐。")
@@ -419,6 +423,9 @@ def plan_empty_reason(cfg, prices, psu_watt, budget="不设限", usage="纯游�
             cheapest = min(valid)
             return (f"预算「{budget}」范围内暂无可行方案；最低可行方案约 ¥{int(cheapest):,}"
                     f"（{raw[0]['title']}），可放宽预算或择机再升级。")
+        if not valid:
+            return ("方案已生成，但相关部件缺少行情价格，算不出总价；"
+                    "请先刷新行情或补齐行情库后再看方案。")
         return "当前没有需要升级的部件：整机配置均衡，无强制升级项。"
     return "当前没有需要升级的部件：整机配置均衡，无强制升级项。"
 
@@ -435,13 +442,18 @@ SUPPORT_REF_PRICE = {
 
 
 def _db_item(prices, catname, name, fallback):
+    """行情里有价就用行情价；没有行情才用内置回退值，并标记 est（估算）。"""
     cur, link = _price_of(prices, catname, name)
-    price = cur if isinstance(cur, (int, float)) else fallback
-    return {"part": catname, "model": name, "price": price, "link": link}
+    hit = isinstance(cur, (int, float))
+    price = cur if hit else fallback
+    return {"part": catname, "model": name, "price": price, "link": link,
+            "est": not hit}
 
 
 def _ref_item(part, model):
-    return {"part": part, "model": model, "price": SUPPORT_REF_PRICE[model], "link": "#"}
+    """主板 / 电源 / 机箱没有行情条目，统一用内置参考价，一律标 est（估算）。"""
+    return {"part": part, "model": model, "price": SUPPORT_REF_PRICE[model],
+            "link": "#", "est": True}
 
 
 def build_recommended_systems(prices):
@@ -457,7 +469,8 @@ def build_recommended_systems(prices):
                         "budget": money(total), "note": note})
 
     m16 = _db_item(prices, "内存", "DDR4 16G 单条", 320)
-    m16_2 = {"part": "内存", "model": "DDR4 16G×2（共32G）", "price": m16["price"] * 2, "link": m16["link"]}
+    m16_2 = {"part": "内存", "model": "DDR4 16G×2（共32G）", "price": m16["price"] * 2,
+             "link": m16["link"], "est": m16.get("est", False)}
 
     add("推荐配置一 · 入门游戏档（1080P 拉满 / 2K 入门）", [
         _db_item(prices, "CPU", "i5-14400F 散片", 899),

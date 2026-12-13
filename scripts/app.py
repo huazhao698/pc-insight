@@ -2583,6 +2583,8 @@ class App:
         grid.columnconfigure(1, weight=1)
         for r, it in enumerate(p.get("items", [])):
             prtxt = self._plan_price_text(it.get("price"))
+            if it.get("est") and prtxt != "—":
+                prtxt += "（估算）"
             tk.Label(grid, text=it.get("part", ""), bg=C_CARD, fg=C_MUTED,
                      font=fnt(9), anchor="w").grid(row=r, column=0, sticky="w", pady=3)
             tk.Label(grid, text=it.get("model", ""), bg=C_CARD, fg=C_TEXT,
@@ -2979,8 +2981,10 @@ CPU: {cpu.get('name','')} ({cpu.get('cores',0)}核{cpu.get('threads',0)}线程)
             best = plan[0]
             txt = f"【升级购物清单 · {best['title']}】\n预算：{best['budget']}\n\n"
             for it in best["items"]:
-                txt += (f"  {it['part']}: {it['model']}  "
-                        f"{self._plan_price_text(it.get('price'), grouped=False)}\n")
+                ptxt = self._plan_price_text(it.get("price"), grouped=False)
+                if it.get("est") and ptxt != "—":
+                    ptxt += "（估算）"
+                txt += f"  {it['part']}: {it['model']}  {ptxt}\n"
             txt += "\n注：价格为参考价，实际以电商页面为准。"
             self.root.clipboard_clear()
             self.root.clipboard_append(txt)

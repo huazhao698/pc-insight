@@ -134,6 +134,8 @@ python scripts\app.py --selftest
 
 判定统一走 `report.model.price_num()`：字段缺失、`None`、空串、非数字、0、负数、NaN / Inf、布尔值都视为「无可靠价格」，不当作 0 元。`data/prices.json` 全部是正整数，采集链路只接受 50–200000 的报价。报告里的价格单元格自带 `¥` 与千分位，缺价时整格只写 `—`，不再出现 `¥待补` 或裸 `¥`。
 
+带「（估算）」的价格：整机推荐单里的主板 / 电源 / 机箱是内置参考价，CPU / 显卡 / 内存 / 硬盘在行情库缺项时也会回退到内置常量。这两类价格一律带 `est` 标记，渲染成 `¥550（估算）`，散热器推荐表头写「价格(估算)」，复制的购物清单同样带「（估算）」；来自行情库的价不加标记。总价仍把这些条目相加，算法不变。
+
 ### 天梯同名多规格
 
 内存品类有 71 组「同名不同规格」：例如「金百达 银爵」在库内有 DDR4 8GB×2、DDR4 16GB×2、DDR5 32GB×2、DDR5 64GB×2 等 6 个规格，而价格快照只按型号名采集，记录里没有容量 / 频率字段。旧实现把同一条价格挂到每个同名行，DDR4 8GB×2 也会显示高容量套条的 4,519 元，看起来像抓错了价。
@@ -237,7 +239,7 @@ powershell -ExecutionPolicy Bypass -File build_installer.ps1   # release\<版本
 python -m pytest tests -q
 ```
 
-当前基线：**367 passed / 20 subtests**（20 个测试文件，约 19 秒）。20 个 subtests 来自 `tests/test_universal.py` 的 `unittest` 子测试，单独计数，不并入 passed。测试覆盖缺价口径、价格性质门禁、桥接表、型号匹配、报告章节顺序与 GUI 隔离读写。
+当前基线：**378 passed / 20 subtests**（21 个测试文件，约 22 秒）。20 个 subtests 来自 `tests/test_universal.py` 的 `unittest` 子测试，单独计数，不并入 passed。测试覆盖缺价口径、价格性质门禁、桥接表、型号匹配、报告章节顺序与 GUI 隔离读写。
 
 ## 已知边界
 

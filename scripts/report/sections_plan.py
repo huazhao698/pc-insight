@@ -39,6 +39,14 @@ def upgrade_compare(model):
         </div>"""
 
 
+def _price_text(fmt_price, it):
+    """方案条目价格文本：缺价 —；内置参考 / 回退价加「估算」，与行情现价区分。"""
+    txt = fmt_price(it.get("price"))
+    if it.get("est") and txt != "—":
+        return "%s（估算）" % txt
+    return txt
+
+
 def plan_cards(model):
     esc = model.svc.esc
     fmt_price = model.svc.fmt_price
@@ -46,7 +54,7 @@ def plan_cards(model):
     for p in model.plan:
         items = ""
         for it in p.get("items", []):
-            items += f"""<div class="plan-item"><span>{esc(it['part'])}</span><b>{esc(it['model'])}</b><span class="price">{esc(fmt_price(it.get('price')))}</span><a href="{esc(it.get('link','#'))}" target="_blank">比价</a></div>"""
+            items += f"""<div class="plan-item"><span>{esc(it['part'])}</span><b>{esc(it['model'])}</b><span class="price">{esc(_price_text(fmt_price, it))}</span><a href="{esc(it.get('link','#'))}" target="_blank">比价</a></div>"""
         plank += f"""
         <div class="card plan">
           <div class="plan-head"><span class="plan-title">{esc(p['title'])}</span><span class="plan-budget">{esc(p['budget'])}</span></div>
@@ -69,7 +77,7 @@ def recommended_systems(model):
         for p in model.svc.build_recommended_systems(model.prices):
             ritems = ""
             for it in p["items"]:
-                ritems += f"""<div class="plan-item"><span>{esc(it['part'])}</span><b>{esc(it['model'])}</b><span class="price">{esc(fmt_price(it.get('price')))}</span><a href="{esc(it.get('link','#'))}" target="_blank">比价</a></div>"""
+                ritems += f"""<div class="plan-item"><span>{esc(it['part'])}</span><b>{esc(it['model'])}</b><span class="price">{esc(_price_text(fmt_price, it))}</span><a href="{esc(it.get('link','#'))}" target="_blank">比价</a></div>"""
             html += f"""
         <div class="card plan">
           <div class="plan-head"><span class="plan-title">{esc(p['title'])}</span><span class="plan-budget">{esc(p['budget'])}</span></div>
