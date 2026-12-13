@@ -113,6 +113,25 @@ def ram_freq_note(rtype, mhz):
 
 
 # ---------------------------------------------------------------- 评测
+def vram_text(vb):
+    """显存字节数 → 标称容量文字（如 "16GB"）。
+
+    驱动与 nvidia-smi 上报的是可用显存（16GB 卡常见 16303 / 16376 MiB），
+    换算成 GiB 后略小于标称值，直接截断会少 1GB，这里按最近整数 GiB 取整；
+    读不到、非数值或小到无意义时返回空串，由调用方决定显示什么。
+    """
+    try:
+        vb = float(vb)
+    except (TypeError, ValueError):
+        return ""
+    if vb <= 0:
+        return ""
+    gb = vb / (1024 ** 3)
+    if gb < 0.5:
+        return ""
+    return "%dGB" % int(round(gb))
+
+
 def evaluate(cfg, periphs):
     """分项评分，返回 list[(名称, 值, 评分, 评语, 颜色)]"""
     cfg = normalize_config(cfg)
@@ -141,9 +160,9 @@ def evaluate(cfg, periphs):
         gnote = gp["label"]
         if not gp["known"]:
             gnote = "型号未收录，档位无法判断（评分仅供占位）"
-        vb = g.get("vram_bytes")
-        if vb:
-            gnote += f" · 显存{int(vb / 1024 / 1024 / 1024) if vb >= 1024**3 else 0}GB"
+        vtxt = vram_text(g.get("vram_bytes"))
+        if vtxt:
+            gnote += " · 显存" + vtxt
         gcolor = "#2b8a3e" if gscore >= 8 else ("#3a6ea5" if gscore >= 6 else
                                                 ("#b0582e" if gscore >= 4 else "#d9573a"))
         rows.append(("显卡", gname, gscore, gnote, gcolor))

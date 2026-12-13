@@ -2414,8 +2414,7 @@ class App:
             gpus = [g for g in self.cfg.get("gpu", [])
                     if "Virtual" not in g.get("name", "") and "GameViewer" not in g.get("name", "")]
             if gpus:
-                vb = gpus[0].get("vram_bytes") or 0
-                gv = f"{vb/1024**3:.0f}GB" if vb else "—"
+                gv = build_report.vram_text(gpus[0].get("vram_bytes")) or "—"
                 t = gpus[0].get("temp_c")
                 self.stat_gpu[1].configure(text=gv + (f" · {t}°C" if t else ""), fg=C_TEXT)
             psu = build_report.get_max_psu_watt(self.periphs)
