@@ -87,3 +87,46 @@ def test_evaluate_and_gui_share_one_vram_text():
         text = f.read()
     assert "build_report.vram_text(" in text
     assert "/1024**3:.0f" not in text
+
+
+# ---------------------------------------------------------------- 跨型号通用性
+# (nvidia-smi 实际上报 MiB, 标称 GB)：驱动报的是可用显存，几乎都比标称少一点
+CAPACITY_CASES = [
+    (2048, 2), (4096, 4), (6136, 6), (8192, 8), (10240, 10), (12282, 12),
+    (16303, 16), (16376, 16), (24564, 24), (32768, 32), (49140, 48),
+]
+
+
+@pytest.mark.parametrize("mib,expect", CAPACITY_CASES)
+def test_common_capacities_never_drop_one_gigabyte(mib, expect):
+    """2GB 到 48GB 的常见容量，按实际上报值都必须显示标称容量。"""
+    note = gpu_note(mib / 1024)
+    assert "显存%dGB" % expect in note
+    assert "显存%dGB" % (expect - 1) not in note
+
+
+@pytest.mark.parametrize("mib", [m for m, _ in CAPACITY_CASES])
+def test_report_and_perf_engine_use_same_rule(mib):
+    """报告引擎（core.contract.vram_gb）与性能引擎（perf_eval._vram_gb）口径一致。"""
+    from core.contract import vram_gb
+    from hardware_db import perf_eval
+
+    vb = mib * 1048576
+    assert vram_gb(vb) == perf_eval._vram_gb(vb)
+
+
+@pytest.mark.parametrize("bad", [None, "", "16GB", 0, -1, 0.5, [], {}, True])
+def test_perf_engine_vram_helper_rejects_junk(bad):
+    from hardware_db import perf_eval
+
+    assert perf_eval._vram_gb(bad) is None
+
+
+def test_perf_engine_gpu_info_uses_nominal_capacity():
+    """性能评测页不再出现 15.9GB 这种可用容量写法。"""
+    from hardware_db import perf_eval
+
+    cfg = _cfg(16303 / 1024)
+    info = perf_eval._gpu_info(cfg)
+    assert info["vram_gb"] == 16
+    assert isinstance(info["vram_gb"], int)

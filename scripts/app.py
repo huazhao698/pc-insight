@@ -2411,8 +2411,7 @@ class App:
             if core_scores:
                 self.stat_score[1].configure(text=f"{sum(core_scores)/len(core_scores):.1f}/10",
                                              fg=C_TEXT)
-            gpus = [g for g in self.cfg.get("gpu", [])
-                    if "Virtual" not in g.get("name", "") and "GameViewer" not in g.get("name", "")]
+            gpus = real_gpus(self.cfg)
             if gpus:
                 gv = build_report.vram_text(gpus[0].get("vram_bytes")) or "—"
                 t = gpus[0].get("temp_c")

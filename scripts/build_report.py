@@ -13,7 +13,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from core.contract import (
     normalize_config, pick_gpu, gpu_name, gpu_profile, gpu_short,
     cpu_profile, cpu_power_estimate, ram_profile, ram_type_name, ram_speed,
-    platform_mature, host_notes, set_host_notes_path, get_logger,
+    platform_mature, host_notes, set_host_notes_path, get_logger, vram_gb,
 )
 from core.budget import budget_limit, plan_total, filter_plans, money
 from report import ReportServices, render_report
@@ -114,22 +114,12 @@ def ram_freq_note(rtype, mhz):
 
 # ---------------------------------------------------------------- 评测
 def vram_text(vb):
-    """显存字节数 → 标称容量文字（如 "16GB"）。
+    """显存字节数 → 标称容量文字（如 "16GB"）；无效返回空串。
 
-    驱动与 nvidia-smi 上报的是可用显存（16GB 卡常见 16303 / 16376 MiB），
-    换算成 GiB 后略小于标称值，直接截断会少 1GB，这里按最近整数 GiB 取整；
-    读不到、非数值或小到无意义时返回空串，由调用方决定显示什么。
+    口径来自 core.contract.vram_gb（按最近整数 GiB 取整），避免把 15.92 GiB 写成 15GB。
     """
-    try:
-        vb = float(vb)
-    except (TypeError, ValueError):
-        return ""
-    if vb <= 0:
-        return ""
-    gb = vb / (1024 ** 3)
-    if gb < 0.5:
-        return ""
-    return "%dGB" % int(round(gb))
+    gb = vram_gb(vb)
+    return "%dGB" % gb if gb else ""
 
 
 def evaluate(cfg, periphs):

@@ -94,6 +94,25 @@ def gpu_name(cfg):
     return _s(g.get("name")) if g else ""
 
 
+def vram_gb(vb):
+    """显存字节数 → 标称容量（整数 GB，按最近整数 GiB 取整）；无效返回 None。
+
+    驱动与 nvidia-smi 上报的是可用显存：16GB 卡常见 16303 / 16376 MiB，
+    换算成 GiB 是 15.92 / 15.99，直接截断会显示 15GB；12GB 卡常见 12282 MiB 同理。
+    所有对外显示显存的地方都走这里，不再各算一套。
+    """
+    try:
+        vb = float(vb)
+    except (TypeError, ValueError):
+        return None
+    if vb <= 0:
+        return None
+    gb = vb / (1024 ** 3)
+    if gb < 0.5:
+        return None
+    return int(round(gb))
+
+
 # ---------------------------------------------------------------- GPU 画像
 # (型号关键字, 档位rank, 档位说明, 典型功耗W)  —— 按关键字长度倒序匹配，保证 "5070 Ti" 先于 "5070"
 _GPU_TABLE = [

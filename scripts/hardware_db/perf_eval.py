@@ -246,6 +246,24 @@ def _storage_info(cfg):
     return {"type": t, "count": len(disks), "model": disks[0].get("model")}
 
 
+def _vram_gb(vb):
+    """显存字节数 → 标称容量（整数 GB）；与 core.contract.vram_gb 同一规则。
+
+    本模块为保持对 core 无依赖（与 Go 版对应）独立实现，两条路径的一致性
+    由 tests/test_report_gpu_vram.py 交叉校验。
+    """
+    try:
+        vb = float(vb)
+    except (TypeError, ValueError):
+        return None
+    if vb <= 0:
+        return None
+    gb = vb / (1024 ** 3)
+    if gb < 0.5:
+        return None
+    return int(round(gb))
+
+
 def _gpu_info(cfg):
     gpus = (cfg or {}).get("gpu") or []
     if not gpus:
@@ -254,7 +272,7 @@ def _gpu_info(cfg):
     name = g.get("name") or ""
     vram = g.get("vram_bytes")
     igpu = any(k in name.lower() for k in ("uhd graphics", "iris", "vega", "radeon graphics"))
-    return {"name": name, "vram_gb": round(vram / 1024 ** 3, 1) if vram else None,
+    return {"name": name, "vram_gb": _vram_gb(vram),
             "discrete": not igpu}
 
 
@@ -485,13 +503,13 @@ def evaluate_config(path, cfg, usage=None, resolution="2560×1440"):
     if gpu_info["discrete"] and vram:
         if vram < 8:
             rules.append(_rule("vram_low", "显存容量可能限制高分辨率/大型场景", "inferred", "medium",
-                               "独立显卡显存 %.1fGB，在 1440p 以上高画质或大型三维/AI 模型时可能先受显存限制。" % vram,
-                               ["显存 %.1fGB，分辨率 %s" % (vram, resolution)], [], "low",
+                               "独立显卡显存 %dGB，在 1440p 以上高画质或大型三维/AI 模型时可能先受显存限制。" % vram,
+                               ["显存 %dGB，分辨率 %s" % (vram, resolution)], [], "low",
                                ["显存容量不等于带宽/性能；具体软件可能通过降级纹理避免爆显存"]))
         else:
             rules.append(_rule("vram_ok", "显存容量未显示明显不足", "inferred", "info",
-                               "独立显卡显存 %.1fGB，在 %s 下没有规格层面的明显容量短板。" % (vram, resolution),
-                               ["显存 %.1fGB" % vram], [], "medium",
+                               "独立显卡显存 %dGB，在 %s 下没有规格层面的明显容量短板。" % (vram, resolution),
+                               ["显存 %dGB" % vram], [], "medium",
                                ["大型 AI 模型/超高纹理仍可能超出，需按具体模型大小核算"]))
     elif not gpu_info["discrete"]:
         rules.append(_rule("no_discrete_gpu", "无独立显卡，图形性能无法用独显基准评估", "inferred", "medium",

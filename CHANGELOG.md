@@ -1,5 +1,22 @@
 # 更新日志
 
+## 未发布（显存口径统一：跨型号 + 性能评测）- 2026-12-13（基线 v2.6.9）
+
+> 承接上一条修复，把“显存按可用容量截断”的口径收敛到一处，覆盖 2GB–48GB 全系容量。
+
+### 变更
+- `scripts/core/contract.py` 新增 `vram_gb()`：显存字节数 → 标称容量（按最近整数 GiB 取整），2GB 至 48GB 的常见上报值都不会少 1GB。
+- `scripts/build_report.py` 的 `vram_text()` 改为委托 `core.contract.vram_gb()`，报告评语与 GUI 概览卡同一口径。
+- `scripts/hardware_db/perf_eval.py` 新增同规则 `_vram_gb()`，`gpu_info.vram_gb` 由 `round(..., 1)`（16GB 卡原显示 15.9）改为标称整数，4 处“显存 %.1fGB”文案改为“%dGB”。
+- `scripts/app.py` 概览卡的显卡改用 `real_gpus()` 过滤虚拟/串流适配器，与评语一致（原来只过滤 Virtual 与 GameViewer 两个关键字）。
+
+### 测试
+- `tests/test_report_gpu_vram.py` 由 18 项扩到 50 项：2048/4096/6136/8192/10240/12282/16303/16376/24564/32768/49140 MiB 全部按标称容量显示，报告引擎与性能引擎交叉校验同一规则，非法输入两处都返回空。
+- 全量 320 → 352 passed / 20 subtests（21.49s），无删除、无弱化、无跳过。
+
+### 已知待定（本轮未改）
+- `perf_eval._gpu_info()` 仍取 `cfg.gpu[0]`：首项是虚拟/串流适配器时会认错卡（本机 GameViewer 排第一，性能评测因此拿不到 RTX 5070 Ti 的显存）。属显卡选取问题，需单独确认后再动。
+
 ## 未发布（修复：显存容量文字误显示 15GB）- 2026-12-13（基线 v2.6.9）
 
 > 只改 `scripts/build_report.py`、`scripts/app.py` 与一份新增测试，不改价格、评分、天梯与推荐算法，不改版本号。
