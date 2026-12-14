@@ -1,5 +1,19 @@
 # 更新日志
 
+## 未发布（开源分发收口：首个 Release + 测试可复现）- 2026-12-14（基线 v2.6.9）
+
+### 变更
+- 测试不再依赖本机 `data/hardware.db`：新增 `tests.support.official_db()`——仓库里有可用库就用，没有（或空库 / 坏库）就用 `scripts/hardware_db/seed_data.json` + `data/benchmarks_pcdev004.json` 在临时目录现场构建等价库；`test_hardware_db.py`、`test_pcdev004.py` 改走该入口。干净克隆不再报 `no such table: hardware`，也不会在仓库里生成空库文件。
+- 重新构建 v2.6.9：`PCInsight.exe` 12,707,059 B（SHA256 `C16DEAE47798E3495E223F8058EA95307AEE455EDBA41D0E5CBBEDE8F1347FEE`）、`PCInsight-Setup.exe` 22,836,869 B（SHA256 `B774ED7DE00899937D575372A8B89AA6E16789F92C032D2BD4A6FA2CE2A81E88`）；包内天梯价格快照为 2026-12-13 的 609 条，含 005B / 005C 修复。
+- 建立首个 GitHub Release（tag `v2.6.9`），附件即安装包；README 安装步骤改为指向 Releases，并注明未签名与 SHA256 核对方式。
+
+### 验证
+- 本机全量：378 passed / 20 subtests。
+- 干净克隆（`git archive HEAD`，无 `data/hardware.db`）：378 passed / 20 subtests，且未在仓库生成任何文件。
+- 安装包实测：`--silent --dir <临时目录> --no-desktop --no-menu --no-launch` 安装成功；装后 `PCInsight.exe --selftest` 退出码 0、报告 57KB、含 609 条快照与 i5-14600KF 识别；`uninstall_launcher.vbs -Silent` 卸载干净（目录与 HKCU 卸载项均消失）。
+
+### 文档
+- README：安装步骤指向 Releases、测试数 302 → 378、目录结构测试文件数 17 → 21、参与贡献补干净克隆说明、英文段安装步骤同步。
 ## 未发布（天梯价格存量补采：ZOL 产品库 111 条真实参考价）- 2026-12-13（基线 v2.6.9）
 
 ### 变更

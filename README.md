@@ -22,7 +22,7 @@ Windows 本机硬件检测与配置评测工具：一键读取 CPU / 显卡 / �
 
 ### 安装
 
-1. 下载 `PCInsight-Setup.exe`；
+1. 从 [Releases](https://github.com/huazhao698/pc-insight/releases/latest) 下载 `PCInsight-Setup.exe`（发行页附 SHA256 可先核对；程序未做代码签名，首次运行可能被 SmartScreen 或安全软件提示）；
 2. 选择安装位置，默认 `D:\PCInsight`（没有 D 盘时回退到 `%LOCALAPPDATA%\Programs\PCInsight`）；
 3. 可选创建桌面 / 开始菜单快捷方式，装完可直接启动。
 
@@ -208,7 +208,7 @@ scripts/report/         HTML 报告引擎（按职责拆分）
 installer/              安装与卸载脚本（打包时内嵌主程序）
 data/                   榜单、行情、价格快照、来源映射与基准样本
 docs/                   数据字典、基准口径、导入与备份规则
-tests/                  回归测试（pytest，17 个文件）
+tests/                  回归测试（pytest，21 个文件）
 assets/                 图标与版本资源
 detect_config.ps1       硬件检测脚本
 build.ps1               主程序构建
@@ -270,7 +270,7 @@ python -m pytest tests -q
 
 ## 参与贡献
 
-欢迎 Issue 与 Pull Request。提交前请运行 `python -m pytest tests -q`，并保持两条口径：没有正式数据就显示未知或 `—`，不用估算值填充；价格性质只能来自结构化字段，不按平台名或来源文字猜。
+欢迎 Issue 与 Pull Request。提交前请运行 `python -m pytest tests -q`（干净克隆没有本机 `data/hardware.db`，测试会自动用 `seed_data.json` 在临时目录构建等价库，无需额外准备），并保持两条口径：没有正式数据就显示未知或 `—`，不用估算值填充；价格性质只能来自结构化字段，不按平台名或来源文字猜。
 
 ## 许可证
 
@@ -282,10 +282,10 @@ GNU General Public License v3.0，见 [LICENSE](LICENSE)。衍生作品须同样
 
 **PCInsight** is a local Windows hardware inspection and review tool. It detects CPU, GPU, memory, mainboard, storage and display, scores 12 categories, suggests upgrades against your budget and use case, and ships with six hardware tier lists, DIY price snapshots and a full offline HTML report.
 
-- Install: run `PCInsight-Setup.exe` and pick a directory (default `D:\PCInsight`).
+- Install: download `PCInsight-Setup.exe` from [Releases](https://github.com/huazhao698/pc-insight/releases/latest) and pick a directory (default `D:\PCInsight`).
 - From source: `python -m pip install -r requirements.txt`, then `python scripts\app.py` (Windows + Python 3.12).
 - Build: `build.ps1` for the exe, `build_installer.ps1` for the installer (see `BUILD.md`).
 - Price semantics: tier cells look like `334 元·参考` (`参考` media reference, `店铺` retail listing, `成交` recorded deal, `待核` unverified source); the HTML report only shows a confirmed nature when the record carries valid structured fields, otherwise `性质未标注`. Missing prices show `—`, never `¥0` or an estimate.
 - Principles: scores come only from public benchmarks or real measurements; missing data is shown as unknown; nothing is uploaded.
-- Tests: `python -m pytest tests -q` — 302 passed / 20 subtests.
+- Tests: `python -m pytest tests -q` — 378 passed / 20 subtests.
 - License: GPL-3.0.
