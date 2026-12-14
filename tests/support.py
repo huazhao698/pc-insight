@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """跨电脑测试用的模拟配置（不依赖任何真实机器；字段结构与 detect_config.ps1 输出一致）"""
-import os, json
+import os, sys, json
 
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PRICES_PATH = os.path.join(BASE, "data", "prices.json")
@@ -170,3 +170,50 @@ def mock_prices():
             ]},
         ],
     }
+
+
+# ---------------------------------------------------------------------------
+# 正式库 data/hardware.db 属于本机数据，被 .gitignore 排除：干净的克隆里没有这个文件。
+# 需要校验正式库的用例统一走 official_db()：仓库里有就用仓库的；没有（或空库/坏库）
+# 就按 seed_data.json + benchmarks_pcdev004.json 现场构建一份等价库到临时目录，
+# 保证任何机器 clone 下来都能跑通 pytest，且不在仓库里生成任何文件。
+_OFFICIAL_DB_CACHE = {}
+
+
+def official_db():
+    """返回只读校验用的正式库路径（存在可用即用，缺失则从种子构建临时等价库）。"""
+    import atexit
+    import shutil
+    import sqlite3
+    import tempfile
+
+    repo_db = os.path.join(BASE, "data", "hardware.db")
+    if os.path.exists(repo_db):
+        try:
+            conn = sqlite3.connect(repo_db)
+            try:
+                conn.execute("SELECT COUNT(*) FROM hardware").fetchone()
+                return repo_db
+            finally:
+                conn.close()
+        except sqlite3.Error:
+            pass  # 空库或损坏：按缺失处理，走种子构建
+
+    if "path" in _OFFICIAL_DB_CACHE:
+        return _OFFICIAL_DB_CACHE["path"]
+
+    scripts = os.path.join(BASE, "scripts")
+    if scripts not in sys.path:
+        sys.path.insert(0, scripts)
+    from hardware_db import benchmark_import, import_seed
+
+    tmp = tempfile.mkdtemp(prefix="pcinsight-official-")
+    path = os.path.join(tmp, "hardware.db")
+    import_seed.build_database(
+        path, os.path.join(BASE, "scripts", "hardware_db", "seed_data.json"))
+    payload = os.path.join(BASE, "data", "benchmarks_pcdev004.json")
+    if os.path.exists(payload):
+        benchmark_import.import_file(path, payload)
+    atexit.register(shutil.rmtree, tmp, True)
+    _OFFICIAL_DB_CACHE["path"] = path
+    return path

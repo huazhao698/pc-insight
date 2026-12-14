@@ -18,7 +18,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from hardware_db import db, query, import_seed, validate  # noqa: E402
 import support  # noqa: E402
 
-OFFICIAL_DB = os.path.join(BASE, "data", "hardware.db")
+# 正式库在干净克隆里不存在，交给 support 现场构建等价库（见 support.official_db）
+OFFICIAL_DB = support.official_db()
 SEED = os.path.join(BASE, "scripts", "hardware_db", "seed_data.json")
 
 

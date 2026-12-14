@@ -19,7 +19,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from hardware_db import benchmark_import, db, perf_eval, query  # noqa: E402
 import support  # noqa: E402
 
-OFFICIAL_DB = os.path.join(BASE, "data", "hardware.db")
+# 正式库在干净克隆里不存在，交给 support 现场构建等价库（见 support.official_db）
+OFFICIAL_DB = support.official_db()
 
 
 def _sha(path):
