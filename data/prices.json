@@ -5,7 +5,8 @@
     "updated": "2026-12-19",
     "disclaimer": "价格来自公开行情日报与电商实时报价，随市场波动，仅供参考。购物前请以电商页面实时价为最低价依据。",
     "categories_note": "各板块 items 均含: name / cur 当前参考价 / low 历史最低 / high 历史最高 / trend 涨跌 / status 定位 / source 平台+店铺出处 / link 电商比价链接；风冷散热器板块为内置参考价（不参与实时抓取）",
-    "live_note": "显卡 7 条、CPU 5 条、内存 2 条为 2026-12-19 当日 ZOL 商家报价实测（来源与抓取时间见各行）；固态硬盘（ZOL 列表页限流）、二手盘（闲鱼无公开接口）、风冷散热器（本就标注参考价）仍为内置基线，未参与本次刷新。"
+    "live_note": "行情分三档口径，页面上的数不一样：①电商在售挂价（京东/天猫等，用户实际能下单的价）；②ZOL 参考报价（页面头部媒体参考价）；③商家报价区间的经销商挂单（批量价/无货挂单，常低一截）。本库 cur 取 ①，没有 ① 时取 ②；③ 只记录在 dealer 字段里供参考，不当市价——原实现取经销商最低价，系统性低估（5070 Ti 取到 7,054，页面参考报价 8,499）。固态（ZOL 列表页限流）、二手（闲鱼无公开接口）、风冷（本就参考价）仍为内置基线。trend 与本文件上一版比对，12-19 两次刷新之间的差异含口径修正成分，不等于当日涨跌。",
+    "live_fetched_at": "2026-12-19 17:45"
   },
   "categories": [
     {
@@ -13,80 +14,126 @@
       "items": [
         {
           "name": "RTX 5060 8G",
-          "cur": 2294,
+          "cur": 2699,
           "low": 2199,
           "high": 3482,
-          "trend": "跌",
+          "trend": "涨",
           "status": "1K拉满/2K入门 · 甜品卡",
-          "source": "鼎好装机总店(北京总店)",
+          "source": "ZOL参考报价",
           "link": "https://search.jd.com/Search?keyword=RTX%205060%208G",
-          "live_fetched_at": "2026-12-19 17:28"
+          "live_fetched_at": "2026-12-19 17:45",
+          "price_basis": "ZOL参考报价",
+          "zol_ref": 2699,
+          "dealer": [
+            2252,
+            2524,
+            11
+          ],
+          "live_url": "https://detail.zol.com.cn/vga/index2131426.shtml"
         },
         {
           "name": "RTX 5060 Ti 8G",
           "cur": 3649,
           "low": 2899,
           "high": 3899,
-          "trend": "涨",
+          "trend": "横盘",
           "status": "2K高画质 · 性价比高",
           "source": "京东",
           "link": "https://search.jd.com/Search?keyword=RTX%205060Ti%208G",
-          "live_fetched_at": "2026-12-19 17:28"
+          "live_fetched_at": "2026-12-19 17:45",
+          "price_basis": "电商挂价",
+          "zol_ref": 4499,
+          "dealer": [
+            2821,
+            3824,
+            11
+          ],
+          "live_url": "https://detail.zol.com.cn/vga/index2131017.shtml"
         },
         {
           "name": "RTX 5060 Ti 16G",
           "cur": 4699,
           "low": 3599,
           "high": 5394,
-          "trend": "涨",
+          "trend": "横盘",
           "status": "2K高画质+大显存 · AI生图甜点",
           "source": "京东",
           "link": "https://search.jd.com/Search?keyword=RTX%205060Ti%2016G",
-          "live_fetched_at": "2026-12-19 17:28"
+          "live_fetched_at": "2026-12-19 17:46",
+          "price_basis": "电商挂价",
+          "zol_ref": 4099,
+          "dealer": [
+            3484,
+            3484,
+            11
+          ],
+          "live_url": "https://detail.zol.com.cn/vga/index2130983.shtml"
         },
         {
           "name": "RTX 5070 12G",
           "cur": 5199,
           "low": 4599,
           "high": 7199,
-          "trend": "跌",
+          "trend": "横盘",
           "status": "2K高刷+光追 · 性价比之王",
           "source": "京东",
           "link": "https://search.jd.com/Search?keyword=RTX%205070",
-          "live_fetched_at": "2026-12-19 17:28"
+          "live_fetched_at": "2026-12-19 17:45",
+          "price_basis": "电商挂价",
+          "zol_ref": 4699,
+          "live_url": "https://detail.zol.com.cn/vga/index2140374.shtml"
         },
         {
           "name": "RTX 5070 Ti 16G",
-          "cur": 7054,
+          "cur": 8499,
           "low": 6299,
           "high": 10010,
-          "trend": "跌",
+          "trend": "涨",
           "status": "4K入门 · 旗舰满血",
-          "source": "鼎好装机总店(北京总店)",
+          "source": "ZOL参考报价",
           "link": "https://search.jd.com/Search?keyword=RTX%205070Ti",
-          "live_fetched_at": "2026-12-19 17:28"
+          "live_fetched_at": "2026-12-19 17:46",
+          "price_basis": "ZOL参考报价",
+          "zol_ref": 8499,
+          "dealer": [
+            6714,
+            7225,
+            14
+          ],
+          "live_url": "https://detail.zol.com.cn/vga/index2121275.shtml"
         },
         {
           "name": "RX 9070 16G",
           "cur": 5299,
           "low": 4299,
           "high": 6299,
-          "trend": "涨",
+          "trend": "横盘",
           "status": "A卡2K高性价比 · 大显存",
           "source": "京东",
           "link": "https://search.jd.com/Search?keyword=RX%209070",
-          "live_fetched_at": "2026-12-19 17:28"
+          "live_fetched_at": "2026-12-19 17:46",
+          "price_basis": "电商挂价",
+          "zol_ref": 4299,
+          "live_url": "https://detail.zol.com.cn/vga/index2155034.shtml"
         },
         {
           "name": "RX 9070 XT 16G",
           "cur": 5799,
           "low": 4749,
           "high": 6999,
-          "trend": "涨",
+          "trend": "横盘",
           "status": "A卡旗舰2K/4K",
           "source": "京东",
           "link": "https://search.jd.com/Search?keyword=RX%209070XT",
-          "live_fetched_at": "2026-12-19 17:28"
+          "live_fetched_at": "2026-12-19 17:46",
+          "price_basis": "电商挂价",
+          "zol_ref": 5799,
+          "dealer": [
+            6699,
+            6699,
+            1
+          ],
+          "live_url": "https://detail.zol.com.cn/vga/index2141540.shtml"
         }
       ]
     },
@@ -98,55 +145,84 @@
           "cur": 1599,
           "low": 850,
           "high": 1599,
-          "trend": "涨",
+          "trend": "横盘",
           "status": "10核16线程 · 与B760M D4完美匹配",
           "source": "京东",
           "link": "https://search.jd.com/Search?keyword=i5-14400F%20%E6%95%A3%E7%89%87",
-          "live_fetched_at": "2026-12-19 17:28"
+          "live_fetched_at": "2026-12-19 17:46",
+          "price_basis": "电商挂价",
+          "live_url": "https://detail.zol.com.cn/cpu/index1972499.shtml"
         },
         {
           "name": "i5-14600KF 盒装",
           "cur": 1299,
           "low": 1299,
           "high": 2000,
-          "trend": "跌",
+          "trend": "横盘",
           "status": "14核20线程 · 高端游戏CPU",
           "source": "ZOL参考报价",
           "link": "https://search.jd.com/Search?keyword=i5-14600KF",
-          "live_fetched_at": "2026-12-19 17:28"
+          "live_fetched_at": "2026-12-19 17:46",
+          "price_basis": "ZOL参考报价",
+          "zol_ref": 1299,
+          "live_url": "https://detail.zol.com.cn/cpu/index1995278.shtml"
         },
         {
           "name": "i7-14700KF 盒装",
           "cur": 2484,
           "low": 2199,
           "high": 3599,
-          "trend": "涨",
+          "trend": "横盘",
           "status": "20核28线程 · 生产力+游戏通吃",
           "source": "京东",
           "link": "https://search.jd.com/Search?keyword=i7-14700KF",
-          "live_fetched_at": "2026-12-19 17:28"
+          "live_fetched_at": "2026-12-19 17:46",
+          "price_basis": "电商挂价",
+          "zol_ref": 3299,
+          "dealer": [
+            1550,
+            2969,
+            15
+          ],
+          "live_url": "https://detail.zol.com.cn/cpu/index1929613.shtml"
         },
         {
           "name": "AMD 7500F 盒装",
           "cur": 849,
           "low": 609,
           "high": 1299,
-          "trend": "涨",
+          "trend": "横盘",
           "status": "DDR5新平台 · 6核12线程",
           "source": "京东",
           "link": "https://search.jd.com/Search?keyword=7500F",
-          "live_fetched_at": "2026-12-19 17:28"
+          "live_fetched_at": "2026-12-19 17:46",
+          "price_basis": "电商挂价",
+          "zol_ref": 1239,
+          "dealer": [
+            540,
+            1115,
+            13
+          ],
+          "live_url": "https://detail.zol.com.cn/cpu/index1796349.shtml"
         },
         {
           "name": "AMD 9800X3D 盒装",
           "cur": 3299,
           "low": 2999,
           "high": 4199,
-          "trend": "涨",
+          "trend": "横盘",
           "status": "游戏天花板 · 8核16线程 · 3D V-Cache",
           "source": "京东",
           "link": "https://search.jd.com/Search?keyword=9800X3D",
-          "live_fetched_at": "2026-12-19 17:28"
+          "live_fetched_at": "2026-12-19 17:46",
+          "price_basis": "电商挂价",
+          "zol_ref": 3799,
+          "dealer": [
+            2969,
+            5699,
+            12
+          ],
+          "live_url": "https://detail.zol.com.cn/cpu/index2113342.shtml"
         }
       ]
     },
@@ -155,14 +231,22 @@
       "items": [
         {
           "name": "DDR4 16G 单条",
-          "cur": 359,
+          "cur": 1089,
           "low": 100,
-          "high": 800,
+          "high": 1089,
           "trend": "涨",
           "status": "涨价周期回落 · B760D4适用",
-          "source": "ZOL参考报价",
+          "source": "京东",
           "link": "https://search.jd.com/Search?keyword=DDR4%2016G",
-          "live_fetched_at": "2026-12-19 17:28"
+          "live_fetched_at": "2026-12-19 17:47",
+          "price_basis": "电商挂价",
+          "zol_ref": 359,
+          "dealer": [
+            229,
+            229,
+            1
+          ],
+          "live_url": "https://detail.zol.com.cn/memory/index1403967.shtml"
         },
         {
           "name": "DDR4 3200 8G 单条",
@@ -179,11 +263,19 @@
           "cur": 1059,
           "low": 799,
           "high": 2759,
-          "trend": "涨",
+          "trend": "横盘",
           "status": "DDR5新平台 · 价格回落",
           "source": "ZOL参考报价",
           "link": "https://search.jd.com/Search?keyword=DDR5%2032G%206000",
-          "live_fetched_at": "2026-12-19 17:28"
+          "live_fetched_at": "2026-12-19 17:47",
+          "price_basis": "ZOL参考报价",
+          "zol_ref": 1059,
+          "dealer": [
+            669,
+            669,
+            1
+          ],
+          "live_url": "https://detail.zol.com.cn/memory/index1440043.shtml"
         }
       ]
     },

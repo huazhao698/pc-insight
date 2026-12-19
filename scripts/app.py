@@ -262,6 +262,10 @@ def apply_live_prices(prices, live):
                 it["source"] = f"{hit.get('source','')}·ZOL实时"
                 it["live_fetched_at"] = hit.get("fetched_at", "")
                 it["live_url"] = hit.get("url", "")
+                # 口径随价一起合并：报告要能说明这个价是电商挂价还是参考报价
+                for k in ("price_basis", "zol_ref", "dealer"):
+                    if hit.get(k) not in (None, "", []):
+                        it[k] = hit[k]
                 n += 1
     prices.setdefault("meta", {})["live_fetched_at"] = live.get("ended_at") or live.get("fetched_at", "")
     prices["meta"]["live_ok"] = live.get("ok", 0)
@@ -2461,6 +2465,28 @@ class App:
         except Exception:
             return f"¥{v}"
 
+    @staticmethod
+    def _price_source_text(it):
+        """来源列：来源 + 口径 + 经销商区间。
+
+        三种报价口径的数不一样（电商挂价 / ZOL 参考报价 / 经销商挂单），
+        只显示一个来源名会让人以为那个价就是市价。
+        """
+        txt = str(it.get("source", "") or "")
+        basis = str(it.get("price_basis") or "")
+        if basis and basis not in txt:
+            txt = (txt + "·" + basis) if txt else basis
+        ref = it.get("zol_ref")
+        d = it.get("dealer")
+        if isinstance(d, (list, tuple)) and len(d) >= 2:
+            try:
+                lo, hi = int(d[0]), int(d[1])
+                n = int(d[2]) if len(d) > 2 else 0
+                txt += f" ｜ 经销商 {lo:,}–{hi:,}" + (f"（{n}家）" if n else "")
+            except (TypeError, ValueError):
+                pass
+        return txt
+
     def _update_prices_tab(self):
         try:
             self.tree_prices.delete(*self.tree_prices.get_children())
@@ -2486,7 +2512,7 @@ class App:
                     self.tree_prices.insert("", "end",
                                             values=("", it.get("name", ""),
                                                     self._price_cell(it.get("cur")), trend,
-                                                    it.get("source", "")),
+                                                    self._price_source_text(it)),
                                             tags=(tag, "z1" if i % 2 else "z0"))
             n = sum(len(c.get("items", [])) for c in self.prices.get("categories", []))
             total_cats = len(self.prices.get("categories", []))

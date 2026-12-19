@@ -9,6 +9,7 @@ ZOL 中关村在线 实时行情抓取器（单文件、纯标准库，打包进
 """
 import urllib.request
 import gzip
+import html as html_mod
 import io
 import re
 import json
@@ -151,13 +152,78 @@ def _reference_price(html):
     return None
 
 
+RETAIL_PLATFORMS = ("京东", "天猫", "淘宝", "苏宁", "拼多多")
+
+
+def _page_text(html):
+    """去标签、解实体、压空白，得到可正则的正文。"""
+    s = re.sub(r"<script.*?</script>", " ", html, flags=re.S)
+    s = re.sub(r"<style.*?</style>", " ", s, flags=re.S)
+    s = re.sub(r"<[^>]+>", " ", s)
+    s = html_mod.unescape(s)
+    return re.sub(r"\s+", " ", s).strip()
+
+
+def extract_quotes(html):
+    """从详情页正文取三档报价（纯函数，可离线测试）。
+
+    - ref：页面「参考报价」，ZOL 编辑维护的媒体参考价
+    - dealer：[最低, 最高, 家数]，「商家报价」区间的经销商挂单
+    - retail：[[平台, 价], ...]，页面「在售电商」列出的电商在售挂价
+
+    三者是三种不同口径：经销商区间常低于零售（批量/无货挂单），不能当市价。
+    """
+    txt = _page_text(html)
+    out = {"ref": None, "dealer": None, "retail": []}
+    m = re.search(r"参考报价：\s*[￥¥]?\s*([\d,]+)", txt)
+    if m:
+        out["ref"] = int(m.group(1).replace(",", ""))
+    m = re.search(r"商家报价：\s*[￥¥]?\s*([\d,]+)\s*(?:-\s*([\d,]+))?\s*（共\s*(\d+)\s*家", txt)
+    if m:
+        lo = int(m.group(1).replace(",", ""))
+        hi = int((m.group(2) or m.group(1)).replace(",", ""))
+        out["dealer"] = [lo, hi, int(m.group(3))]
+    m = re.search(r"在售电商：(.{0,200})", txt)
+    if m:
+        for plat, val in re.findall(r"(京东|天猫|淘宝|苏宁|拼多多)\s*[￥¥]\s*([\d,]+)", m.group(1)):
+            p = int(val.replace(",", ""))
+            if 50 <= p <= 200000:
+                out["retail"].append([plat, p])
+    return out
+
+
+def pick_price(quotes, pairs=()):
+    """按来源优先级定价，返回 (cur, basis, source) 或 None。
+
+    1) 电商在售挂价（京东/天猫/淘宝/苏宁/拼多多）——用户实际能下单的价
+    2) ZOL 参考报价——页面头部的媒体参考价
+    3) 两者都没有 → None，调用方保留内置基线
+
+    经销商挂单（如「鼎好装机总店」）不进 cur：那是最低渠道挂单价，
+    常为批量价或无货挂单，比零售低一截，当市价会系统性低估（本模块原缺陷）。
+    """
+    retail = [list(x) for x in (quotes.get("retail") or [])]
+    for plat, price in pairs or ():
+        if any(k in plat for k in RETAIL_PLATFORMS):
+            retail.append([plat, price])
+    if retail:
+        plat, price = min(retail, key=lambda x: x[1])
+        return price, "电商挂价", plat
+    if quotes.get("ref"):
+        return quotes["ref"], "ZOL参考报价", "ZOL参考报价"
+    return None
+
+
 def _fetch_one(name, detail_path, list_path, keyword):
-    """返回 dict 或 None"""
+    """返回 dict 或 None。
+
+    取价优先级：电商在售挂价 → ZOL 参考报价。经销商最低价不再当市价，
+    没有前两者时返回 None（调用方保留内置基线），不拿渠道挂单冒充零售价。
+    """
     paths = []
     if detail_path:
         paths.append(detail_path)
     elif list_path:
-        # 先尝试用列表页找匹配型号
         try:
             p = _list_detail_urls(list_path, keyword)
             if p:
@@ -165,37 +231,41 @@ def _fetch_one(name, detail_path, list_path, keyword):
         except Exception:
             log_once("fetch_live:list:%s" % list_path,
                      "系列列表页解析失败，改用列表页直抓：%s" % list_path, exc_info=True)
-        # 无详情页路径时也直接抓列表页本身（部分列表页带商家价）
         paths.append(list_path)
     for path in paths:
         try:
             html = _decode(_http_get(ZOL_BASE + path))
-            pairs = _parse_merchant_prices(html)  # 旧版内联商家价
+            quotes = extract_quotes(html)
+            pairs = _parse_merchant_prices(html)   # 旧版内联商家价
             if not pairs:
-                # 新版：商家报价在独立子页，找 _j_local_price 的 data-url
                 m = re.search(r'id="_j_local_price"[^>]*data-url="([^"]+)"', html) \
                     or re.search(r'data-url="([^"]*?price\.shtml)"', html)
                 if m:
                     sub = _decode(_http_get(ZOL_BASE + m.group(1)))
                     pairs = _parse_price_subpage(sub)
-            if not pairs:
-                # 最后兜底：详情页参考报价
-                ref = _reference_price(html)
-                if ref:
-                    pairs = [("ZOL参考报价", ref)]
-            if not pairs:
-                # 列表页可能无商家价，继续尝试下一个候选
+
+            dealer_prices = [p for plat, p in pairs
+                             if not any(k in plat for k in RETAIL_PLATFORMS)]
+            picked = pick_price(quotes, pairs)
+            if not picked:
+                # 只有经销商挂单：不作为市价，交给内置基线
                 continue
-            platform, price = pairs[0]
+            cur, basis, src = picked
+
+            dealer = quotes["dealer"]
+            if not dealer and dealer_prices:
+                dealer = [min(dealer_prices), max(dealer_prices), len(dealer_prices)]
             return {
                 "name": name,
-                "cur": price,
-                "source": platform,
+                "cur": cur,
+                "source": src,
                 "url": ZOL_BASE + path,
                 "fetched_at": datetime.now().strftime("%Y-%m-%d %H:%M"),
+                "price_basis": basis,
+                "zol_ref": quotes["ref"],
+                "dealer": dealer,
             }
         except Exception:
-            # 单个型号抓失败是常态（限流/页面改版），首次留堆栈、后续不重复刷日志
             log_once("fetch_live:one:%s" % name, "型号实时价抓取失败：%s" % name, exc_info=True)
             continue
     return None

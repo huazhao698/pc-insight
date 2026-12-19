@@ -313,6 +313,26 @@ class ReportModel:
         src_raw = str(it.get("source", "—"))
         is_live = bool(it.get("live_fetched_at")) or ("ZOL" in src_raw)
         plat = src_raw.split("ZOL")[0].strip().strip("。·，、,.-") if is_live else ""
+        # 价格口径与经销商区间：三种报价口径不同，必须让读者看得出用的是哪一种
+        basis_txt = str(it.get("price_basis") or "")
+        ref_v = it.get("zol_ref")
+        try:
+            ref_v = int(ref_v) if ref_v not in (None, "") else None
+        except (TypeError, ValueError):
+            ref_v = None
+        if basis_txt and ref_v and ref_v != cur:
+            basis_txt = f"{basis_txt} · 参考 ¥{ref_v:,}"
+        elif not basis_txt and ref_v:
+            basis_txt = f"参考 ¥{ref_v:,}"
+        dealer_txt = ""
+        d = it.get("dealer")
+        if isinstance(d, (list, tuple)) and len(d) >= 2:
+            try:
+                lo, hi = int(d[0]), int(d[1])
+                n = int(d[2]) if len(d) > 2 else 0
+                dealer_txt = f"{lo:,}–{hi:,}" + (f"（{n} 家）" if n else "")
+            except (TypeError, ValueError):
+                dealer_txt = ""
         nature = nature_of(it)
         bridge = self.bridge_map.get((cat, str(it.get("name") or "")))
         return {
@@ -322,6 +342,7 @@ class ReportModel:
             "pos": pos, "bar_color": bar_color,
             "stars": stars, "buy_tip": buy_tip, "star_color": star_color,
             "is_live": is_live, "plat": plat, "src_raw": src_raw,
+            "basis_txt": basis_txt, "dealer_txt": dealer_txt,
             "nature": nature, "nature_label": nature["nature_label"],
             "nature_tone": nature["tone"], "nature_trusted": nature["trusted"],
             "bridge_text": self._bridge_text(bridge), "bridge": bridge,

@@ -203,7 +203,7 @@ python scripts\app.py --selftest
 
 | 文件 | 内容 |
 | --- | --- |
-| `data/prices.json` | 报告与行情页的行情库：6 类 24 条，更新 `2026-12-19`（其中 14 条为当日 ZOL 商家报价实测，其余为内置基线，见 `meta.live_note`） |
+| `data/prices.json` | 报告与行情页的行情库：6 类 24 条，更新 `2026-12-19`（其中 14 条为当日实测，其余为内置基线）。每条带 `price_basis` 说明取的是**电商挂价**还是 **ZOL 参考报价**，`zol_ref` / `dealer` 留参考报价与经销商区间——三者数不一样，经销商挂单不当市价，详见 `meta.live_note` |
 | `data/tier_hardware.json` | 六类榜单 2116 行，更新 `2026-10-11 12:04` |
 | `data/tier_prices.json` | 天梯价格快照 609 条，`2026-12-13 21:30`（离线，非实时） |
 | `data/tier_price_urls.json` | 可自动采集的 150 个型号与 ZOL 详情页地址（coverage 150/2116） |

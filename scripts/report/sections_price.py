@@ -23,12 +23,16 @@ def render(model):
     for cat in model.price_view():
         items_html = ""
         for it in cat["items"]:
+            tag = it.get("basis_txt") or ("ZOL 实时" if it["is_live"] else "内置基线")
             if it["is_live"]:
                 src_cell = (f'<b style="color:#c3cbdb;font-weight:600;">{esc(it["plat"])}</b><br>'
-                            f'<span class="dim">ZOL 实时</span>') if it["plat"] else '<span class="dim">ZOL 参考报价</span>'
+                            f'<span class="dim">{esc(tag)}</span>') if it["plat"] \
+                    else f'<span class="dim">{esc(it.get("basis_txt") or "ZOL 参考报价")}</span>'
             else:
                 src_cell = (f'<b style="color:#c3cbdb;font-weight:600;">{esc(it["src_raw"])}</b><br>'
-                            f'<span class="dim">内置基线</span>')
+                            f'<span class="dim">{esc(tag)}</span>')
+            if it.get("dealer_txt"):
+                src_cell += f'<div class="dim">经销商 {esc(it["dealer_txt"])}</div>'
             # 价格性质只按条目自带的结构化字段显示（DEV-270-004B）：缺字段就是「性质未标注」，
             # 不从平台名/来源文字/数值推断；缺价行不挂性质标签，仍显示 —。
             if it["cur"] is not None:
