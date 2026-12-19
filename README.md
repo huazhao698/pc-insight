@@ -1,4 +1,4 @@
-﻿# 电脑智评 PCInsight
+# 电脑智评 PCInsight
 
 [![tests](https://github.com/huazhao698/pc-insight/actions/workflows/tests.yml/badge.svg)](https://github.com/huazhao698/pc-insight/actions/workflows/tests.yml)
 
@@ -42,12 +42,14 @@ Windows 本机硬件检测与配置评测工具：一键读取 CPU / 显卡 / �
 
 卸载：开始菜单「电脑智评 PCInsight → 卸载」、安装目录下的 `卸载电脑智评.bat`，或 Windows 设置 → 应用。卸载时会询问是否一并删除本机数据（默认保留），全程不出现控制台窗口。
 
+卸载只清理自己那一份：先比对注册表登记项的位置，一致才删快捷方式、登记项与 `%APPDATA%` 数据；机器上另有一份安装时，卸载其中一份不会动另一份。
+
 ```powershell
 # 静默安装
 PCInsight-Setup.exe --silent --dir "D:\PCInsight"
 
-# 静默卸载（保留本机数据）
-wscript "D:\PCInsight\uninstall_launcher.vbs" -Silent
+# 静默卸载（-KeepData 保留本机数据；不带它会连 %APPDATA%\pc_config_helper 一起删）
+wscript "D:\PCInsight\uninstall_launcher.vbs" -Silent -KeepData
 ```
 
 ### 源码运行

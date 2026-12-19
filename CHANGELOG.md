@@ -1,18 +1,20 @@
 # 更新日志
 
-## 未发布（开源分发二期：CI + 安装包版本资源 + 界面截图与免责）- 2026-12-19（基线 v2.6.9）
+## 未发布（开源分发二期：CI + 安装包版本资源 + 截图与免责 + 卸载边界）- 2026-12-19（基线 v2.6.9）
 
 ### 变更
 - 新增 `.github/workflows/tests.yml`：push / PR 到 main 在 windows-latest + Python 3.12 跑 `pytest tests -q`，并加两道门禁——干净克隆不得含 `data/hardware.db` 与私有配置；跑完不得生成 `data/hardware.db`、不得改动被跟踪文件。
 - 安装包补版本资源：新增 `assets/version_info_setup.txt`（FileVersion / ProductVersion `2.6.9.0`、ProductName「电脑智评 PCInsight」、OriginalFilename `PCInsight-Setup.exe`），`build_installer.ps1` 传 `--version-file`；同时修 `assets/version_info.txt` 的固定版本 `2.6.8.0` → `2.6.9.0`（字符串表早已写 2.6.9，二进制固定版本仍是 2.6.8）。
-- 因安装包字节变化，重新构建并替换 v2.6.9 发行附件：`PCInsight.exe` 12,707,847 B（SHA256 `919013975151FE4191F41AD06DC15FAAC0FAE7605A5A984F9847EB4BF2F5D52A`）、`PCInsight-Setup.exe` 22,840,059 B（SHA256 `F787ECF2EE081977200C2641D0489A28D1714B9369B43A3A292ED15BD1DB4F67`）。旧附件 digest 作废，发行说明同步更新。
-- README 增：CI 徽章、界面预览（概览 / 天梯两张）、数据来源与免责段、测试段 CI 说明、目录结构 `.github/workflows`、英文段 CI 与截图说明。
+- **修卸载的误删边界（`installer/payload/uninstall.ps1`）**：旧版静默卸载无条件删除 `HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\PCInsight` 登记项与 `%APPDATA%\pc_config_helper` 用户数据，不看自己装在哪。把安装包静默装到临时目录做验收再卸载，就会连带清掉机器上另一份正常安装的登记项与用户数据（本次实际发生过一次，已用仓库 `data/` 里的自用副本还原）。现在先比对登记项 `InstallLocation` 与本脚本所在目录：一致才动登记项、快捷方式与用户数据，不一致只删本目录；静默输出加 `owner=` 字段。
+- 因安装包字节变化，重新构建并替换 v2.6.9 发行附件（同日第二次）：`PCInsight.exe` 12,706,375 B（SHA256 `A5E402582BD9679D64D74247CB5AA9B1FAEE5A65E4A0D5899E5CADEF63A72F2B`）、`PCInsight-Setup.exe` 22,839,091 B（SHA256 `21B2345A8A7AF602531A517358FD60BECB8993F5FCB4D26AF1F5038377155264`）。
+- README 增：CI 徽章、界面预览（概览 / 天梯两张）、数据来源与免责段、测试段 CI 说明、目录结构 `.github/workflows`、英文段 CI 与截图说明；安装段补一句卸载边界。
 - 截图存 `docs/screenshots/`，用仓库自带示例配置 `tests/support.py` 的 `CONFIGS["D"]` 渲染；渲染时把 `APPDATA` 指到临时目录，不读写开发者本机配置，机型均为虚构。
 
 ### 验证
-- 本机全量：378 passed / 20 subtests（16.95s）。
-- 新安装包实测：静默安装 → `PCInsight.exe --selftest <输出路径>` 退出码 0、`ok=true`、报告 51,012 B、含 609 条快照与 i5-14600KF 识别 → `uninstall_launcher.vbs -Silent` 卸载，目录与 HKCU 卸载项均消失。
-- `PCInsight-Setup.exe` 属性：文件版本 2.6.9.0、产品版本 2.6.9.0、产品名「电脑智评 PCInsight」、说明「电脑智评 PCInsight V2.6.9 安装程序」。
+- 本机全量：378 passed / 20 subtests（17.24s）。
+- 卸载边界实测（`APPDATA` 指到隔离沙箱，沙箱内放标记文件）：装到 A → 再装到 B（登记指向 B）→ 静默卸载 A，输出 `owner=False; data_removed=False`，A 目录删除、登记项与沙箱数据保留 → 静默卸载 B，输出 `owner=True; data_removed=True`，登记项与数据一并清除。
+- 本地自用升级：`D:\PCInsight` 覆盖安装本次构建，桌面快捷方式「电脑智评.lnk」指向 `D:\PCInsight\PCInsight.exe`，开始菜单含「电脑智评.lnk / 卸载.lnk」；旧包保留为 `PCInsight-旧版20261208.exe`。
+- 装后 `PCInsight.exe --selftest`：退出码 0、`ok=true`、报告 56,327 B、含 609 条快照、识别 i5-14600KF、读到已还原的外设清单。
 
 ## 未发布（开源分发收口：首个 Release + 测试可复现）- 2026-12-14（基线 v2.6.9）
 
