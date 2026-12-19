@@ -6,7 +6,10 @@
     "disclaimer": "价格来自公开行情日报与电商实时报价，随市场波动，仅供参考。购物前请以电商页面实时价为最低价依据。",
     "categories_note": "各板块 items 均含: name / cur 当前参考价 / low 历史最低 / high 历史最高 / trend 涨跌 / status 定位 / source 平台+店铺出处 / link 电商比价链接；风冷散热器板块为内置参考价（不参与实时抓取）",
     "live_note": "行情分三档口径，页面上的数不一样：①电商在售挂价（京东/天猫等，用户实际能下单的价）；②ZOL 参考报价（页面头部媒体参考价）；③商家报价区间的经销商挂单（批量价/无货挂单，常低一截）。本库 cur 取 ①，没有 ① 时取 ②；③ 只记录在 dealer 字段里供参考，不当市价——原实现取经销商最低价，系统性低估（5070 Ti 取到 7,054，页面参考报价 8,499）。固态（ZOL 列表页限流）、二手（闲鱼无公开接口）、风冷（本就参考价）仍为内置基线。trend 与本文件上一版比对，12-19 两次刷新之间的差异含口径修正成分，不等于当日涨跌。",
-    "live_fetched_at": "2026-12-19 17:45"
+    "live_fetched_at": "2026-12-19 17:45",
+    "cross_fetched_at": "2026-12-19 18:38",
+    "cross_ok": 7,
+    "cross_source": "太平洋电脑网产品报价"
   },
   "categories": [
     {
@@ -29,7 +32,14 @@
             2524,
             11
           ],
-          "live_url": "https://detail.zol.com.cn/vga/index2131426.shtml"
+          "live_url": "https://detail.zol.com.cn/vga/index2131426.shtml",
+          "cross": {
+            "price": 2699,
+            "sku": "七彩虹iGame GeForce RTX 5060 Ultra Z OC 8GB",
+            "url": "https://product.pconline.com.cn/vga/colorful/2758159_price.html",
+            "source": "太平洋电脑网",
+            "fetched_at": "2026-12-19 18:38"
+          }
         },
         {
           "name": "RTX 5060 Ti 8G",
@@ -48,7 +58,14 @@
             3824,
             11
           ],
-          "live_url": "https://detail.zol.com.cn/vga/index2131017.shtml"
+          "live_url": "https://detail.zol.com.cn/vga/index2131017.shtml",
+          "cross": {
+            "price": 3199,
+            "sku": "影驰GeForce RTX 5060 Ti 圣刃 8GB",
+            "url": "https://product.pconline.com.cn/vga/galaxy/2611819_price.html",
+            "source": "太平洋电脑网",
+            "fetched_at": "2026-12-19 18:38"
+          }
         },
         {
           "name": "RTX 5060 Ti 16G",
@@ -67,7 +84,14 @@
             3484,
             11
           ],
-          "live_url": "https://detail.zol.com.cn/vga/index2130983.shtml"
+          "live_url": "https://detail.zol.com.cn/vga/index2130983.shtml",
+          "cross": {
+            "price": 3749,
+            "sku": "七彩虹iGame GeForce RTX 5060 Ti Ultra Z OC 16GB",
+            "url": "https://product.pconline.com.cn/vga/colorful/2758119_price.html",
+            "source": "太平洋电脑网",
+            "fetched_at": "2026-12-19 18:38"
+          }
         },
         {
           "name": "RTX 5070 12G",
@@ -81,7 +105,14 @@
           "live_fetched_at": "2026-12-19 17:45",
           "price_basis": "电商挂价",
           "zol_ref": 4699,
-          "live_url": "https://detail.zol.com.cn/vga/index2140374.shtml"
+          "live_url": "https://detail.zol.com.cn/vga/index2140374.shtml",
+          "cross": {
+            "price": 4599,
+            "sku": "七彩虹战斧 GeForce RTX 5070 豪华版 12GB",
+            "url": "https://product.pconline.com.cn/vga/colorful/2578299_price.html",
+            "source": "太平洋电脑网",
+            "fetched_at": "2026-12-19 18:38"
+          }
         },
         {
           "name": "RTX 5070 Ti 16G",
@@ -100,7 +131,14 @@
             7225,
             14
           ],
-          "live_url": "https://detail.zol.com.cn/vga/index2121275.shtml"
+          "live_url": "https://detail.zol.com.cn/vga/index2121275.shtml",
+          "cross": {
+            "price": 8499,
+            "sku": "华硕TUF GeForce RTX 5070 Ti O16G GAMING",
+            "url": "https://product.pconline.com.cn/vga/asus/2553839_price.html",
+            "source": "太平洋电脑网",
+            "fetched_at": "2026-12-19 18:38"
+          }
         },
         {
           "name": "RX 9070 16G",
@@ -222,7 +260,14 @@
             5699,
             12
           ],
-          "live_url": "https://detail.zol.com.cn/cpu/index2113342.shtml"
+          "live_url": "https://detail.zol.com.cn/cpu/index2113342.shtml",
+          "cross": {
+            "price": 3799,
+            "sku": "AMD 锐龙7 9800X3D",
+            "url": "https://product.pconline.com.cn/cpu/amd/2423239_price.html",
+            "source": "太平洋电脑网",
+            "fetched_at": "2026-12-19 18:38"
+          }
         }
       ]
     },
@@ -275,7 +320,14 @@
             669,
             1
           ],
-          "live_url": "https://detail.zol.com.cn/memory/index1440043.shtml"
+          "live_url": "https://detail.zol.com.cn/memory/index1440043.shtml",
+          "cross": {
+            "price": 899,
+            "sku": "金士顿骇客神条 Beast 超级野兽系列 C30 XMP&EXPO DDR5 6000 32GB(16GB×2)",
+            "url": "https://product.pconline.com.cn/memory/kingston/2634239_price.html",
+            "source": "太平洋电脑网",
+            "fetched_at": "2026-12-19 18:38"
+          }
         }
       ]
     },

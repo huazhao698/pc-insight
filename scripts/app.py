@@ -272,6 +272,34 @@ def apply_live_prices(prices, live):
     prices["meta"]["live_total"] = live.get("total", 0)
     return n
 
+def apply_cross(prices, cross, fetched_at=""):
+    """把另一站（太平洋电脑网）的同类 SKU 报价合并进条目：只写 cross，绝不改 cur。
+
+    两站的型号命名粒度不同（对方是具体品牌 SKU），所以这条只作对照，
+    不参与定价、不参与现价位置与星级，避免拿别家的 SKU 价冒充本条目市价。
+    """
+    n = 0
+    if not isinstance(cross, dict):
+        return 0
+    for cat in prices.get("categories") or []:
+        if not isinstance(cat, dict):
+            continue
+        for it in cat.get("items") or []:
+            if not isinstance(it, dict):
+                continue
+            hit = cross.get(it.get("name"))
+            if not hit or hit.get("price") in (None, ""):
+                continue
+            try:
+                price = int(hit["price"])
+            except (TypeError, ValueError):
+                continue
+            it["cross"] = {"price": price, "sku": hit.get("sku", ""),
+                           "url": hit.get("url", ""), "source": "太平洋电脑网",
+                           "fetched_at": fetched_at}
+            n += 1
+    return n
+
 def refresh_live_prices(prices, progress=None, stop=None):
     """后台线程入口: 抓取实时行情 -> 合并内存 -> 写缓存。
     返回 (实际合并项数, 目标总数, 抓取时间) —— 不再把"抓取成功"当成"已合并"。"""
@@ -285,6 +313,15 @@ def refresh_live_prices(prices, progress=None, stop=None):
         _save_live_cache({"fetched_at": res.get("ended_at", ""), "items": res["items"],
                           "ok": res.get("ok", 0), "total": total})
         prices.setdefault("meta", {})["live_merged"] = n
+    try:
+        import fetch_cross
+        cross, cross_at = fetch_cross.fetch_cross()
+        if cross:
+            apply_cross(prices, cross, cross_at)
+            prices["meta"]["cross_fetched_at"] = cross_at
+            prices["meta"]["cross_ok"] = len(cross)
+    except Exception:
+        pass
     return n, total, res.get("ended_at", "")
 
 # ================= 检测脚本（单一权威资源：detect_config.ps1） =================
@@ -2477,6 +2514,12 @@ class App:
         if basis and basis not in txt:
             txt = (txt + "·" + basis) if txt else basis
         ref = it.get("zol_ref")
+        xc = it.get("cross")
+        if isinstance(xc, dict) and xc.get("price") not in (None, ""):
+            try:
+                txt += f" ｜ 另站 ¥{int(xc['price']):,}"
+            except (TypeError, ValueError):
+                pass
         d = it.get("dealer")
         if isinstance(d, (list, tuple)) and len(d) >= 2:
             try:

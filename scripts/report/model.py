@@ -333,6 +333,18 @@ class ReportModel:
                 dealer_txt = f"{lo:,}–{hi:,}" + (f"（{n} 家）" if n else "")
             except (TypeError, ValueError):
                 dealer_txt = ""
+        cross_txt = ""
+        xc = it.get("cross")
+        if isinstance(xc, dict) and xc.get("price") not in (None, ""):
+            try:
+                xp = int(xc["price"])
+            except (TypeError, ValueError):
+                xp = None
+            if xp:
+                sku = str(xc.get("sku") or "")
+                if len(sku) > 17:
+                    sku = sku[:17] + "…"
+                cross_txt = f"{xp:,}" + (f"（{sku}）" if sku else "")
         nature = nature_of(it)
         bridge = self.bridge_map.get((cat, str(it.get("name") or "")))
         return {
@@ -343,6 +355,7 @@ class ReportModel:
             "stars": stars, "buy_tip": buy_tip, "star_color": star_color,
             "is_live": is_live, "plat": plat, "src_raw": src_raw,
             "basis_txt": basis_txt, "dealer_txt": dealer_txt,
+            "cross_txt": cross_txt,
             "nature": nature, "nature_label": nature["nature_label"],
             "nature_tone": nature["tone"], "nature_trusted": nature["trusted"],
             "bridge_text": self._bridge_text(bridge), "bridge": bridge,
