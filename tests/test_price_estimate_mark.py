@@ -139,11 +139,14 @@ def _grid_rows(widget, acc):
 
 
 def test_gui_marks_estimate_and_copy(tmp_path, monkeypatch):
-    crafted = [{"title": "方案X", "note": "n", "total": 2554, "budget": "≈2,554元",
+    gpu_cur = support.price_of("RTX 5060 8G")      # 期望值取自行情库，不硬编码
+    total = 254 + gpu_cur
+    crafted = [{"title": "方案X", "note": "n", "total": total,
+                "budget": f"≈{total:,}元",
                 "items": [
                     {"part": "散热器", "model": "乔思伯 HX6280", "price": 254,
                      "link": "#", "est": True},
-                    {"part": "显卡", "model": "RTX 5060 8G", "price": 2300,
+                    {"part": "显卡", "model": "RTX 5060 8G", "price": gpu_cur,
                      "link": "#", "est": False},
                 ]}]
     monkeypatch.setattr(B, "gen_upgrade_plan", lambda *a, **k: crafted)
@@ -157,10 +160,10 @@ def test_gui_marks_estimate_and_copy(tmp_path, monkeypatch):
         rows = _grid_rows(g.app.plan_host, [])
         exact = {(r[0], r[1]): r[2] for r in rows}
         assert exact[("散热器", "乔思伯 HX6280")] == "¥254（估算）"
-        assert exact[("显卡", "RTX 5060 8G")] == "¥2,300"
+        assert exact[("显卡", "RTX 5060 8G")] == f"¥{gpu_cur:,}"
 
         g.app.copy_shopping_list()
         g.root.update()
         txt = g.root.clipboard_get()
         assert "散热器: 乔思伯 HX6280  ¥254（估算）" in txt
-        assert "显卡: RTX 5060 8G  ¥2300\n" in txt
+        assert f"显卡: RTX 5060 8G  ¥{gpu_cur}\n" in txt

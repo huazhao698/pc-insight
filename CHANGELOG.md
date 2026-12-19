@@ -1,5 +1,18 @@
 # 更新日志
 
+## 未发布（行情库当日实抓刷新）- 2026-12-19（第三次构建）
+
+### 变更
+- `data/prices.json` 刷新 14 条为 **2026-12-19 当日 ZOL 商家报价实测**：显卡 7 条、CPU 5 条、内存 2 条（DDR4 16G 单条、DDR5 32G 套条）。`cur` 取当日平台最低报价，`trend` 由新旧现价比较得出，`low/high` 并入新价后取区间上下限（历史区间只扩不缩）；每条补 `live_fetched_at`，`source` 记「京东 / 鼎好装机总店(北京总店) / ZOL参考报价」，报告里因此标「ZOL 实时」。
+- 未刷新 10 条，`meta.live_note` 写明原因：固态三条（ZOL 列表页持续限流，实测返回空）、二手两条（闲鱼无公开接口）、风冷四条（板块本身即「参考价·非实时」）、DDR4 3200 8G 单条（无对应抓取目标）。不拿估算值冒充实测值。
+- 两处测试去掉硬编码价格：`tests/support.py` 新增 `price_of(name)`，`test_gui_plan_price.py` 与 `test_price_estimate_mark.py` 的期望金额改从行情库取。此前写死 ¥3,099 / ¥2,300，行情一刷新就误报失败——测试要锁的是「界面金额来自行情库」，不是某天的某个价。
+- 重建并替换 v2.6.9 发行附件（第三次）：`PCInsight.exe` 12,706,441 B（SHA256 `FED5389C254F956062CF225F03922DA416B8E987B8FD1D7C680C96A5C1C80241`）；`PCInsight-Setup.exe` 22,837,449 B（SHA256 `E775295B9F0331CC84BDB77B9DAA2DD07CAA8EBB1AE1F74D35252C3CF80AF525`）。
+
+### 验证
+- pytest：378 passed / 20 subtests。
+- 新构建 `--selftest`：ok=true，报告含 3,649 / 7,054 等当日价与 `2026-12-19`，旧的 8,899 已消失。
+- 本机覆盖安装新构建：`%APPDATA%%\pc_config_helper` 三份数据完好，桌面与开始菜单快捷方式仍指向 `D:\PCInsight\PCInsight.exe`。
+
 ## 未发布（开源分发二期：CI + 安装包版本资源 + 截图与免责 + 卸载边界）- 2026-12-19（基线 v2.6.9）
 
 ### 变更

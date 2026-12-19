@@ -11,6 +11,19 @@ def load_prices():
         return json.load(f)
 
 
+def price_of(name):
+    """取行情库里某型号的当前参考价。
+
+    测试不硬编码价格：data/prices.json 刷新后，断言仍按库里真实值校验，
+    既不因价格变动误报，也不放松「界面金额必须来自行情库」这条口径。
+    """
+    for cat in load_prices()["categories"]:
+        for it in cat["items"]:
+            if it["name"] == name:
+                return it["cur"]
+    raise KeyError(name)
+
+
 def make_cfg(cpu, cores, threads, gpu, vram_gb, ram_gb, ram_type, mhz, sticks,
              disk_gb, disk_model, mb_manu, mb_prod, gpu_temp=45, board_temp=35):
     """构造一份检测结果；gpu=None 表示无独显（只有核显）"""

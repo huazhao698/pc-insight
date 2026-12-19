@@ -215,7 +215,8 @@ def test_plan_page_refresh_keeps_dash(tmp_path):
         g.app.show_page("plan")
         g.root.update()
         back = [r for r in grid_rows(g.app.plan_host, []) if r[1] == "RTX 5060 Ti 8G"]
-        assert back and back[0][2] == "¥3,099"
+        cur = support.price_of("RTX 5060 Ti 8G")
+        assert back and back[0][2] == f"¥{cur:,}"
 
 
 def test_copy_shopping_list_valid_format_unchanged(tmp_path):
