@@ -52,6 +52,7 @@ if (-not ($bytes.Length -ge 3 -and $bytes[0] -eq 0xEF -and $bytes[1] -eq 0xBB -a
 
 $piArgs = @("-m", "PyInstaller", "--noconfirm", "--clean", "--onefile", "--windowed",
             "--name", "PCInsight-Setup",
+            "--version-file", (Join-Path $root "assets\version_info_setup.txt"),
             "--add-data", ((Join-Path $root "installer\payload") + ";payload"),
             "--distpath", $dist, "--workpath", $work, "--specpath", $work)
 $icon = Join-Path $root "assets\app.ico"

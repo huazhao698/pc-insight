@@ -1,5 +1,19 @@
 # 更新日志
 
+## 未发布（开源分发二期：CI + 安装包版本资源 + 界面截图与免责）- 2026-12-19（基线 v2.6.9）
+
+### 变更
+- 新增 `.github/workflows/tests.yml`：push / PR 到 main 在 windows-latest + Python 3.12 跑 `pytest tests -q`，并加两道门禁——干净克隆不得含 `data/hardware.db` 与私有配置；跑完不得生成 `data/hardware.db`、不得改动被跟踪文件。
+- 安装包补版本资源：新增 `assets/version_info_setup.txt`（FileVersion / ProductVersion `2.6.9.0`、ProductName「电脑智评 PCInsight」、OriginalFilename `PCInsight-Setup.exe`），`build_installer.ps1` 传 `--version-file`；同时修 `assets/version_info.txt` 的固定版本 `2.6.8.0` → `2.6.9.0`（字符串表早已写 2.6.9，二进制固定版本仍是 2.6.8）。
+- 因安装包字节变化，重新构建并替换 v2.6.9 发行附件：`PCInsight.exe` 12,707,847 B（SHA256 `919013975151FE4191F41AD06DC15FAAC0FAE7605A5A984F9847EB4BF2F5D52A`）、`PCInsight-Setup.exe` 22,840,059 B（SHA256 `F787ECF2EE081977200C2641D0489A28D1714B9369B43A3A292ED15BD1DB4F67`）。旧附件 digest 作废，发行说明同步更新。
+- README 增：CI 徽章、界面预览（概览 / 天梯两张）、数据来源与免责段、测试段 CI 说明、目录结构 `.github/workflows`、英文段 CI 与截图说明。
+- 截图存 `docs/screenshots/`，用仓库自带示例配置 `tests/support.py` 的 `CONFIGS["D"]` 渲染；渲染时把 `APPDATA` 指到临时目录，不读写开发者本机配置，机型均为虚构。
+
+### 验证
+- 本机全量：378 passed / 20 subtests（16.95s）。
+- 新安装包实测：静默安装 → `PCInsight.exe --selftest <输出路径>` 退出码 0、`ok=true`、报告 51,012 B、含 609 条快照与 i5-14600KF 识别 → `uninstall_launcher.vbs -Silent` 卸载，目录与 HKCU 卸载项均消失。
+- `PCInsight-Setup.exe` 属性：文件版本 2.6.9.0、产品版本 2.6.9.0、产品名「电脑智评 PCInsight」、说明「电脑智评 PCInsight V2.6.9 安装程序」。
+
 ## 未发布（开源分发收口：首个 Release + 测试可复现）- 2026-12-14（基线 v2.6.9）
 
 ### 变更

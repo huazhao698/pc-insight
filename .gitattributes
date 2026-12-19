@@ -1,0 +1,10 @@
+# 图片与二进制：不做文本换行转换，避免仓库里的 png / ico / exe 被改坏
+*.png binary
+*.jpg binary
+*.ico binary
+*.exe binary
+*.db binary
+
+# YAML：统一 LF，CI 里不会被改成 CRLF
+*.yml text eol=lf
+*.yaml text eol=lf

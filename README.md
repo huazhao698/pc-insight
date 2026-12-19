@@ -1,5 +1,7 @@
 ﻿# 电脑智评 PCInsight
 
+[![tests](https://github.com/huazhao698/pc-insight/actions/workflows/tests.yml/badge.svg)](https://github.com/huazhao698/pc-insight/actions/workflows/tests.yml)
+
 Windows 本机硬件检测与配置评测工具：一键读取 CPU / 显卡 / 内存 / 主板 / 硬盘 / 显示器，给出 12 项分项评分与升级建议，内置六类硬件天梯、DIY 行情与价格快照，可导出完整 HTML 报告。全部在本机运行，不登录、不上传数据。
 
 > 版本 **v2.6.9** · 许可证 **GPL-3.0** · 平台 **Windows 10 / 11（x64）** · 运行时只用 Python 标准库
@@ -17,6 +19,18 @@ Windows 本机硬件检测与配置评测工具：一键读取 CPU / 显卡 / �
 | 硬件天梯 | CPU / 显卡 / 主板 / 内存 / 电源 / 散热器六类榜单，搜索、联动对比、我的收藏、目标价提醒；价格 / 基线 / 30天低三列紧跟型号，价格单元格自带性质标签 |
 | 性能评测 | CPU / GPU 分项目成绩与相对位置（样本数、超过比例、与最佳差距、可信度），规则型瓶颈分析逐条给出结论、依据、来源与可能误判 |
 | 报告 | 一键生成离线可看的 HTML 评测报告，含雷达图、功耗与帧率预估、方案与行情出处 |
+
+## 界面预览
+
+概览与评测（示例配置，12 项分项评分与评语）：
+
+![概览与评测](docs/screenshots/overview.png)
+
+硬件天梯（六类榜单，价格带性质标签，缺价显示 `—`）：
+
+![硬件天梯](docs/screenshots/tier.png)
+
+> 截图用仓库自带的示例配置（`tests/support.py` 里的 `CONFIGS["D"]`）渲染，机型信息是虚构的，不含任何人的真实机器数据。
 
 ## 快速开始
 
@@ -210,6 +224,7 @@ data/                   榜单、行情、价格快照、来源映射与基准�
 docs/                   数据字典、基准口径、导入与备份规则
 tests/                  回归测试（pytest，21 个文件）
 assets/                 图标与版本资源
+.github/workflows/      CI：Windows + Python 3.12 跑 pytest，并检查工作区未被污染
 detect_config.ps1       硬件检测脚本
 build.ps1               主程序构建
 build_installer.ps1     安装包构建
@@ -252,6 +267,8 @@ python -m pytest tests -q
 
 当前基线：**378 passed / 20 subtests**（21 个测试文件，约 22 秒）。20 个 subtests 来自 `tests/test_universal.py` 的 `unittest` 子测试，单独计数，不并入 passed。测试覆盖缺价口径、价格性质门禁、桥接表、型号匹配、报告章节顺序与 GUI 隔离读写。
 
+每次 push 与 PR 都会在 GitHub Actions（Windows + Python 3.12）上跑同一套用例（`.github/workflows/tests.yml`），并额外校验两件事：干净克隆里没有 `data/hardware.db` 与私有配置；跑完也不会在仓库里留下 `data/hardware.db`、不改动任何被跟踪文件。徽章见页首。
+
 ## 已知边界
 
 - 只支持 Windows；其他平台未适配。
@@ -260,6 +277,15 @@ python -m pytest tests -q
 - 报告行情库 24 条目前都没有结构化性质字段，真实报告只会显示「性质未标注」；要出现真正的媒体 / 挂牌 / 成交标签，需要数据侧补字段或人工审核填桥接表。
 - 天梯内存有 71 组同名不同规格，价格按型号名采集、无法归属到具体规格，价格列显示 `—`（详情里给出记录值与原因）；要精确到容量的价格只能看「实时行情」页。
 - 程序未做代码签名，首次运行可能被安全软件提示。
+
+## 数据来源与免责
+
+- 分项评分与评语来自本机读取的硬件 + 公开基准成绩（`data/benchmarks_pcdev004.json`；口径定义见 `docs/pcdev004_benchmark_definitions.md`），不是厂商宣传值，也不含付费数据。
+- 天梯规格来自厂商公开文档；价格快照来自 ZOL 产品库与公开媒体参考价，来源对记录在 `data/price_sources.json`，采集日期写在 `data/tier_prices.json` 的 `updatedAt`。
+- 价格是**参考价，不是实时成交价**，也不构成购买建议；下单前以商家页面为准。
+- 升级方案的整机推荐价由单价求和得到，各配件单价可能来自不同日期，只用于估算。
+- 报告里的帧率、功耗是经验模型预估，标了「预估」的都不是实测值。
+- 覆盖率是刻意保守的：2116 行榜单里只有 150 行能严格匹配到可采集型号，其余价格显示 `—`；宁可缺价，也不按相似型号猜价。
 
 ## 隐私
 
@@ -287,5 +313,6 @@ GNU General Public License v3.0，见 [LICENSE](LICENSE)。衍生作品须同样
 - Build: `build.ps1` for the exe, `build_installer.ps1` for the installer (see `BUILD.md`).
 - Price semantics: tier cells look like `334 元·参考` (`参考` media reference, `店铺` retail listing, `成交` recorded deal, `待核` unverified source); the HTML report only shows a confirmed nature when the record carries valid structured fields, otherwise `性质未标注`. Missing prices show `—`, never `¥0` or an estimate.
 - Principles: scores come only from public benchmarks or real measurements; missing data is shown as unknown; nothing is uploaded.
-- Tests: `python -m pytest tests -q` — 378 passed / 20 subtests.
+- Tests: `python -m pytest tests -q` — 378 passed / 20 subtests. Every push and pull request runs the same suite on Windows + Python 3.12 via GitHub Actions, including a check that a clean clone carries no local database and that the run leaves the worktree untouched.
+- Screenshots in `docs/screenshots/` are rendered from the demo config in `tests/support.py` (`CONFIGS["D"]`), not from anyone's real machine.
 - License: GPL-3.0.
