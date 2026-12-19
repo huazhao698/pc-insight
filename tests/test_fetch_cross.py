@@ -112,3 +112,13 @@ def test_report_shows_cross_line():
 def test_report_without_cross_has_no_line():
     html = sections_price.render(_Model(_item()))
     assert "另站对照" not in html
+
+
+def test_source_text_does_not_repeat_source_name():
+    """口径本身带来源名时，来源列不能拼成「ZOL·ZOL参考报价」。"""
+    import app
+    assert app.App._price_source_text({"source": "ZOL", "price_basis": "ZOL参考报价"}) == "ZOL参考报价"
+    assert app.App._price_source_text({"source": "京东", "price_basis": "电商挂价"}) == "京东·电商挂价"
+    txt = app.App._price_source_text({"source": "京东", "price_basis": "电商挂价",
+                                      "cross": {"price": 3749}})
+    assert txt.endswith("另站 ¥3,749")

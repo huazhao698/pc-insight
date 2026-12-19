@@ -2512,7 +2512,11 @@ class App:
         txt = str(it.get("source", "") or "")
         basis = str(it.get("price_basis") or "")
         if basis and basis not in txt:
-            txt = (txt + "·" + basis) if txt else basis
+            # 口径本身已带来源名（ZOL参考报价）时不再拼出「ZOL·ZOL参考报价」
+            if txt and basis.lower().startswith(txt.lower()):
+                txt = basis
+            else:
+                txt = (txt + "·" + basis) if txt else basis
         ref = it.get("zol_ref")
         xc = it.get("cross")
         if isinstance(xc, dict) and xc.get("price") not in (None, ""):
