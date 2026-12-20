@@ -1,4 +1,15 @@
-# 更新日志
+## 未发布（仓库首页改版）- 2026-12-20
+
+### 变更
+- README 顶部改为居中标题 + 一句定位语 + 5 个动态徽章（release / tests / stars / last-commit / platform），徽章与勋章链接全部逐个抓取校验，避免 404 占位图。
+- 新增「勋章」区：8 个 for-the-badge 中文勋章（首个公开发行 v2.6.9、本地运行零上传、0 个第三方库、离线 HTML 可看、六类天梯 2116 行、六类 24 项实时行情、398 条测试全绿、GPL-3.0），并注明勋章是按仓库实际状态打的标签。
+- 新增「项目数据」表：版本、代码规模（70 个 Python 文件 / 17,600 行）、测试（398 条 + 20 子测试 / 23 个测试文件）、天梯 2116 行分类拆分、行情 24 项口径构成、609 条价格快照、发行包体积、运行时依赖 0、提交 33 次。
+- 修正正文里过时的测试基线（378 → 398 passed、21 → 23 个测试文件）。
+- 仓库元数据：补充 11 个 topics（windows / hardware / hardware-monitoring / pc-build / benchmark / python / tkinter / system-information / price-tracker / diy-pc / desktop-app），简介改为含「本地运行、零上传」。
+
+### 校验
+- 12 个 shields 徽章逐个抓取：HTTP 200 且正文不是「badge not found」（GPL-3.0 的连字符需写成 `GPL--3.0`，否则 shields 按 4 段路径解析直接给 404 图）。
+- GitHub 页面实看：徽章行与勋章墙均正常出图，无占位图。
 
 ## 未发布（接入第二来源对照价）- 2026-12-19（第五次构建）
 
