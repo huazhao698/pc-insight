@@ -1,10 +1,51 @@
+<div align="center">
+
 # 电脑智评 PCInsight
 
+**Windows 本机硬件检测 · 12 项配置评分 · 六类硬件天梯 · 实时行情 · 离线 HTML 报告**
+
+[![Release](https://img.shields.io/github/v/release/huazhao698/pc-insight?style=flat-square&label=release&color=2f81f7)](https://github.com/huazhao698/pc-insight/releases/latest)
 [![tests](https://github.com/huazhao698/pc-insight/actions/workflows/tests.yml/badge.svg)](https://github.com/huazhao698/pc-insight/actions/workflows/tests.yml)
+[![Stars](https://img.shields.io/github/stars/huazhao698/pc-insight?style=flat-square&color=dbab09)](https://github.com/huazhao698/pc-insight/stargazers)
+[![Last commit](https://img.shields.io/github/last-commit/huazhao698/pc-insight?style=flat-square&color=8957e5)](https://github.com/huazhao698/pc-insight/commits/main)
+[![Downloads](https://img.shields.io/github/downloads/huazhao698/pc-insight/total?style=flat-square&color=3fb950)](https://github.com/huazhao698/pc-insight/releases)
+
+</div>
 
 Windows 本机硬件检测与配置评测工具：一键读取 CPU / 显卡 / 内存 / 主板 / 硬盘 / 显示器，给出 12 项分项评分与升级建议，内置六类硬件天梯、DIY 行情与价格快照，可导出完整 HTML 报告。全部在本机运行，不登录、不上传数据。
 
 > 版本 **v2.6.9** · 许可证 **GPL-3.0** · 平台 **Windows 10 / 11（x64）** · 运行时只用 Python 标准库
+
+## 勋章
+
+<p align="center">
+  <img src="https://img.shields.io/badge/%E9%A6%96%E4%B8%AA%E5%85%AC%E5%BC%80%E5%8F%91%E8%A1%8C-v2.6.9-2f81f7?style=for-the-badge" alt="首个公开发行版">
+  <img src="https://img.shields.io/badge/%E9%9A%90%E7%A7%81-%E6%9C%AC%E5%9C%B0%E8%BF%90%E8%A1%8C%20%C2%B7%20%E9%9B%B6%E4%B8%8A%E4%BC%A0-1f6feb?style=for-the-badge&logo=shieldcheck&logoColor=white" alt="本地运行零上传">
+  <img src="https://img.shields.io/badge/%E4%BE%9D%E8%B5%96-0%20%E4%B8%AA%E7%AC%AC%E4%B8%89%E6%96%B9%E5%BA%93-2ea043?style=for-the-badge&logo=python&logoColor=white" alt="零第三方依赖">
+  <img src="https://img.shields.io/badge/%E6%8A%A5%E5%91%8A-%E7%A6%BB%E7%BA%BF%20HTML%20%E5%8F%AF%E7%9C%8B-8957e5?style=for-the-badge&logo=googlechrome&logoColor=white" alt="离线报告">
+</p>
+<p align="center">
+  <img src="https://img.shields.io/badge/%E7%A1%AC%E4%BB%B6%E5%A4%A9%E6%A2%AF-6%20%E7%B1%BB%202116%20%E8%A1%8C-d29922?style=for-the-badge&logo=chartdotjs&logoColor=white" alt="六类天梯 2116 行">
+  <img src="https://img.shields.io/badge/%E5%AE%9E%E6%97%B6%E8%A1%8C%E6%83%85-6%20%E7%B1%BB%2024%20%E9%A1%B9-db6d28?style=for-the-badge&logo=cashapp&logoColor=white" alt="六类 24 项实时行情">
+  <img src="https://img.shields.io/badge/%E6%B5%8B%E8%AF%95-398%20%E6%9D%A1%E5%85%A8%E7%BB%BF-3fb950?style=for-the-badge&logo=githubactions&logoColor=white" alt="398 条测试全绿">
+  <img src="https://img.shields.io/badge/%E8%AE%B8%E5%8F%AF%E8%AF%81-GPL-3.0-a371f7?style=for-the-badge&logo=gnu&logoColor=white" alt="GPL-3.0">
+</p>
+
+> 勋章是按当前仓库实际状态打的标签（版本、测试条数、数据行数均由本仓库数据生成），不是奖项背书。
+
+## 项目数据
+
+| 指标 | 数值 | 说明 |
+| --- | --- | --- |
+| 发行版本 | v2.6.9（首个公开发行版） | 单 EXE + 安装包，未做代码签名 |
+| 代码规模 | 70 个 Python 文件 · 17,600 行 | `scripts/` 38 个 + `tests/` 23 个 + 安装器 |
+| 测试 | 398 条用例 + 20 个子测试 · 23 个测试文件 | CI：Windows + Python 3.12，含干净克隆门禁 |
+| 硬件天梯 | 6 类 2116 行 | CPU 509 / 显卡 513 / 主板 406 / 内存 289 / 电源 249 / 散热器 150 |
+| 实时行情 | 6 类 24 项 | 14 项 ZOL 当日实测（电商挂价 / 参考报价两档口径）+ 7 项另站对照 |
+| 价格快照 | 609 条 | 2026-12-13 采集，页面明确标注「非实时」 |
+| 发行包 | 安装包 21.8 MB · 免安装 12.1 MB | SHA256 随 Release 附件公布 |
+| 运行时依赖 | 0 | 仅 Python 标准库 + 系统自带 PowerShell |
+| 提交 | 33 次 | `main` 分支保护：必需 CI 检查通过 |
 
 ## 功能
 
@@ -281,7 +322,7 @@ powershell -ExecutionPolicy Bypass -File build_installer.ps1   # release\<版本
 python -m pytest tests -q
 ```
 
-当前基线：**378 passed / 20 subtests**（21 个测试文件，约 22 秒）。20 个 subtests 来自 `tests/test_universal.py` 的 `unittest` 子测试，单独计数，不并入 passed。测试覆盖缺价口径、价格性质门禁、桥接表、型号匹配、报告章节顺序与 GUI 隔离读写。
+当前基线：**398 passed / 20 subtests**（23 个测试文件，约 16 秒）。20 个 subtests 来自 `tests/test_universal.py` 的 `unittest` 子测试，单独计数，不并入 passed。测试覆盖缺价口径、价格性质门禁、桥接表、型号匹配、报告章节顺序与 GUI 隔离读写。
 
 每次 push 与 PR 都会在 GitHub Actions（Windows + Python 3.12）上跑同一套用例（`.github/workflows/tests.yml`），并额外校验两件事：干净克隆里没有 `data/hardware.db` 与私有配置；跑完也不会在仓库里留下 `data/hardware.db`、不改动任何被跟踪文件。徽章见页首。
 
@@ -329,6 +370,6 @@ GNU General Public License v3.0，见 [LICENSE](LICENSE)。衍生作品须同样
 - Build: `build.ps1` for the exe, `build_installer.ps1` for the installer (see `BUILD.md`).
 - Price semantics: tier cells look like `334 元·参考` (`参考` media reference, `店铺` retail listing, `成交` recorded deal, `待核` unverified source); the HTML report only shows a confirmed nature when the record carries valid structured fields, otherwise `性质未标注`. Missing prices show `—`, never `¥0` or an estimate.
 - Principles: scores come only from public benchmarks or real measurements; missing data is shown as unknown; nothing is uploaded.
-- Tests: `python -m pytest tests -q` — 378 passed / 20 subtests. Every push and pull request runs the same suite on Windows + Python 3.12 via GitHub Actions, including a check that a clean clone carries no local database and that the run leaves the worktree untouched.
+- Tests: `python -m pytest tests -q` — 398 passed / 20 subtests. Every push and pull request runs the same suite on Windows + Python 3.12 via GitHub Actions, including a check that a clean clone carries no local database and that the run leaves the worktree untouched.
 - Screenshots in `docs/screenshots/` are rendered from the demo config in `tests/support.py` (`CONFIGS["D"]`), not from anyone's real machine.
 - License: GPL-3.0.
