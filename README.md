@@ -8,7 +8,7 @@
 [![tests](https://github.com/huazhao698/pc-insight/actions/workflows/tests.yml/badge.svg)](https://github.com/huazhao698/pc-insight/actions/workflows/tests.yml)
 [![Stars](https://img.shields.io/github/stars/huazhao698/pc-insight?style=flat-square&color=dbab09)](https://github.com/huazhao698/pc-insight/stargazers)
 [![Last commit](https://img.shields.io/github/last-commit/huazhao698/pc-insight?style=flat-square&color=8957e5)](https://github.com/huazhao698/pc-insight/commits/main)
-[![Downloads](https://img.shields.io/github/downloads/huazhao698/pc-insight/total?style=flat-square&color=3fb950)](https://github.com/huazhao698/pc-insight/releases)
+[![Platform](https://img.shields.io/badge/platform-Windows%2010%20%2F%2011%20x64-0078d6?style=flat-square&logo=windows&logoColor=white)](https://github.com/huazhao698/pc-insight/releases/latest)
 
 </div>
 
