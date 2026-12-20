@@ -28,7 +28,7 @@ Windows 本机硬件检测与配置评测工具：一键读取 CPU / 显卡 / �
   <img src="https://img.shields.io/badge/%E7%A1%AC%E4%BB%B6%E5%A4%A9%E6%A2%AF-6%20%E7%B1%BB%202116%20%E8%A1%8C-d29922?style=for-the-badge&logo=chartdotjs&logoColor=white" alt="六类天梯 2116 行">
   <img src="https://img.shields.io/badge/%E5%AE%9E%E6%97%B6%E8%A1%8C%E6%83%85-6%20%E7%B1%BB%2024%20%E9%A1%B9-db6d28?style=for-the-badge&logo=cashapp&logoColor=white" alt="六类 24 项实时行情">
   <img src="https://img.shields.io/badge/%E6%B5%8B%E8%AF%95-398%20%E6%9D%A1%E5%85%A8%E7%BB%BF-3fb950?style=for-the-badge&logo=githubactions&logoColor=white" alt="398 条测试全绿">
-  <img src="https://img.shields.io/badge/%E8%AE%B8%E5%8F%AF%E8%AF%81-GPL-3.0-a371f7?style=for-the-badge&logo=gnu&logoColor=white" alt="GPL-3.0">
+  <img src="https://img.shields.io/badge/%E8%AE%B8%E5%8F%AF%E8%AF%81-GPL--3.0-a371f7?style=for-the-badge&logo=gnu&logoColor=white" alt="GPL-3.0">
 </p>
 
 > 勋章是按当前仓库实际状态打的标签（版本、测试条数、数据行数均由本仓库数据生成），不是奖项背书。
