@@ -99,8 +99,50 @@ DETAIL_JS = r"""
 })()
 """
 
+# ---- 京东详情页（item.jd.com）：标题 .sku-name、价格 .summary-price .p-price .price、
+# 已选规格 .choose-attr .selected / .sku-item.selected。京东不带「已选：」字样时
+# sku 为空，verify_detail 会退回按标题核对。
+JD_DETAIL_READY = ("(function(){"
+                   "return !!(document.querySelector('.sku-name,#name h1,"
+                   ".summary-price .p-price .price,.p-price .price,#jd-price')"
+                   "||(document.querySelector('h1')&&"
+                   "(document.querySelector('h1').innerText||'').trim().length>6))})()")
 
-# 页面内提取：结构化选择器优先，再用「商品链接锚点 + 就近价格」兜底抗改版
+JD_SKU_READY = ("(function(){var s=document.querySelector("
+                "'.choose-attr .selected,.sku-item.selected,"
+                "[class*=\"sku\" i] [class*=\"selected\" i]');"
+                "return !!(s&&(s.innerText||'').trim().length>1)})()")
+
+JD_DETAIL_JS = r"""
+(function(){
+  function tx(el){return el?(el.innerText||'').replace(/\s+/g,' ').trim():''}
+  var title='', i;
+  var ts=['#name h1','.sku-name','#itemName','h1'];
+  for(i=0;i<ts.length && !title;i++){var e=document.querySelector(ts[i]); if(e) title=tx(e);}
+  if(!title) title=(document.title||'').replace(/\s*-\s*京东.*$/,'');
+  var price='';
+  var ps=['.summary-price .p-price .price','.p-price .price','#jd-price',
+          '.summary-price .price','.J-summary-price .price','.price'];
+  for(i=0;i<ps.length && !price;i++){var pe=document.querySelector(ps[i]); if(pe) price=tx(pe);}
+  var skus=[], nodes=document.querySelectorAll('.choose-attr .selected,.sku-item.selected,[class*="sku" i] [class*="selected" i]');
+  for(i=0;i<nodes.length && skus.length<8;i++){
+    var s=tx(nodes[i]); if(s && skus.indexOf(s)<0) skus.push(s);
+  }
+  return {t:title, sku:skus.join(' | '), price:price};
+})()
+"""
+
+DETAIL_SPECS = {
+    "taobao": {"ready": DETAIL_READY, "sku_ready": SKU_READY, "js": DETAIL_JS},
+    "jd": {"ready": JD_DETAIL_READY, "sku_ready": JD_SKU_READY, "js": JD_DETAIL_JS},
+}
+
+
+def detail_spec(site):
+    """取某站的详情页选择器；未知站点退回淘宝那套（选择器更宽松，能兜住）。"""
+    return DETAIL_SPECS.get((site or "taobao").lower(), DETAIL_SPECS["taobao"])
+
+
 EXTRACT_JS = r"""
 (function(){
   var out=[], seen={}, i, j;
@@ -513,7 +555,16 @@ def sku_check(model, sku):
     return True, ""
 
 
-def verify_detail(page, model, hit, settle=12.0):
+def _detail_blocked(text):
+    """详情页本身是登录页 / 验证页：不能当规格证据。"""
+    t = str(text or "")
+    if not t:
+        return False
+    return any(w in t for w in ("欢迎登录", "请登录", "安全验证", "滑动验证",
+                                "risk_handler", "访问受限"))
+
+
+def verify_detail(page, model, hit, settle=12.0, site=None):
     """打开商品详情页，核对「已选规格 + 当前价」是不是这个型号。
 
     商家常把多个型号挂一条链接，外面只显示最低价那个型号的价。搜索结果侧只能靠
@@ -524,6 +575,7 @@ def verify_detail(page, model, hit, settle=12.0):
     url = (hit or {}).get("url") or ""
     if not url:
         return {"status": "unverified", "reason": "没有商品链接"}
+    spec = detail_spec(site or (hit or {}).get("site"))
     try:
         page.navigate(url)
     except Exception as e:
@@ -532,16 +584,16 @@ def verify_detail(page, model, hit, settle=12.0):
     data = None
     for attempt in range(3):
         try:
-            page.wait_for(DETAIL_READY, timeout=settle)
+            page.wait_for(spec["ready"], timeout=settle)
         except Exception:
             pass
         if attempt == 0:
             try:
-                page.wait_for(SKU_READY, timeout=min(12.0, settle))
+                page.wait_for(spec["sku_ready"], timeout=min(12.0, settle))
             except Exception:
                 pass
         try:
-            data = page.eval(DETAIL_JS)
+            data = page.eval(spec["js"])
         except Exception:
             data = None
         if isinstance(data, dict) and (data.get("sku") or "").strip():
@@ -554,6 +606,9 @@ def verify_detail(page, model, hit, settle=12.0):
         return {"status": "unverified", "reason": "详情页没渲染出规格"}
     title = (data.get("t") or "").strip()
     sku = (data.get("sku") or "").strip()
+    if _detail_blocked("%s %s" % (title, sku)):
+        # 京东未登录时商品页会直接跳「京东-欢迎登录」，淘宝偶尔会跳验证页
+        return {"status": "unverified", "reason": "详情页要求登录或验证", "sku": sku}
     if not title and not sku:
         return {"status": "unverified", "reason": "详情页没有标题与规格"}
 
@@ -671,7 +726,7 @@ def fetch_site(browser, site, names, progress=None, stop=None,
                 if stop is not None and stop.is_set():
                     break
                 if verify:
-                    v = verify_detail(page, name, hit, settle=settle)
+                    v = verify_detail(page, name, hit, settle=settle, site=site)
                     if v.get("status") == "reject":
                         LOG.info("详情页否决 %s：%s（%s）", name, v.get("reason"),
                                  hit.get("url"))

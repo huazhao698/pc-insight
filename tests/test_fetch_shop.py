@@ -459,3 +459,49 @@ def test_is_multi_model_catches_speed_list_and_used_sticks():
     t = "拆机内存条DDR5 4800 5200 5600 6000 6400 16G X2 台式机"
     assert F.is_multi_model("DDR5 16G x2 (32G) 套条", t) is True
     assert F.match_title("DDR5 16G x2 (32G) 套条", t) is False
+
+def test_verify_detail_uses_jd_spec_for_jd_hits():
+    class Page:
+        def __init__(self, data):
+            self.data = data
+            self.exprs = []
+
+        def navigate(self, url):
+            pass
+
+        def wait_for(self, expr, timeout=12):
+            self.exprs.append(expr)
+            return True
+
+        def eval(self, expr):
+            self.exprs.append(expr)
+            return self.data
+
+    pg = Page({"t": "影驰RTX 5070Ti 星曜 NOX OC 16G 显卡",
+               "sku": "RTX 5070 Ti 星曜 NOX OC", "price": "￥10,499.00"})
+    hit = {"price": 10499, "url": "https://item.jd.com/10176946778865.html", "site": "jd"}
+    v = F.verify_detail(pg, "RTX 5070 Ti 16G", hit, settle=3.0)
+    assert v["status"] == "ok"
+    assert F.JD_DETAIL_READY in pg.exprs, "京东应使用京东的详情页就绪条件"
+    assert F.JD_DETAIL_JS in pg.exprs
+    assert F.DETAIL_READY not in pg.exprs
+
+
+def test_verify_detail_marks_login_wall_as_unverified():
+    class Page:
+        def __init__(self, data):
+            self.data = data
+
+        def navigate(self, url):
+            pass
+
+        def wait_for(self, expr, timeout=12):
+            return True
+
+        def eval(self, expr):
+            return self.data
+
+    hit = {"price": 10999, "url": "https://item.jd.com/x.html", "site": "jd"}
+    v = F.verify_detail(Page({"t": "京东-欢迎登录", "sku": "", "price": ""}),
+                        "RTX 5070 Ti 16G", hit, settle=1.0)
+    assert v["status"] == "unverified" and "登录" in v["reason"]
