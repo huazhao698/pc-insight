@@ -345,6 +345,28 @@ class ReportModel:
                 if len(sku) > 17:
                     sku = sku[:17] + "…"
                 cross_txt = f"{xp:,}" + (f"（{sku}）" if sku else "")
+        # 电商实时价明细：两站都列，链接指向当前取价的那一条（点得进去自己核价）
+        shop_txt = shop_link = ""
+        shop_sites = []
+        sh = it.get("shop")
+        if isinstance(sh, dict) and sh:
+            bits = []
+            for key, label in (("taobao", "淘宝"), ("jd", "京东")):
+                h = sh.get(key)
+                if not isinstance(h, dict):
+                    continue
+                try:
+                    p = int(h.get("price"))
+                except (TypeError, ValueError):
+                    continue
+                if p <= 0:
+                    continue
+                bits.append((label, p, str(h.get("url") or "")))
+            if bits:
+                bits.sort(key=lambda b: b[1])
+                shop_sites = [b[0] for b in bits]
+                shop_txt = " / ".join("%s¥%s" % (l, format(p, ",")) for l, p, _ in bits)
+                shop_link = bits[0][2]
         nature = nature_of(it)
         bridge = self.bridge_map.get((cat, str(it.get("name") or "")))
         return {
@@ -356,6 +378,7 @@ class ReportModel:
             "is_live": is_live, "plat": plat, "src_raw": src_raw,
             "basis_txt": basis_txt, "dealer_txt": dealer_txt,
             "cross_txt": cross_txt,
+            "shop_txt": shop_txt, "shop_link": shop_link, "shop_sites": shop_sites,
             "nature": nature, "nature_label": nature["nature_label"],
             "nature_tone": nature["tone"], "nature_trusted": nature["trusted"],
             "bridge_text": self._bridge_text(bridge), "bridge": bridge,
@@ -381,6 +404,22 @@ class ReportModel:
         if ev.get("date"):
             txt += "，%s" % ev["date"]
         return txt + "），不参与原价与总价"
+
+    def price_shop_note(self):
+        """电商实时价的站点/时间说明；本轮没有电商价时返回空串。"""
+        at = str(self.meta.get("shop_fetched_at") or "")
+        sites = self.meta.get("shop_sites") or []
+        reason = str(self.meta.get("shop_reason") or "")
+        if not at and not sites and not reason:
+            return ""
+        label = "、".join({"taobao": "淘宝", "jd": "京东"}.get(s, str(s)) for s in sites) or "淘宝/京东"
+        txt = "现价口径：电商实时价 → ZOL 电商挂价 → ZOL 参考报价 → 内置基线。"
+        txt += "电商实时价是你自己的 %s 账号登录后抓到的在售挂价" % label
+        txt += ("（%s）" % at) if at else ""
+        txt += "，两站都有价时取较低一侧，明细见来源格。"
+        if reason:
+            txt += "本次电商抓取未完成：%s。" % reason
+        return txt
 
     # ---------------------------------------------------------------- 雷达
     def radar_view(self):

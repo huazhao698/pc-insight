@@ -218,8 +218,25 @@ def load_builtin_data():
             pass
     return prices, load_peripheral_doc()
 
-# ================= 实时行情 (ZOL 抓取 + 临时目录缓存) =================
-LIVE_CACHE = os.path.join(tempfile.gettempdir(), "pc_config_helper_live.json")
+# ================= 实时行情 (ZOL 抓取 + 缓存) =================
+def _persist_cache(name, legacy_name):
+    """行情缓存放用户数据目录，别放临时目录。
+
+    原来两个缓存都在 %TEMP%：磁盘清理、重启后临时目录被清，用户就会看到
+    「刚抓的行情又变回基线价」。迁到 %APPDATA%\\pc_config_helper\\ 后每人一份、
+    卸载时才删；旧临时文件存在且新文件还没有时，顺手搬一次。
+    """
+    path = os.path.join(APP_DATA_DIR, name)
+    legacy = os.path.join(tempfile.gettempdir(), legacy_name)
+    try:
+        if not os.path.exists(path) and os.path.exists(legacy):
+            os.makedirs(APP_DATA_DIR, exist_ok=True)
+            shutil.copyfile(legacy, path)
+    except Exception:
+        LOG.debug("旧行情缓存迁移失败（忽略）", exc_info=True)
+    return path
+
+LIVE_CACHE = _persist_cache("live_cache.json", "pc_config_helper_live.json")
 
 def _load_live_cache():
     """读取上次实时抓取缓存: {fetched_at, items:{name:{cur,source,...}}}"""
@@ -301,7 +318,7 @@ def apply_cross(prices, cross, fetched_at=""):
     return n
 
 # ---- 电商实时价（淘宝/京东登录态，现价最高优先级） ----
-SHOP_CACHE = os.path.join(tempfile.gettempdir(), "pc_config_helper_shop.json")
+SHOP_CACHE = _persist_cache("shop_cache.json", "pc_config_helper_shop.json")
 
 def _load_shop_cache():
     """上次的淘宝/京东实时价快照；没有就返回 None（不伪造）"""
@@ -320,6 +337,16 @@ def _save_shop_cache(shop):
             json.dump(shop, f, ensure_ascii=False)
     except Exception:
         LOG.debug("电商实时价缓存写入失败", exc_info=True)
+
+def merge_shop(old, new, keep_sites=None):
+    """把本轮电商价并进旧快照（按站划分：本轮抓过的站以本轮为准）。
+
+    不这么做的话，登录淘宝后只抓淘宝，会把京东那条价从条目里挤掉，
+    明明京东更低却只能拿淘宝价当现价。
+    """
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import fetch_shop
+    return fetch_shop.merge_shop(old, new, keep_sites=keep_sites)
 
 def apply_shop(prices, shop):
     """合并淘宝/京东实时价：覆盖 cur，并记下两站明细。
@@ -364,8 +391,10 @@ def refresh_live_prices(prices, progress=None, stop=None):
             import fetch_shop
             shop = fetch_shop.fetch_shop_prices(sites=sites, progress=progress, stop=stop)
             if shop.get("items"):
-                n2 = apply_shop(prices, shop)
-                _save_shop_cache(shop)
+                # 与旧快照按站合并：本轮抓的是全部已登录站，keep 为空
+                merged = merge_shop(_load_shop_cache(), shop, keep_sites=[])
+                n2 = apply_shop(prices, merged)
+                _save_shop_cache(merged)
                 prices["meta"]["shop_merged"] = n2
             else:
                 prices["meta"]["shop_reason"] = shop.get("reason", "")
@@ -3050,9 +3079,15 @@ class App:
 
             shop = fetch_shop.fetch_shop_prices(sites=[site], browser=br,
                                                 progress=prog, stop=self._login_stop)
-            n = apply_shop(self.prices, shop) if shop.get("items") else 0
+            merged = shop
+            n = 0
             if shop.get("items"):
-                _save_shop_cache(shop)
+                # 只抓了这一个站：另一个站仍在登录态时保留它的旧命中，
+                # 否则 merge 完只剩单站价，两站取低就失效了
+                keep = [s for s in session_login.logged_in_sites() if s != site]
+                merged = merge_shop(_load_shop_cache(), shop, keep_sites=keep)
+                n = apply_shop(self.prices, merged)
+                _save_shop_cache(merged)
             self.push_ui(self._on_login_done, site, True, shop.get("reason", ""), n)
         except Exception as e:
             LOG.exception("登录/抓价线程异常")

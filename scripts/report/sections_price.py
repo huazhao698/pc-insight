@@ -31,6 +31,11 @@ def render(model):
             else:
                 src_cell = (f'<b style="color:#c3cbdb;font-weight:600;">{esc(it["src_raw"])}</b><br>'
                             f'<span class="dim">{esc(tag)}</span>')
+            if it.get("shop_txt"):
+                cells = esc(it["shop_txt"])
+                if it.get("shop_link"):
+                    cells = f'<a href="{esc(it["shop_link"])}" target="_blank">{cells}</a>'
+                src_cell += f'<div class="dim">电商实时 {cells}</div>'
             if it.get("dealer_txt"):
                 src_cell += f'<div class="dim">经销商 {esc(it["dealer_txt"])}</div>'
             if it.get("cross_txt"):
@@ -76,4 +81,10 @@ def render(model):
         </div>"""
     if not cards:
         cards = '<div class="card">行情库为空，暂时无法展示行情。</div>'
+    try:
+        note = model.price_shop_note()
+    except Exception:
+        note = ""
+    if note:
+        cards = ('<div class="card"><div class="dim" style="line-height:1.7;">%s</div></div>' % esc(note)) + cards
     return cards

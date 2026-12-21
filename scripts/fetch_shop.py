@@ -470,6 +470,62 @@ def summarize(item_hits):
     }
 
 
+def merge_shop(old, new, keep_sites=None):
+    """把本轮抓取并进旧快照，避免「只登录一个站就把另一站的价冲掉」。
+
+    起因：登录淘宝后只抓淘宝，`apply_shop` 会用单站结果覆盖 `shop` 字段，
+    于是京东那条价从条目里消失，`summarize` 也就只能拿淘宝价当现价——
+    即使京东更低。合并语义按站划分：
+
+    - 本轮抓过的站：以本轮为准（该站这轮没抓到就不再有价，不保留陈旧值）；
+    - ``keep_sites``（本轮没抓、登录态仍在的站）：保留旧命中；
+    - 其余旧站：丢弃（已退出登录）。
+
+    返回与 `fetch_shop_prices` 同构的字典，可直接交给 `apply_shop`。
+    """
+    new = new if isinstance(new, dict) else {}
+    old = old if isinstance(old, dict) else {}
+    new_items = new.get("items") if isinstance(new.get("items"), dict) else {}
+    old_items = old.get("items") if isinstance(old.get("items"), dict) else {}
+    fetched = [s for s in (new.get("sites") or []) if s]
+    keep = [s for s in (keep_sites or []) if s and s not in fetched]
+
+    items = {}
+    carried = 0
+    for name in list(old_items.keys()) + [n for n in new_items if n not in old_items]:
+        hits = {}
+        oh = old_items.get(name) if isinstance(old_items.get(name), dict) else {}
+        nh = new_items.get(name) if isinstance(new_items.get(name), dict) else {}
+        for site in keep:
+            if isinstance(oh.get(site), dict):
+                hits[site] = oh[site]
+                carried += 1
+        for site, hit in nh.items():
+            if isinstance(hit, dict):
+                hits[site] = hit
+        if hits:
+            items[name] = hits
+
+    sites = []
+    for s in ("taobao", "jd"):
+        if any(s in h for h in items.values()):
+            sites.append(s)
+    for s in list(new.get("sites") or []):
+        if s and s not in sites:
+            sites.append(s)
+    res = dict(new)
+    res.update({
+        "items": items,
+        "sites": sites,
+        "ok": len(items),
+        "total": new.get("total") or old.get("total") or 0,
+        "ended_at": new.get("ended_at") or old.get("ended_at", ""),
+        "notes": dict(new.get("notes") or {}),
+        "carried": carried,
+    })
+    return res
+
+
 def apply_shop(prices, shop):
     """把电商实时价写回行情库：覆盖 cur，并把淘宝/京东明细放进 shop 字段。
 
