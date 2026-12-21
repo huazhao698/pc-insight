@@ -1,5 +1,18 @@
 ## 未发布（淘宝 / 京东扫码登录实时价）- 2026-12-21
 
+### 仓库隐私审计：登录态与个人数据不入库 - 2026-12-21
+
+用户明确要求「电商平台登录信息和个人隐私一律不许上传 GitHub」。对仓库做了一次全历史审计，结论与加固如下。
+
+- **审计结果：干净。** `git grep` 扫全历史（`git rev-list --all`）：没有任何 `unb=` / `cookie2=` / `thor=` / `pin=` 的值形态，没有 `C:\Users\<用户名>` 这类本机绝对路径；`sessions/`、`browser/`、`shop_cache.json`、`live_cache.json`、`price_history.jsonl`、`data/config.json`、`data/hardware.db` 从未被跟踪过。文档里出现的只是 Cookie 的**名字**（用来解释登录判定规则），不含值。
+- **`.gitignore` 补齐运行期状态**：新增 `sessions/`、`sessions/*.bin`、`*.bin`、`browser/`、`shop_cache.json`、`live_cache.json`、`price_history.jsonl`，即使有人把程序在仓库目录里跑起来，登录快照与缓存也进不了版本库。
+- **新增门禁 `tests/test_repo_hygiene.py`**（4 条，随 CI 跑）：
+  - `.gitignore` 必须覆盖上述路径，缺一条就红；
+  - `git ls-files` 里不许出现登录态 / 缓存 / 本机配置文件；
+  - 源码与文档里不许出现凭据值形态；
+  - `session_login.SESSION_DIR` 与各站 profile 目录必须在仓库之外（`%APPDATA%`）。
+- **发行包同样脱敏**：`build.ps1` 打包时剔除 `data/config.json`、`data/peripherals.json`、`data/host_notes.json`、`data/hardware.db*`，发行包里只有公开榜单、基准样本与价格快照。
+
 ### 抓价两条硬约束：验证弹窗不放弃 + 详情页核对真实 SKU - 2026-12-21
 
 用户实测反馈两点：搜索过程中会多次弹人机验证；商品链接的外显价往往不是搜索那个型号的价——同一链接挂多个型号时，卡片只显示最低配置的起价。两条都不是容忍项，必须按「不拿错价」处理。
@@ -47,7 +60,7 @@
 
 ### 校验
 
-- 全量回归：**526 passed / 20 subtests passed**（64.77s）。新增用例：已选规格核对（单条冒充套条、显存不符、盒装/散片、别的 CPU）、详情页否决多 SKU、详情价一致则保留、`verify_detail` 四种状态、验证页等待后继续、验证超时才停站。
+- 全量回归：**530 passed / 20 subtests passed**（65.85s）。新增用例：已选规格核对（单条冒充套条、显存不符、盒装/散片、别的 CPU）、详情页否决多 SKU、详情价一致则保留、`verify_detail` 四种状态、验证页等待后继续、验证超时才停站。
 - 真机链路：「等用户拖滑块 → 恢复 → 重导航 → 继续」与「候选 → 详情页 → 判 ok/reject」均在专用 Edge 上实测通过。
 
 ### 现场修复（真实扫码走通 + 电商价不再拿错价）- 2026-12-21

@@ -232,7 +232,7 @@ powershell -ExecutionPolicy Bypass -File build_installer.ps1   # release\<版本
 python -m pytest tests -q
 ```
 
-当前基线：**526 passed / 20 subtests**（28 个测试文件，约 24 秒）。20 个 subtests 来自 `tests/test_universal.py` 的 `unittest` 子测试，单独计数，不并入 passed。测试覆盖缺价口径、价格性质门禁、桥接表、型号匹配、报告章节顺序与 GUI 隔离读写。
+当前基线：**530 passed / 20 subtests**（28 个测试文件，约 24 秒）。20 个 subtests 来自 `tests/test_universal.py` 的 `unittest` 子测试，单独计数，不并入 passed。测试覆盖缺价口径、价格性质门禁、桥接表、型号匹配、报告章节顺序与 GUI 隔离读写。
 
 每次 push 与 PR 都会在 GitHub Actions（Windows + Python 3.12）上跑同一套用例（`.github/workflows/tests.yml`），并额外校验两件事：干净克隆里没有 `data/hardware.db` 与私有配置；跑完也不会在仓库里留下 `data/hardware.db`、不改动任何被跟踪文件。
 
@@ -265,6 +265,7 @@ python -m pytest tests -q
 - 本程序只额外记一份「登录状态快照」（站点、时间、命中的凭据名），用 Windows DPAPI 当前用户作用域加密后存 `%APPDATA%\pc_config_helper\sessions\<站点>.bin`；换 Windows 用户或换机器都解不开，按未登录处理。
 - 点同一个按钮即「退出登录」：删除该快照与该专用 profile（含 Cookie、缓存、历史），不影响你日常用的浏览器。
 - 日志位于 `%TEMP%\pc_config_helper\logs\app.log`，仅本地留存。
+- 仓库上传前做过一次全历史审计：只出现 Cookie 的名字（`unb` / `cookie2` / `thor` / `pin`），没有任何 Cookie 值、登录快照、缓存文件、本机用户名或绝对路径；`sessions/`、`browser/`、`*.bin`、`shop_cache.json`、`live_cache.json`、`price_history.jsonl` 已额外列入 `.gitignore`，即使误放在仓库目录也不会入库。
 - 仓库与发行包不含开发者本机配置：`data/config.json`、`data/peripherals.json`、`data/host_notes.json`、`data/hardware.db` 已列入 `.gitignore`，打包时也会剔除；随包发布的只有公开榜单、基准样本与价格快照。
 
 ## 参与贡献
@@ -306,6 +307,6 @@ GNU General Public License v3.0，见 [LICENSE](LICENSE)。衍生作品须同样
 - Build: `build.ps1` for the exe, `build_installer.ps1` for the installer (see `BUILD.md`).
 - Price semantics: tier cells look like `334 元·参考` (`参考` media reference, `店铺` retail listing, `成交` recorded deal, `待核` unverified source); the HTML report only shows a confirmed nature when the record carries valid structured fields, otherwise `性质未标注`. Missing prices show `—`, never `¥0` or an estimate. Full rules: [docs/price-semantics.md](docs/price-semantics.md).
 - Principles: scores come only from public benchmarks or real measurements; missing data is shown as unknown; nothing is uploaded.
-- Tests: `python -m pytest tests -q` — 526 passed / 20 subtests. Every push and pull request runs the same suite on Windows + Python 3.12 via GitHub Actions, including a check that a clean clone carries no local database and that the run leaves the worktree untouched.
+- Tests: `python -m pytest tests -q` — 530 passed / 20 subtests. Every push and pull request runs the same suite on Windows + Python 3.12 via GitHub Actions, including a check that a clean clone carries no local database and that the run leaves the worktree untouched.
 - Screenshots in `docs/screenshots/` are rendered from the demo config in `tests/support.py` (`CONFIGS["D"]`), not from anyone's real machine.
 - License: GPL-3.0.

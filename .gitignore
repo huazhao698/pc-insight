@@ -34,3 +34,14 @@ test_io.txt
 data/config.json
 data/config.local.json
 output/
+
+# 运行期登录态与缓存（即使被误放到仓库目录也不入库）
+sessions/
+sessions/*.bin
+*.bin
+browser/
+shop_cache.json
+live_cache.json
+price_history.jsonl
+data/peripherals.json
+data/host_notes.json
