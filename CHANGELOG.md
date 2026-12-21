@@ -1,3 +1,70 @@
+## 未发布（方案与评测：联网时效 + 平台兼容校验）- 2026-12-22
+
+### 起因
+
+「升级方案 / 性能评测要保证可靠性和时效性，能联网就联网取最新数据」：
+两个页面此前都只吃静态数据，页面也看不到数据是哪天的 —— 升级方案用 `data/prices.json` + 启动时的
+实时缓存，方案页没有自己的刷新入口；性能评测的样本固定在随包 `hardware.db`（`collected_at 2026-11-30`，
+CPU 6 款 / GPU 7 款），也没有日期提示。另外同平台换 CPU 只看 CPU 品牌+代际，
+不看主板芯片组，插槽不一致时照样给「不换主板」的方案。
+
+### 改动
+
+- 新增 `scripts/bench_live.py`：
+  - `targets(db_path)` 从库里取「已有 PassMark 正式成绩」的型号（当前 13 个），
+    显卡缺独立页时回退型号页；
+  - CPU 走单型号页，解析 `Multithread Rating` / `Single Thread Rating`；显卡走 `gpu_list.php`
+    一次拿全表，按归一化名称**精确**匹配 `Average G3D Mark`，匹配不到就跳过；
+  - 每页核对 `<title>` 是否含型号主体（`model_ok`），PassMark 按名重定向到别的型号时直接丢弃；
+  - 缓存 `%APPDATA%\pc_config_helper\bench_live.json`（原子写），`compare()` 给出在线值与本机库的差异。
+- `scripts/hardware_db/perf_eval.py`：
+  - `evaluate_config/evaluate_cpu/evaluate_gpu/_evaluate/_family_eval` 新增可选 `live`；
+    在线值覆盖**同 benchmark + 同型号**的样本分数（含参照型号），相对位置按最新值重算；
+  - 每条目新增 `live`（分数 / 时间 / 本机库原值 / 差异百分比）与 `live_sample_size`；
+  - 新增 `data_dates(path)`：基准库采集日期与条数。
+  - 传 `live=None` 时行为与旧版完全一致（539 条既有测试不改）。
+- `scripts/build_report.py`：
+  - `board_socket()` / `cpu_socket()` / `platform_check()`：按芯片组（B760/Z790/B660/H610、
+    B850/B650/X670、B550/B450/X570、H510/B560…）与 CPU 品牌+代际判断插槽；
+  - CPU 方案改为「先看主板插槽」：一致才给「不换主板」方案（备注写清 BIOS 与电源余量）；
+    不一致给「方案B · 换平台」，把 CPU + 主板（+代际不同的内存）列全并标 `est`；认不出插槽时
+    标题写「需确认插槽」，不再声称可用；
+  - 新增 `price_freshness(prices)`：方案页顶部的价格基线 / 最近 ZOL 实时 / 最近电商实时。
+- `scripts/price_live.py`：`fetch_price(url, gap=None)` 支持自定义间隔（方案页只抓少数型号时用 1.5s）。
+- `scripts/app.py`：
+  - 性能评测：新增「联网刷新基准」按钮 + 基准时效行（`_perf_data_text`），后台线程抓取、
+    写缓存、刷新页面；失败保持本机库不变并说明原因；
+  - 升级方案：新增「联网刷新报价」按钮（只抓方案里直接引用的行情条目：`resolve_url` → 详情页挂价），
+    写入内存行情与 `live_cache.json`，页顶显示「方案级刷新 时间（n/m 取到新价）」；
+  - 基准来源区每条补「在线刷新：分数（时间），样本 n 款中 m 款取最新值，较库值 ±x%」。
+
+### 实测（本机，2026-12-22）
+
+- `bench_live.refresh` 13/13 型号成功，耗时约 15 秒；与本机库对比最大偏差 0.52%
+  （RX 7800 XT 24,362 → 24,489），其余 ≤0.28%，可作一致性校验。
+- 方案兼容性三例：B760 + i3-12100F → 「同平台 LGA1700 ≈1,299 元」；
+  B550 + 5600X → 「换平台 AM4 → AM5 + DDR5 ≈5,258 元（主板 est）」；主板未知 → 「需确认插槽」。
+- 回归：`pytest tests -q` **558 passed / 20 subtests**（原 539 + 新增 19）。
+
+### 增补（同日）：比价取价路径与品类价（GUI 实测后修）
+
+首次实机点「联网刷新报价」只成 3/11，原因是每个型号都从 ZOL 站内搜索重新找详情页，
+「i5-14400F 散片」这类词搜不到同款页就整条放弃。改成优先复用**已验证过**的详情页：
+
+- 新增 `scripts/plan_prices.py`（纯逻辑，可单测）：
+  - `detail_url(item)`：按 `live_url` → 实时价缓存 `url` → 条目 `link` 取已知地址，只认
+    `detail.zol.com.cn/…/indexNNNN.shtml`，京东搜索链接一律不认；
+  - `is_category_spec(name)`：`500G NVMe (PCIe3.0)` 这类只有容量规格、没有品牌型号的品类泛称
+    判为「品类价」，不进联网比价名单（一个详情页挂几十款不同产品，抓回来也证明不了是同一件东西 ——
+    宁可缺价，也不拿错 SKU 的价冒充市价）；
+  - `build_targets(pairs, rows, cache_items)`：去重、过滤品类价、按上序给每个型号带上已知详情页。
+- `scripts/app.py`：方案页改用 `plan_prices.build_targets`（行情条目 + `live_cache.json` 都参与），
+  页顶改为「方案涉及 9 个可比价型号，另有 2 项品类价不可比价」；后台刷新按「已知详情页 → 站内搜索」
+  取址，失败文案从「未找到详情页」改为「无可比价详情页 /（页面无挂价）」，如实区分两种原因。
+- 同一轮 GUI 核验：升级方案刷新 **8/9 取到新价**（唯一未取到的是 `i5-14400F 散片`，其详情页本身
+  无挂价，保留原电商价）；性能评测「联网刷新基准」**13/13**，重启后仍显示「在线基准 02:15:15 ｜ 成功 13/13」。
+- 回归：`pytest tests -q` **565 passed / 20 subtests**（+ `tests/test_plan_prices.py` 7 条）。
+
 ## 未发布（天梯价并入本机实时价）- 2026-12-22
 
 ### 起因

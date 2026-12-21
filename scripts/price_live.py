@@ -141,10 +141,13 @@ def resolve_url(name, cat="", verify=True):
     return None
 
 
-def fetch_price(url):
-    """详情页 -> {"price", "raw", "url", "at"}；解析不到返回 None"""
+def fetch_price(url, gap=None):
+    """详情页 -> {"price", "raw", "url", "at"}；解析不到返回 None
+
+    gap：请求间隔（秒）。整页行情抓取用默认 GAP；方案页只抓少数型号时可传更小的值。
+    """
     try:
-        html = _dec(_get(url))
+        html = _dec(_get(url, gap=gap))
     except Exception:
         log_once("price_live:detail", "详情页请求失败，本次无价", exc_info=True)
         return None

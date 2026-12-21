@@ -296,6 +296,97 @@ def _pack(title, items, note):
             "budget": money(total) if total is not None else "总价待补"}
 
 
+# ---------------------------------------------------------------- 平台兼容性
+# 主板芯片组 -> 插槽。只映射确定能对应的芯片组，认不出时返回 None（不猜）。
+_MB_SOCKET = {
+    "Z790": "LGA1700", "H770": "LGA1700", "B760": "LGA1700", "H610": "LGA1700",
+    "Z690": "LGA1700", "B660": "LGA1700", "H670": "LGA1700",
+    "Z890": "LGA1851", "B860": "LGA1851", "H810": "LGA1851",
+    "X870": "AM5", "X670": "AM5", "B850": "AM5", "B650": "AM5", "A620": "AM5",
+    "X570": "AM4", "B550": "AM4", "A520": "AM4", "B450": "AM4", "X470": "AM4",
+    "H510": "LGA1200", "B560": "LGA1200", "H570": "LGA1200", "Z590": "LGA1200",
+    "H410": "LGA1200", "B460": "LGA1200",
+}
+
+
+def board_socket(mbname):
+    """主板名称 -> 插槽；认不出返回 (None, "未识别")。"""
+    up = str(mbname or "").upper()
+    for chip, sock in _MB_SOCKET.items():
+        if re.search(r"(?<![A-Z0-9])" + chip + r"(?![0-9])", up):
+            return sock, chip
+    if "AM5" in up:
+        return "AM5", "AM5"
+    if "AM4" in up:
+        return "AM4", "AM4"
+    return None, "未识别"
+
+
+def cpu_socket(cp):
+    """CPU 画像 -> 插槽；只按品牌+代数判断，认不出返回 (None, "未识别")。"""
+    brand, gen = cp.get("brand"), cp.get("gen")
+    if brand == "Intel" and gen:
+        if gen >= 12:
+            return "LGA1700", "Intel %d 代" % gen
+        if gen >= 10:
+            return "LGA1200", "Intel %d 代" % gen
+    if brand == "AMD" and gen:
+        if gen >= 7000:
+            return "AM5", "AMD %d 系" % gen
+        if gen >= 3000:
+            return "AM4", "AMD %d 系" % gen
+    return None, "未识别"
+
+
+def platform_check(cfg, target_brand, target_gen, target_tdp):
+    """同平台换 CPU 的可行性：插槽一致才给「不换主板」的方案。
+
+    返回 (verdict, text)：verdict ∈ {"same"(插槽一致), "mismatch"(不一致),
+    "unknown"(有一方认不出)}；text 是要写进方案备注的结论与待确认项。
+    """
+    cfg = cfg or {}
+    mb = cfg.get("motherboard") or {}
+    mbname = ("%s %s" % (mb.get("manufacturer", ""), mb.get("product", ""))).strip()
+    b_sock, b_chip = board_socket(mbname)
+    cur = cpu_profile(cfg.get("cpu"))
+    c_sock, c_desc = cpu_socket(cur)
+    t_sock = cpu_socket({"brand": target_brand, "gen": target_gen})[0]
+    psu = cfg.get("psu_watt")
+    psu_txt = ""
+    if isinstance(psu, (int, float)) and psu > 0:
+        psu_txt = "；当前电源 %dW，新 CPU 满载约 %dW，装机后确认供电与散热余量" % (psu, target_tdp)
+    if b_sock and t_sock and b_sock == t_sock:
+        return "same", ("主板 %s（%s）与目标 CPU 同为 %s，插槽一致，不必换主板；"
+                        "升级前确认主板 BIOS 已支持该型号%s。" % (mbname or "已识别", b_chip, b_sock, psu_txt))
+    if b_sock and t_sock and b_sock != t_sock:
+        return "mismatch", ("主板 %s 为 %s，目标 CPU 需要 %s，插槽不一致："
+                            "该 CPU 需连同主板一起更换，单独换 CPU 装不上。" %
+                            (mbname or "已识别", b_sock, t_sock))
+    if b_sock and not c_sock:
+        return "unknown", ("主板为 %s（%s），目标 CPU 插槽可对应，但当前 CPU 未能识别代际；"
+                           "请先确认现用 CPU 与该主板同代再换%s。" % (mbname, b_sock, psu_txt))
+    return "unknown", ("未识别到主板型号（或芯片组不在映射表内），无法确认插槽；"
+                       "换 CPU 前请核对主板插槽与 BIOS 支持，避免买回装不上%s。" % psu_txt)
+
+
+def price_freshness(prices):
+    """方案页顶部的价格时效说明：基线日期 + 最近一次实时/电商抓取时间。"""
+    meta = (prices or {}).get("meta") or {}
+    baseline = meta.get("updated") or ""
+    live_at = meta.get("live_fetched_at") or ""
+    shop_at = meta.get("shop_fetched_at") or ""
+    bits = []
+    if baseline:
+        bits.append("行情基线 %s" % baseline)
+    if live_at:
+        bits.append("最近 ZOL 实时 %s" % live_at)
+    if shop_at:
+        bits.append("最近电商实时 %s" % shop_at)
+    if not bits:
+        return "价格来源：内置基线（尚无实时抓取记录）"
+    return "价格时效：" + " ｜ ".join(bits)
+
+
 def gen_upgrade_plan(cfg, prices, psu_watt, budget="不设限", usage="纯游戏", periphs=None):
     """按显卡/CPU/内存/散热/存储的实际状态给出方案；全程数值总价 + 预算数值过滤。
     prices 为空或缺分类时返回 []（由 plan_empty_reason 给出真实原因）。"""
@@ -353,13 +444,51 @@ def gen_upgrade_plan(cfg, prices, psu_watt, budget="不设限", usage="纯游戏
 
     # ② 显卡够强，看 CPU
     if gp["rank"] is not None and gp["rank"] >= 2 and cp["rank"] is not None and cp["rank"] <= 2:
-        if cp["brand"] == "Intel" and (cp["gen"] or 0) >= 12:
-            add("方案A · CPU 升级（同平台）", [_mk("CPU", "i5-14600KF 盒装", *_price_of(prices, "CPU", "i5-14600KF 盒装"))],
-                "主板为 Intel 12 代及以后平台，可在不换主板的前提下升级 CPU；"
-                "升级前确认主板供电与 BIOS 支持。")
-        elif cp["brand"] == "AMD" and (cp["gen"] or 0) >= 7000:
-            add("方案A · CPU 升级（AM5 平台）", [_mk("CPU", "AMD 9800X3D 盒装", *_price_of(prices, "CPU", "AMD 9800X3D 盒装"))],
-                "AM5 平台可直接升级到 9800X3D（游戏帧率提升明显）；需确认主板 BIOS 与散热能力。")
+        mb = cfg.get("motherboard") or {}
+        mbname = ("%s %s" % (mb.get("manufacturer", ""), mb.get("product", ""))).strip()
+        b_sock, b_chip = board_socket(mbname)
+        # 目标档位固定为 14600KF（LGA1700）/ 9800X3D（AM5）；按主板插槽先选平台，
+        # 主板认不出时才退回 CPU 品牌+代际，并把「无法确认插槽」写进备注。
+        cur_is_intel = cp.get("brand") == "Intel"
+        if b_sock == "LGA1700" or (not b_sock and cur_is_intel and (cp.get("gen") or 0) >= 12):
+            verdict, why = platform_check(cfg, "Intel", 14, 181)
+            target = _mk("CPU", "i5-14600KF 盒装", *_price_of(prices, "CPU", "i5-14600KF 盒装"))
+            if verdict == "same":
+                add("方案A · CPU 升级（同平台 LGA1700）", [target],
+                    "i5-14600KF 与现用主板同为 LGA1700，可不换主板。" + why)
+            elif verdict == "mismatch":
+                pass  # 主板为 LGA1700 时不会走到这里
+            else:
+                add("方案A · CPU 升级（需确认插槽）", [target],
+                    "i5-14600KF 是 LGA1700 平台的高性价比选择，但未能完全确认现用主板插槽。" + why)
+        elif b_sock == "AM5" or (not b_sock and cp.get("brand") == "AMD" and (cp.get("gen") or 0) >= 7000):
+            verdict, why = platform_check(cfg, "AMD", 9000, 120)
+            target = _mk("CPU", "AMD 9800X3D 盒装", *_price_of(prices, "CPU", "AMD 9800X3D 盒装"))
+            if verdict in ("same", "unknown"):
+                add("方案A · CPU 升级（AM5 平台）", [target],
+                    "9800X3D 与现用平台同为 AM5（DDR5），可不换主板。" + why)
+        elif b_sock in ("AM4", "LGA1200", "LGA1851"):
+            # 插槽不一致：只给「换平台套装」，并把必须一起换的件列清楚（主板/内存为估算价）
+            arch = "AM5 + DDR5" if b_sock == "AM4" else ("LGA1700 + DDR4/DDR5" if b_sock == "LGA1200" else "LGA1851 + DDR5")
+            cpu_it = _mk("CPU", "i5-14600KF 盒装" if b_sock == "LGA1200" else "AMD 9800X3D 盒装",
+                         *_price_of(prices, "CPU",
+                                    "i5-14600KF 盒装" if b_sock == "LGA1200" else "AMD 9800X3D 盒装"))
+            board_it = _mk("主板", ("B760M D4 主板(参考价)" if b_sock == "LGA1200"
+                                   else "B850M 主板(AM5·参考价)"),
+                           *(_ref_price("B760M D4 主板(参考价)") if b_sock == "LGA1200"
+                             else _ref_price("B850M 主板(AM5·参考价)")), est=True)
+            items = [cpu_it, board_it]
+            if b_sock in ("AM4", "LGA1200"):
+                mem_name = "DDR5 16G x2 (32G) 套条" if b_sock == "AM4" else "DDR4 16G 单条"
+                mem = _mk("内存", "DDR5 16G×2 套条" if b_sock == "AM4" else "DDR4 16G 单条",
+                          *_price_of(prices, "内存", mem_name))
+                if mem.get("price") is not None:
+                    items.append(mem)
+            plans.append(_pack("方案B · 换平台（%s → %s）" % (b_sock, arch), items,
+                               "现在的主板是 %s（%s），与目标 CPU 插槽不一致，单独换 CPU 装不上。"
+                               "这套方案要 CPU + 主板%s一起换；主板与内存价格是内置估算，"
+                               "下单前按实际型号核价。" % (mbname or "已识别", b_chip,
+                                                          " + 内存（代际不同）" if len(items) > 2 else "")))
         else:
             plans.append(_pack("平台未识别，暂不给跨平台 CPU 方案", [],
                                "未能从 CPU 型号/主板判断插槽与代际，跨平台换 CPU 风险高。"
@@ -439,6 +568,11 @@ SUPPORT_REF_PRICE = {
     "850W 金牌电源(参考价)": 550,
     "ATX 机箱(参考价)": 180,
 }
+
+
+def _ref_price(name):
+    """内置参考价 -> (价格, 链接占位)；主板/电源/机箱没有行情条目时用。"""
+    return SUPPORT_REF_PRICE.get(name), "#"
 
 
 def _db_item(prices, catname, name, fallback):

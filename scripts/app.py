@@ -256,6 +256,7 @@ def _save_live_cache(data):
     except Exception:
         pass
 
+
 def apply_live_prices(prices, live):
     """把实时抓取结果合并进行情库(内存): 覆盖 cur/source, 记录抓取时间"""
     if not isinstance(prices, dict):
@@ -1772,8 +1773,13 @@ class App:
     def _page_plan(self):
         page, acts = self._page_shell(
             "plan", "升级方案", "按当前短板与电源约束给出可选方案，并附整机推荐配置单")
+        mk_button(acts, "联网刷新报价", self.refresh_plan_prices, kind="soft").pack(side="left", padx=(0, 8))
         mk_button(acts, "复制购物清单", self.copy_shopping_list, kind="ghost").pack(side="left", padx=(0, 8))
         mk_button(acts, "重新生成报告", self.do_all, kind="primary").pack(side="left")
+
+        self.lbl_plan_meta = tk.Label(page, text="", bg=C_BG, fg=C_FAINT, font=fnt(8),
+                                      anchor="w", justify="left", wraplength=1000)
+        self.lbl_plan_meta.pack(fill="x", padx=PAD_PAGE, pady=(0, 6))
 
         self.scroll_plan = ScrollFrame(page, bg=C_BG)
         self.scroll_plan.pack(fill="both", expand=True, padx=PAD_PAGE, pady=(0, 20))
@@ -2013,6 +2019,7 @@ class App:
                                    "三维设计", "AI 创作与推理"])
         cb2.pack(side="left", padx=(0, 8))
         cb2.bind("<<ComboboxSelected>>", lambda e: self._update_perf_tab())
+        mk_button(acts, "联网刷新基准", self.refresh_bench_online, kind="soft").pack(side="left", padx=(0, 8))
         mk_button(acts, "刷新评估", self._update_perf_tab, kind="soft").pack(side="left", padx=(0, 8))
         mk_button(acts, "去硬件数据库", lambda: self.show_page("db"), kind="ghost").pack(side="left")
 
@@ -2025,7 +2032,11 @@ class App:
         self.lbl_perf_summary.pack(fill="x", padx=PAD_CARD, pady=(12, 4))
         self.lbl_perf_complete = tk.Label(
             card, text="", bg=C_CARD, fg=C_MUTED, font=fnt(9), anchor="w", justify="left")
-        self.lbl_perf_complete.pack(fill="x", padx=PAD_CARD, pady=(0, 10))
+        self.lbl_perf_complete.pack(fill="x", padx=PAD_CARD, pady=(0, 4))
+        self.lbl_perf_data = tk.Label(
+            card, text="基准数据：尚未读取", bg=C_CARD, fg=C_FAINT, font=fnt(8),
+            anchor="w", justify="left", wraplength=880)
+        self.lbl_perf_data.pack(fill="x", padx=PAD_CARD, pady=(0, 10))
         tk.Frame(card, bg=C_BORDER, height=1).pack(fill="x", padx=PAD_TABLE, pady=(0, 6))
         tk.Label(card, text="分项目成绩与相对位置（同 benchmark + 同版本内比较）",
                  bg=C_CARD, fg=C_TEXT, font=fnt(10, "bold")).pack(anchor="w", padx=PAD_CARD, pady=(4, 4))
@@ -2124,6 +2135,97 @@ class App:
                          pos + " ｜ " + conf_txt, flag))
         return rows
 
+    def _bench_live_cache(self):
+        """在线基准缓存：只在首次读盘，之后用内存里的最新结果。"""
+        if not hasattr(self, "_bench_live"):
+            try:
+                import bench_live
+                self._bench_live = bench_live.load()
+            except Exception:
+                LOG.debug("在线基准缓存读取失败", exc_info=True)
+                self._bench_live = None
+        return self._bench_live
+
+    def _perf_data_text(self, hdb, path, live):
+        """评测页的「数据时效」一行：本机库采集日期 + 在线刷新时间与失败清单。"""
+        try:
+            dates = hdb.perf_eval.data_dates(path)
+        except Exception:
+            dates = {}
+        base = "基准库 %s（%d 条 passmark 成绩）" % (dates.get("max") or "日期未知",
+                                                     dates.get("count") or 0)
+        if isinstance(live, dict) and live.get("at"):
+            try:
+                import bench_live
+                online = bench_live.summary_text(live)
+            except Exception:
+                online = "在线基准 %s" % live.get("at")
+            errs = live.get("errors") or []
+            detail = ""
+            if errs:
+                detail = "｜未更新原因：" + "；".join(
+                    "%s（%s）" % (e.get("model", ""), e.get("reason", "")) for e in errs[:3])
+            return ("基准数据：%s｜%s%s　（PassMark 公开聚合值，联网刷新只替代同项目成绩，"
+                    "不替代本机实测）" % (base, online, detail))
+        return ("基准数据：%s｜尚未联网刷新，点右上「联网刷新基准」可取最新公开值"
+                "（需要网络，约 20 秒）" % base)
+
+    def refresh_bench_online(self):
+        """联网刷新基准：抓 PassMark 公开汇总值，覆盖同项目同型号分数的内存副本。"""
+        if getattr(self, "_bench_busy", False):
+            return
+        if not getattr(self, "cfg", None):
+            self.set_status("尚未检测本机配置，先检测再刷新基准")
+            return
+        self._bench_busy = True
+        self._progress_show(indeterminate=False, text="正在联网刷新基准（PassMark 公开汇总值）…")
+        try:
+            self.progress["maximum"] = 1
+            self.progress["value"] = 0
+        except Exception:
+            pass
+        threading.Thread(target=self._bench_worker, daemon=True).start()
+
+    def _bench_status(self, i, n, model):
+        self.set_status("正在联网刷新基准 %d/%d：%s" % (i, n, model))
+        try:
+            self.progress["maximum"] = max(n, 1)
+            self.progress["value"] = i
+        except Exception:
+            pass
+
+    def _bench_worker(self):
+        try:
+            import bench_live
+            path = self._hwdb_path()
+            res = bench_live.refresh(
+                path, progress=lambda i, n, m: self.push_ui(self._bench_status, i, n, m))
+            bench_live.save(res)
+            self.push_ui(self._bench_done, res)
+        except Exception as e:
+            LOG.exception("联网刷新基准失败")
+            self.push_ui(self._bench_failed, str(e))
+
+    def _bench_done(self, res):
+        self._bench_busy = False
+        self._bench_live = res
+        self._progress_hide()
+        ok, total = res.get("ok", 0), res.get("total", 0)
+        if ok:
+            self.set_status("基准已联网刷新：%s（%d/%d 型号，失败项保留本机库数据）"
+                            % (res.get("at", ""), ok, total))
+        else:
+            self.set_status("基准联网刷新未取到可用值（网络或被限流），继续使用本机库数据")
+        try:
+            self._update_perf_tab()
+        except Exception:
+            LOG.exception("刷新基准后评测页更新失败")
+
+    def _bench_failed(self, msg):
+        self._bench_busy = False
+        self._progress_hide()
+        self.set_status("基准联网刷新失败：%s（本机库数据不变）" % msg)
+
     def _update_perf_tab(self):
         if not getattr(self, "cfg", None):
             self.lbl_perf_summary.configure(
@@ -2137,8 +2239,10 @@ class App:
         try:
             hdb = self._hwdb()
             path = self._hwdb_path()
+            live = self._bench_live_cache()
             data = hdb.perf_eval.evaluate_config(
-                path, self.cfg, self.perf_usage_var.get(), self.perf_resolution_var.get())
+                path, self.cfg, self.perf_usage_var.get(), self.perf_resolution_var.get(),
+                live=live)
             self._perf_data = data
             cpu, gpu = data["cpu"], data["gpu"]
             cpu_txt = cpu.get("model") or "未匹配"
@@ -2169,6 +2273,9 @@ class App:
                     comp["label"],
                     "　缺失：" + "、".join(missing) if missing else "　六类数据齐全"),
                 fg=C_GREEN if not missing else C_ACCENT2)
+            self.lbl_perf_data.configure(
+                text=self._perf_data_text(hdb, path, live),
+                fg=C_GREEN if (live or {}).get("at") else C_FAINT)
 
             self.tree_perf.delete(*self.tree_perf.get_children())
             rows = self._perf_family_rows(cpu) + self._perf_family_rows(gpu)
@@ -2267,6 +2374,14 @@ class App:
                                               src.get("url") or ""))
                 if src.get("license_note"):
                     lines.append("  使用限制：%s" % src["license_note"])
+                lv = p.get("live")
+                if lv and lv.get("score") is not None:
+                    extra = "  在线刷新：%s（%s），同项目样本 %d 款中 %d 款取到最新公开值" % (
+                        ("%.0f" % lv["score"]), lv.get("at") or "时间未知",
+                        p.get("sample_size", 0), p.get("live_sample_size", 0))
+                    if lv.get("delta_pct") is not None:
+                        extra += "，本机型号较库值 %+.2f%%" % lv["delta_pct"]
+                    lines.append(extra)
                 lines.append("")
         if not lines:
             lines.append("本次没有可展示的正式基准项目；未知项保持未知，未编造数据。")
@@ -2722,6 +2837,56 @@ class App:
         for w in self.plan_host.winfo_children():
             w.destroy()
 
+        # 方案页自己的价格时效行：基线日期 + 最近实时/电商抓取 + 本次方案级刷新
+        try:
+            meta_txt = build_report.price_freshness(self.prices)
+        except Exception:
+            meta_txt = ""
+        if getattr(self, "_plan_refresh_at", ""):
+            meta_txt += " ｜ 方案级刷新 %s（%d/%d 型号取到新价）" % (
+                self._plan_refresh_at, getattr(self, "_plan_refresh_ok", 0),
+                getattr(self, "_plan_refresh_total", 0))
+        # 可联网比价的型号：方案里直接引用行情库条目（非估算）且名称在行情库中唯一
+        index, rows = {}, {}
+        for cat in (self.prices or {}).get("categories", []):
+            for it in cat.get("items", []):
+                if it.get("name"):
+                    index[it["name"]] = cat.get("name", "")
+                    rows[it["name"]] = it
+        cache_items = {}
+        try:
+            cache_items = (_load_live_cache() or {}).get("items", {}) or {}
+        except Exception:
+            LOG.debug("读取实时价缓存失败", exc_info=True)
+        self._plan_targets, self._plan_specs = {}, []
+        try:
+            import plan_prices
+            pairs = []
+            for p in list(plan) + list(recs):
+                for it in p.get("items", []):
+                    if it.get("est"):
+                        continue
+                    name = it.get("model") or ""
+                    if name in index:
+                        pairs.append((name, index[name]))
+            self._plan_targets, self._plan_specs = plan_prices.build_targets(
+                pairs, rows, cache_items)
+        except Exception:
+            LOG.exception("方案联网比价目标挑选失败")
+        if meta_txt:
+            try:
+                note = ""
+                if self._plan_targets:
+                    note += "　（方案涉及 %d 个可比价型号" % len(self._plan_targets)
+                    if self._plan_specs:
+                        note += "，另有 %d 项品类价不可比价" % len(self._plan_specs)
+                    note += "）"
+                elif self._plan_specs:
+                    note += "　（方案内型号均为品类价，无可比价详情页）"
+                self.lbl_plan_meta.configure(text=meta_txt + note)
+            except Exception:
+                pass
+
         def section(title, sub):
             box = tk.Frame(self.plan_host, bg=C_BG)
             box.pack(fill="x", pady=(6, 10))
@@ -2745,8 +2910,107 @@ class App:
         for p in recs:
             self._plan_card(self.plan_host, p, accent=C_ACCENT)
 
-        tk.Label(self.plan_host, text="价格为 ZOL 商家报价或参考估算，下单前请点「比价」核对电商实时价。",
+        tk.Label(self.plan_host, text="价格为 ZOL 商家报价或参考估算；「联网刷新报价」只重抓方案涉及型号的"
+                                      "详情页挂价并标注时间，下单前仍请点「比价」核对 SKU。",
                  bg=C_BG, fg=C_FAINT, font=fnt(8)).pack(anchor="w", pady=(10, 20))
+
+    def refresh_plan_prices(self):
+        """联网刷新方案报价：只抓当前方案涉及的 ZOL 详情页，不做全量行情刷新。"""
+        if getattr(self, "_plan_fetching", False):
+            return
+        targets = dict(getattr(self, "_plan_targets", {}) or {})
+        if not targets:
+            self.set_status("当前方案里没有可联网比价的型号（或尚未生成方案）")
+            return
+        self._plan_fetching = True
+        self._progress_show(indeterminate=False, text="正在联网刷新方案报价…")
+        try:
+            self.progress["maximum"] = len(targets)
+            self.progress["value"] = 0
+        except Exception:
+            pass
+        threading.Thread(target=self._plan_price_worker, args=(targets,), daemon=True).start()
+
+    def _plan_status(self, i, n, name):
+        self.set_status("正在刷新方案报价 %d/%d：%s" % (i, n, name))
+        try:
+            self.progress["maximum"] = max(n, 1)
+            self.progress["value"] = i
+        except Exception:
+            pass
+
+    def _plan_price_worker(self, targets):
+        try:
+            import price_live
+            updates, fails = {}, []
+            n = len(targets)
+            cat_map = {"显卡": "gpu", "CPU": "cpu", "内存": "mem", "主板": "mbo",
+                       "固态硬盘": "ssd", "电源": "psu", "散热器": "cooler"}
+            for i, (name, info) in enumerate(targets.items(), 1):
+                cat, known = info if isinstance(info, tuple) else (info, "")
+                self.push_ui(self._plan_status, i, n, name)
+                url = known or price_live.resolve_url(name, cat_map.get(cat, ""))
+                if not url:
+                    fails.append(name + "（无可比价详情页）")
+                    continue
+                hit = price_live.fetch_price(url, gap=1.5)
+                if hit and hit.get("price"):
+                    updates[name] = hit
+                else:
+                    fails.append(name + "（页面无挂价）")
+            self.push_ui(self._plan_price_done, updates, fails)
+        except Exception as e:
+            LOG.exception("方案报价联网刷新失败")
+            self.push_ui(self._plan_price_failed, str(e))
+
+    def _plan_price_done(self, updates, fails):
+        self._plan_fetching = False
+        self._progress_hide()
+        at = datetime.now().strftime("%Y-%m-%d %H:%M")
+        if updates:
+            # 只改内存行情 + live_cache（重启后仍生效），不动 data/prices.json 基线
+            cache = _load_live_cache() or {"items": {}}
+            items = cache.setdefault("items", {})
+            for cat in (self.prices or {}).get("categories", []):
+                for it in cat.get("items", []):
+                    hit = updates.get(it.get("name"))
+                    if not hit:
+                        continue
+                    it["cur"] = int(hit["price"])
+                    it["source"] = "ZOL·方案实时"
+                    it["live_fetched_at"] = hit.get("at", "")
+                    it["live_url"] = hit.get("url", "")
+                    items[it["name"]] = {"cur": int(hit["price"]),
+                                         "source": "ZOL·方案实时",
+                                         "fetched_at": hit.get("at", ""),
+                                         "url": hit.get("url", "")}
+            cache["fetched_at"] = at
+            _save_live_cache(cache)
+            self._plan_refresh_at = at
+            self._plan_refresh_ok = len(updates)
+            self._plan_refresh_total = len(updates) + len(fails)
+            msg = "方案报价已刷新：%d/%d 型号取到新价 @ %s" % (
+                len(updates), len(updates) + len(fails), at)
+            if fails:
+                msg += "；未取到：" + "、".join(fails[:4]) + ("等" if len(fails) > 4 else "")
+            self.set_status(msg)
+            self._update_plan_tab()
+            try:
+                self._update_prices_tab()
+            except Exception:
+                LOG.debug("刷新后行情页更新失败", exc_info=True)
+        else:
+            self._plan_refresh_at = at
+            self._plan_refresh_ok = 0
+            self._plan_refresh_total = len(fails)
+            self.set_status("方案报价未取到（可能被限流或无挂价），沿用原价：%s"
+                            % "、".join(fails[:4]))
+            self._update_plan_tab()
+
+    def _plan_price_failed(self, msg):
+        self._plan_fetching = False
+        self._progress_hide()
+        self.set_status("方案报价刷新失败：%s（原价不变）" % msg)
 
     def _plan_card(self, parent, p, accent=C_ACCENT2):
         card = tk.Frame(parent, bg=C_CARD, highlightbackground=C_BORDER, highlightthickness=1)

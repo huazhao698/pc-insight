@@ -92,7 +92,17 @@ def _median(values):
     return round((s[n // 2 - 1] + s[n // 2]) / 2.0, 1)
 
 
-def _family_eval(conn, hid, category, family_key, label, candidate_ids):
+def _family_eval(conn, hid, category, family_key, label, candidate_ids, live=None):
+    """单个基准家族评估。
+
+    live：在线刷新得到的同项目成绩 {"scores": {hid: {bid: 分数}}, ...}。
+    联网取得的分数会覆盖样本里同项目、同型号的记录（含本机型号），
+    这样「相对位置」用的是最新公开值；本次未取得在线值的型号继续用本机库记录，
+    两者混用情况在 live_sample_size 里如实计数，界面据此说明。
+    """
+    live_scores = (live or {}).get("scores") or {}
+    live_models = (live or {}).get("models") or {}
+    live_at = (live or {}).get("at") or ""
     benchmarks = []
     any_data = False
     for bid in candidate_ids:
@@ -101,6 +111,31 @@ def _family_eval(conn, hid, category, family_key, label, candidate_ids):
             continue
         sample = _sample(conn, bid, defn["test_version"], category)
         rec = _primary_record(conn, hid, bid, defn["test_version"])
+        live_n = 0
+        for row in sample:
+            sc = (live_scores.get(row["hardware_id"]) or {}).get(bid)
+            if sc:
+                row["local_score"] = row["score"]
+                row["score"] = float(sc)
+                row["live"] = True
+                live_n += 1
+        my_live = (live_scores.get(hid) or {}).get(bid)
+        live_entry = None
+        if my_live:
+            base = float(rec["score"]) if rec else None
+            live_entry = {
+                "score": float(my_live), "at": live_at,
+                "url": (live_models.get(hid) or {}).get("url"),
+                "local_score": base,
+                "delta_pct": (round(100.0 * (float(my_live) - base) / base, 2)
+                              if base else None),
+            }
+            if rec:
+                rec = dict(rec, score=float(my_live),
+                           notes="在线刷新（%s）" % live_at if live_at else "在线刷新")
+            else:
+                rec = {"score": float(my_live), "source_id": "src-live-passmark",
+                       "collected_at": live_at[:10], "notes": "在线刷新（数据库原无该型号正式成绩）"}
         stats = _stats(sample, hid, defn.get("score_direction", "higher")) if sample else None
         entry = {
             "benchmark_id": bid, "name": defn["name"], "test_item": defn["test_item"],
@@ -108,7 +143,8 @@ def _family_eval(conn, hid, category, family_key, label, candidate_ids):
             "score_direction": defn.get("score_direction", "higher"),
             "test_conditions": defn.get("test_conditions"),
             "sample_size": len(sample), "my_score": float(rec["score"]) if rec else None,
-            "my_record": rec, "stats": stats,
+            "my_record": rec, "stats": stats, "live": live_entry,
+            "live_sample_size": live_n,
         }
         if stats and stats.get("me"):
             any_data = True
@@ -142,7 +178,7 @@ def _score_confidence(rec, n):
     return {2: "high", 1: "medium", 0: "low"}[base]
 
 
-def _evaluate(path, hardware_id, category, families):
+def _evaluate(path, hardware_id, category, families, live=None):
     if not hardware_id:
         return {"status": "unknown", "category": category, "model": None,
                 "reason": "未匹配到数据库型号", "families": []}
@@ -152,7 +188,7 @@ def _evaluate(path, hardware_id, category, families):
                 "reason": "数据库中没有该型号", "families": []}
     conn = _conn(path)
     try:
-        out_families = [_family_eval(conn, hardware_id, category, k, label, ids)
+        out_families = [_family_eval(conn, hardware_id, category, k, label, ids, live)
                         for k, label, ids in families]
     finally:
         conn.close()
@@ -167,12 +203,31 @@ def _evaluate(path, hardware_id, category, families):
     }
 
 
-def evaluate_cpu(path, hardware_id):
-    return _evaluate(path, hardware_id, "cpu", CPU_FAMILIES)
+def evaluate_cpu(path, hardware_id, live=None):
+    return _evaluate(path, hardware_id, "cpu", CPU_FAMILIES, live)
 
 
-def evaluate_gpu(path, hardware_id):
-    return _evaluate(path, hardware_id, "gpu", GPU_FAMILIES)
+def evaluate_gpu(path, hardware_id, live=None):
+    return _evaluate(path, hardware_id, "gpu", GPU_FAMILIES, live)
+
+
+def data_dates(path):
+    """本机库基准成绩的采集日期范围（界面用来标「数据截至」）。"""
+    try:
+        conn = _conn(path)
+        try:
+            row = conn.execute(
+                "SELECT MIN(collected_at) AS lo, MAX(collected_at) AS hi, COUNT(*) AS n "
+                "FROM benchmark_results WHERE is_test=0 AND benchmark_id LIKE 'pm-%'"
+            ).fetchone()
+        finally:
+            conn.close()
+        if row and row["n"]:
+            return {"min": row["lo"] or "", "max": row["hi"] or "", "count": row["n"],
+                    "at": row["hi"] or ""}
+    except Exception:
+        pass
+    return {"min": "", "max": "", "count": 0, "at": ""}
 
 
 def _family_of(result, key):
@@ -282,7 +337,7 @@ def _scenario(name, fit, basis, limits, confidence="low"):
             "caveat": "通用基准只用于同项目相对比较，不能证明具体软件/游戏的实际帧率或体验"}
 
 
-def evaluate_config(path, cfg, usage=None, resolution="2560×1440"):
+def evaluate_config(path, cfg, usage=None, resolution="2560×1440", live=None):
     cfg = cfg or {}
     cpu_name = ((cfg.get("cpu") or {}).get("name") or "").strip()
     gpus = cfg.get("gpu") or []
@@ -302,10 +357,10 @@ def evaluate_config(path, cfg, usage=None, resolution="2560×1440"):
         if gpu_name:
             gpu_match = query.find_detected(path, gpu_name, "gpu")
     cpu_match = query.find_detected(path, cpu_name, "cpu") if cpu_name else {"matched": False}
-    cpu = evaluate_cpu(path, cpu_match.get("hardware_id")) if cpu_match.get("matched") else {
+    cpu = evaluate_cpu(path, cpu_match.get("hardware_id"), live) if cpu_match.get("matched") else {
         "status": "unknown", "category": "cpu", "model": cpu_name or None,
         "reason": cpu_match.get("reason", "未检测到 CPU"), "families": []}
-    gpu = evaluate_gpu(path, gpu_match.get("hardware_id")) if gpu_match.get("matched") else {
+    gpu = evaluate_gpu(path, gpu_match.get("hardware_id"), live) if gpu_match.get("matched") else {
         "status": "unknown", "category": "gpu", "model": gpu_name or None,
         "reason": gpu_match.get("reason", "未检测到独立 GPU"), "families": []}
     ram = _ram_info(cfg)
