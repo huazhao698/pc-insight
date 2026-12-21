@@ -18,6 +18,12 @@ import price_hist as H  # noqa: E402
 import price_live as L  # noqa: E402
 
 
+def _at(days_ago, hour=10):
+    """相对今天的采集时间串：避免用例随日历漂移（12-21 之后 11-20 就过期了）"""
+    from datetime import datetime, timedelta
+    return (datetime.now() - timedelta(days=days_ago)).strftime("%Y-%m-%d ") + "%02d:00:00" % hour
+
+
 @pytest.fixture()
 def sandbox(tmp_path, monkeypatch):
     monkeypatch.setenv("APPDATA", str(tmp_path))
@@ -32,10 +38,10 @@ def _rec(name, price, at, source="zol-ref"):
 
 def test_expired_sample_excluded_from_low(sandbox):
     """40 天前的低价不能算「近 30 天最低」；90 天内的样本才进基线池"""
-    H.append([_rec("X", 900, "2026-10-01 10:00:00"),     # 过期
-              _rec("X", 1200, "2026-11-20 10:00:00"),
-              _rec("X", 1300, "2026-12-01 10:00:00"),
-              _rec("X", 1400, "2026-12-08 09:00:00")])
+    H.append([_rec("X", 900, _at(85)),     # 过期
+              _rec("X", 1200, _at(5)),
+              _rec("X", 1300, _at(12)),
+              _rec("X", 1400, _at(1, 9))])
     a = H.agg("X")
     assert a["low"] == 1200, "只允许 30 天内最小值"
     assert a["baseline"] is not None and a["samples_valid"] >= 3
@@ -44,7 +50,7 @@ def test_expired_sample_excluded_from_low(sandbox):
 
 def test_failure_does_not_overwrite_price(sandbox):
     """抓取失败只进 errors 文件，已有价格与历史条数都不变"""
-    H.append([_rec("Y", 1000, "2026-12-07 10:00:00")])
+    H.append([_rec("Y", 1000, _at(7))])
     before = H.agg("Y")
     H.save_errors([{"name": "Y", "cat": "cpu", "reason": "未取到参考报价"}])
     after = H.agg("Y")
@@ -59,8 +65,8 @@ def test_failure_does_not_overwrite_price(sandbox):
 
 def test_sources_not_averaged(sandbox):
     """两条不同来源的记录：当前价取最新那条，不做平均"""
-    H.append([_rec("Z", 1000, "2026-12-06 10:00:00", source="zol-ref"),
-              _rec("Z", 1200, "2026-12-08 09:00:00", source="jd-live")])
+    H.append([_rec("Z", 1000, _at(9), source="zol-ref"),
+              _rec("Z", 1200, _at(1, 9), source="jd-live")])
     a = H.agg("Z")
     assert a["last_price"] == 1200
     assert a["last_price"] != 1100
@@ -68,8 +74,8 @@ def test_sources_not_averaged(sandbox):
 
 def test_baseline_needs_three_samples(sandbox):
     """样本不足 3 条时基线必须为 None（界面显示 —），不能拿两条凑"""
-    H.append([_rec("W", 1000, "2026-12-01 10:00:00"),
-              _rec("W", 1100, "2026-12-08 09:00:00")])
+    H.append([_rec("W", 1000, _at(12)),
+              _rec("W", 1100, _at(1, 9))])
     assert H.agg("W")["baseline"] is None
 
 
@@ -77,14 +83,14 @@ def test_describe_never_invents_value(sandbox):
     """没有记录时文案里不出现价格数字"""
     txt = H.describe(None)
     assert "未采集" in txt
-    H.append([_rec("V", 1500, "2026-12-08 09:00:00")])
+    H.append([_rec("V", 1500, _at(1, 9))])
     t2 = H.describe(H.agg("V"))
     assert "1500" in t2 and "基线 —" in t2
 
 
 def test_agg_all_matches_single(sandbox):
-    H.append([_rec("A", 500, "2026-12-05 10:00:00"),
-              _rec("B", 800, "2026-12-06 10:00:00")])
+    H.append([_rec("A", 500, _at(9)),
+              _rec("B", 800, _at(9))])
     allagg = H.agg_all()
     assert set(allagg) == {"A", "B"}
     assert allagg["A"]["last_price"] == H.agg("A")["last_price"]
@@ -92,8 +98,8 @@ def test_agg_all_matches_single(sandbox):
 
 def test_least_recent_rotation(sandbox):
     """轮转：最久没采的先采，从没采过的排最前"""
-    H.append([_rec("OLD", 900, "2026-11-01 10:00:00"),
-              _rec("NEW", 900, "2026-12-08 08:00:00")])
+    H.append([_rec("OLD", 900, _at(30)),
+              _rec("NEW", 900, _at(2, 8))])
     picked = H.pick_least_recent(["OLD", "NEW", "NEVER"], 2)
     assert picked[0] == "NEVER"
     assert "OLD" in picked and "NEW" not in picked
