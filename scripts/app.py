@@ -300,9 +300,44 @@ def apply_cross(prices, cross, fetched_at=""):
             n += 1
     return n
 
+# ---- 电商实时价（淘宝/京东登录态，现价最高优先级） ----
+SHOP_CACHE = os.path.join(tempfile.gettempdir(), "pc_config_helper_shop.json")
+
+def _load_shop_cache():
+    """上次的淘宝/京东实时价快照；没有就返回 None（不伪造）"""
+    try:
+        with open(SHOP_CACHE, "r", encoding="utf-8") as f:
+            d = json.load(f)
+        if isinstance(d, dict) and isinstance(d.get("items"), dict):
+            return d
+    except Exception:
+        pass
+    return None
+
+def _save_shop_cache(shop):
+    try:
+        with open(SHOP_CACHE, "w", encoding="utf-8") as f:
+            json.dump(shop, f, ensure_ascii=False)
+    except Exception:
+        LOG.debug("电商实时价缓存写入失败", exc_info=True)
+
+def apply_shop(prices, shop):
+    """合并淘宝/京东实时价：覆盖 cur，并记下两站明细。
+
+    优先级：电商实时价 > ZOL 电商挂价 > ZOL 参考报价 > 内置基线。
+    必须在 apply_live_prices/apply_cross 之后调用，否则会被 ZOL 价盖回去。
+    """
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import fetch_shop
+    return fetch_shop.apply_shop(prices, shop)
+
 def refresh_live_prices(prices, progress=None, stop=None):
     """后台线程入口: 抓取实时行情 -> 合并内存 -> 写缓存。
-    返回 (实际合并项数, 目标总数, 抓取时间) —— 不再把"抓取成功"当成"已合并"。"""
+    返回 (实际合并项数, 目标总数, 抓取时间) —— 不再把"抓取成功"当成"已合并"。
+
+    顺序即口径：ZOL 实时 → 太平洋对照 → 淘宝/京东实时价（最高优先级，最后盖）。
+    没登录淘宝/京东时第三段直接跳过，不额外发请求。
+    """
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import fetch_live
     res = fetch_live.fetch_live_prices(progress=progress, stop=stop)
@@ -322,6 +357,21 @@ def refresh_live_prices(prices, progress=None, stop=None):
             prices["meta"]["cross_ok"] = len(cross)
     except Exception:
         pass
+    try:
+        import session_login
+        sites = session_login.logged_in_sites()
+        if sites and not (stop is not None and stop.is_set()):
+            import fetch_shop
+            shop = fetch_shop.fetch_shop_prices(sites=sites, progress=progress, stop=stop)
+            if shop.get("items"):
+                n2 = apply_shop(prices, shop)
+                _save_shop_cache(shop)
+                prices["meta"]["shop_merged"] = n2
+            else:
+                prices["meta"]["shop_reason"] = shop.get("reason", "")
+    except Exception:
+        # 电商段失败不能影响已经拿到的 ZOL 行情
+        LOG.exception("电商实时价抓取失败（保留 ZOL 行情）")
     return n, total, res.get("ended_at", "")
 
 # ================= 检测脚本（单一权威资源：detect_config.ps1） =================
@@ -1619,7 +1669,17 @@ class App:
     # ---------------- 页面2：行情 ----------------
     def _page_prices(self):
         page, acts = self._page_shell(
-            "prices", "实时行情", "ZOL 各平台商家报价，抓取失败自动回退内置基线")
+            "prices", "实时行情",
+            "ZOL 商家报价 + 淘宝/京东登录后的实时零售价，抓取失败自动回退内置基线")
+        self.btn_stop = mk_button(acts, "停止抓取", self.stop_live, kind="ghost", padx=12)
+        self.btn_stop.pack(side="left", padx=(0, 8))
+        self.btn_stop.configure(state="disabled")
+        self.btn_login_tb = mk_button(acts, "登录淘宝", lambda: self.do_login("taobao"),
+                                      kind="ghost", padx=12)
+        self.btn_login_tb.pack(side="left", padx=(0, 8))
+        self.btn_login_jd = mk_button(acts, "登录京东", lambda: self.do_login("jd"),
+                                      kind="ghost", padx=12)
+        self.btn_login_jd.pack(side="left", padx=(0, 8))
         self.btn_refresh = mk_button(acts, "刷新实时行情", self.do_refresh, kind="soft")
         self.btn_refresh.pack(side="left")
 
@@ -2517,6 +2577,18 @@ class App:
                 txt = basis
             else:
                 txt = (txt + "·" + basis) if txt else basis
+        sh = it.get("shop")
+        if isinstance(sh, dict) and sh:
+            bits = []
+            for k, label in (("taobao", "淘宝"), ("jd", "京东")):
+                h = sh.get(k)
+                if isinstance(h, dict) and h.get("price") not in (None, ""):
+                    try:
+                        bits.append(f"{label}¥{int(h['price']):,}")
+                    except (TypeError, ValueError):
+                        pass
+            if bits:
+                txt += " ｜ " + " / ".join(bits)
         ref = it.get("zol_ref")
         xc = it.get("cross")
         if isinstance(xc, dict) and xc.get("price") not in (None, ""):
@@ -2548,6 +2620,16 @@ class App:
                        f" ｜ 成功 {meta.get('live_ok','-')}/{meta.get('live_total','-')} 项")
             else:
                 txt = f"行情基线 {meta.get('updated','')} ｜ 尚未获取实时价，显示内置基线"
+            shop_at = meta.get("shop_fetched_at", "")
+            if shop_at:
+                sites = "、".join({"taobao": "淘宝", "jd": "京东"}.get(s, s)
+                                  for s in (meta.get("shop_sites") or []))
+                txt += f" ｜ {sites or '电商'} 实时 {meta.get('shop_ok','-')} 项 @ {shop_at}"
+            elif meta.get("shop_reason"):
+                txt += f" ｜ 电商实时价未取到：{meta['shop_reason']}"
+            login_txt = self._login_state_text()
+            if login_txt:
+                txt += " ｜ " + login_txt
             self.lbl_price_meta.configure(text=txt)
             for cat in self.prices.get("categories", []):
                 self.tree_prices.insert("", "end",
@@ -2565,6 +2647,7 @@ class App:
             total_cats = len(self.prices.get("categories", []))
             self.lbl_live.configure(text=f"行情：{total_cats} 类 · {n} 项 ｜ 基线 {meta.get('updated','')}",
                                     fg=C_MUTED)
+            self._sync_login_buttons()
         except Exception:
             LOG.exception("行情表渲染失败")
             self.set_status("行情表渲染异常，详见日志")
@@ -2705,10 +2788,20 @@ class App:
     # ---------------- 业务逻辑 ----------------
     def _apply_cache_and_autorefresh(self):
         cache = _load_live_cache()
+        shop = _load_shop_cache()
         if cache and cache.get("items"):
             n = apply_live_prices(self.prices, cache)
             self.set_status(f"已载入上次实时行情（{cache.get('fetched_at','')}，{n} 项）")
+        if shop and shop.get("items"):
+            # 电商实时价优先级最高：启动时也要盖在 ZOL 价之上，否则上次登录后的
+            # 实时价会被缓存里的 ZOL 价顶掉，看起来像"登录没用"
+            try:
+                apply_shop(self.prices, shop)
+            except Exception:
+                LOG.exception("启动合并电商实时价失败")
+        if (cache and cache.get("items")) or (shop and shop.get("items")):
             self._update_prices_tab()
+        if cache and cache.get("items"):
             try:
                 if cache.get("fetched_at", "")[:10] == datetime.now().strftime("%Y-%m-%d"):
                     return  # 当天已抓过，不重复抓取
@@ -2834,10 +2927,160 @@ class App:
         if getattr(self, "_refreshing", False):
             return
         self._refreshing = True
+        self._live_stop = threading.Event()
         self.btn_refresh.config(state="disabled")
+        if hasattr(self, "btn_stop"):
+            self.btn_stop.config(state="normal")
         if not silent:
             self.set_status("正在获取实时行情（ZOL，约 30-90 秒，可继续操作）…")
         threading.Thread(target=self._refresh_worker, args=(silent,), daemon=True).start()
+
+    def stop_live(self):
+        """停止抓取：置位所有在跑的停止标志，线程会在下一条型号前收尾。"""
+        hit = False
+        for attr in ("_live_stop", "_login_stop"):
+            ev = getattr(self, attr, None)
+            if ev is not None and not ev.is_set():
+                ev.set()
+                hit = True
+        self.set_status("正在停止抓取，已抓到的条目保留…" if hit else "当前没有在跑的抓取任务")
+
+    # ---------------- 淘宝 / 京东 扫码登录 ----------------
+    def _login_state_text(self):
+        """右上角/元信息用的登录态文案；取不到就返回空串，不报错。"""
+        try:
+            sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+            import session_login
+            parts = []
+            for s in ("taobao", "jd"):
+                st = session_login.status(s)
+                parts.append("%s%s" % (st["label"], "✓" if st["logged_in"] else "未登录"))
+            return "登录：" + " · ".join(parts)
+        except Exception:
+            return ""
+
+    def _sync_login_buttons(self):
+        """按钮文案跟着登录态走：已登录显示「淘宝 ✓ 退出」，否则「登录淘宝」。"""
+        try:
+            sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+            import session_login
+        except Exception:
+            return
+        for site, btn in (("taobao", getattr(self, "btn_login_tb", None)),
+                          ("jd", getattr(self, "btn_login_jd", None))):
+            if btn is None:
+                continue
+            try:
+                st = session_login.status(site)
+                btn.configure(text=("%s ✓ 退出" % st["label"]) if st["logged_in"]
+                              else ("登录%s" % st["label"]))
+            except Exception:
+                pass
+
+    def do_login(self, site):
+        if getattr(self, "_logging_in", False):
+            self.set_status("登录窗口已打开，请先在窗口里完成扫码")
+            self.toast("登录窗口已打开，请先在窗口里完成扫码", "warn")
+            return
+        try:
+            sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+            import browser_cdp
+            import session_login
+            if not browser_cdp.find_browser():
+                self.toast("未找到 Edge/Chrome，无法打开登录窗口", "warn")
+                return
+            st = session_login.status(site)
+        except Exception as e:
+            self.toast("登录组件不可用：%s" % e, "warn")
+            return
+        label = st.get("label") or site
+        if st.get("logged_in"):
+            if not messagebox.askyesno(
+                    "退出%s登录" % label,
+                    "将删除本机保存的%s登录态与专用浏览器缓存（不影响你日常用的浏览器）。\n"
+                    "已抓到的实时价会保留在行情里。继续？" % label, parent=self.root):
+                return
+            session_login.clear_session(site, remove_profile=True)
+            self._save_shop_cache_drop_site(site)
+            self._update_prices_tab()
+            self._sync_login_buttons()
+            self.set_status("%s 已退出登录，本机凭据与专用浏览器缓存已删除" % label)
+            self.toast("%s 已退出登录，本机凭据已删除" % label, "ok")
+            return
+        self._logging_in = True
+        self._login_stop = threading.Event()
+        for b in (getattr(self, "btn_login_tb", None), getattr(self, "btn_login_jd", None)):
+            if b is not None:
+                b.configure(state="disabled")
+        self.set_status("已打开%s登录窗口：请在窗口里扫码，登录成功会自动抓价（约 3-5 分钟）" % label)
+        threading.Thread(target=self._login_worker, args=(site,), daemon=True).start()
+
+    def _save_shop_cache_drop_site(self, site):
+        """退出登录后，把该站的实时价从快照里摘掉，避免它继续冒充最新零售价。"""
+        try:
+            shop = _load_shop_cache()
+            if not shop:
+                return
+            for name, hits in list((shop.get("items") or {}).items()):
+                if isinstance(hits, dict) and site in hits:
+                    hits.pop(site, None)
+                if not hits:
+                    shop["items"].pop(name, None)
+            shop["sites"] = [s for s in (shop.get("sites") or []) if s != site]
+            shop["ok"] = len(shop.get("items") or {})
+            _save_shop_cache(shop)
+        except Exception:
+            LOG.debug("清理电商价快照失败", exc_info=True)
+
+    def _login_worker(self, site):
+        import session_login
+        import fetch_shop
+        label = session_login.site_label(site)
+        br = None
+        try:
+            res = session_login.open_login(site, timeout=300, stop=self._login_stop)
+            br = res.get("browser")
+            if not res.get("ok"):
+                self.push_ui(self._on_login_done, site, False, res.get("reason", ""), 0)
+                return
+            self.push_ui(self.set_status, "%s 登录成功，正在抓取实时价…" % label)
+            # 复用同一个浏览器抓价：同一 profile 二次启动会撞单实例锁
+            def prog(d, t, name):
+                self.push_ui(None, d, t)
+
+            shop = fetch_shop.fetch_shop_prices(sites=[site], browser=br,
+                                                progress=prog, stop=self._login_stop)
+            n = apply_shop(self.prices, shop) if shop.get("items") else 0
+            if shop.get("items"):
+                _save_shop_cache(shop)
+            self.push_ui(self._on_login_done, site, True, shop.get("reason", ""), n)
+        except Exception as e:
+            LOG.exception("登录/抓价线程异常")
+            self.push_ui(self._on_login_done, site, False, str(e), 0)
+        finally:
+            if br is not None:
+                try:
+                    br.close()
+                except Exception:
+                    pass
+
+    def _on_login_done(self, site, ok, reason, n):
+        self._logging_in = False
+        for b in (getattr(self, "btn_login_tb", None), getattr(self, "btn_login_jd", None)):
+            if b is not None:
+                b.configure(state="normal")
+        label = {"taobao": "淘宝", "jd": "京东"}.get(site, site)
+        if ok:
+            self.set_status("%s 登录成功，已合并 %d 项实时价%s" % (
+                label, n, ("（%s）" % reason) if reason else ""))
+            self.toast("%s 登录成功，实时价已更新" % label, "ok")
+        else:
+            self.set_status("%s 登录未完成：%s" % (label, reason or "已取消"))
+            self.toast("%s 登录未完成：%s" % (label, reason or "已取消"), "warn")
+        self._update_prices_tab()
+        self._sync_login_buttons()
+        if getattr(self, "cfg", None):
+            self._update_plan_tab()
 
     def _refresh_worker(self, silent):
         try:
@@ -2848,7 +3091,8 @@ class App:
                 if not self.push_ui(None, d, t):
                     return
 
-            ok, total, ts = refresh_live_prices(self.prices, progress=prog)
+            ok, total, ts = refresh_live_prices(self.prices, progress=prog,
+                                                stop=getattr(self, "_live_stop", None))
             self.push_ui(self._on_refresh_done, ok, total, ts, silent)
         except Exception as e:
             LOG.warning("实时行情刷新失败，回退内置行情", exc_info=True)
@@ -2864,13 +3108,17 @@ class App:
     def _on_refresh_done(self, ok, total, ts, silent):
         self._refreshing = False
         self.btn_refresh.config(state="normal")
+        if hasattr(self, "btn_stop"):
+            self.btn_stop.config(state="disabled")
         self.progress["value"] = 0
         if self.progress.winfo_manager():
             self.progress.pack_forget()
         meta = self.prices.get("meta", {})
+        shop_ok = int(meta.get("shop_ok") or 0)
+        tail = f"，淘宝/京东实时 {shop_ok} 项" if shop_ok else ""
         if ok > 0:
-            self.set_status(f"实时行情已更新：{ts}（已合并 {ok}/{total} 项，未覆盖项用内置基线）")
-            self.lbl_live.configure(text=f"实时合并 {ok}/{total} 项 ｜ {ts}", fg=C_GREEN)
+            self.set_status(f"实时行情已更新：{ts}（已合并 {ok}/{total} 项{tail}，未覆盖项用内置基线）")
+            self.lbl_live.configure(text=f"实时合并 {ok}/{total} 项{tail} ｜ {ts}", fg=C_GREEN)
             self.dot.configure(fg=C_GREEN)
         else:
             self.set_status(f"实时获取失败（网络或限流），当前使用内置行情（{meta.get('updated','')}）")
@@ -2886,6 +3134,8 @@ class App:
     def _on_refresh_error(self, msg, silent):
         self._refreshing = False
         self.btn_refresh.config(state="normal")
+        if hasattr(self, "btn_stop"):
+            self.btn_stop.config(state="disabled")
         self.progress["value"] = 0
         if self.progress.winfo_manager():
             self.progress.pack_forget()
@@ -3101,6 +3351,11 @@ CPU: {cpu.get('name','')} ({cpu.get('cores',0)}核{cpu.get('threads',0)}线程)
    启动后自动检测 CPU/主板/内存/显卡/硬盘/系统，给出评分与短板，并生成 HTML 报告。
 2. 实时行情
    从 ZOL 抓取各平台商家报价（约 30-90 秒，可边等边用），失败自动回退内置基线；当天已抓过不重复抓取。
+   右上「登录淘宝 / 登录京东」会打开一个独立浏览器窗口，你自己扫码登录后，
+   程序用你的账号把搜索页渲染出来读最新零售价（单线程、每条间隔 6-10 秒、
+   遇验证码即停，只读搜索页，不下单不加购不评价）。这类「电商实时价」是
+   现价最高优先级：实时价 > ZOL 电商挂价 > ZOL 参考报价 > 内置基线。
+   登录可随时点同按钮退出，凭据与浏览器缓存会一起删除，只留在本机。
 3. 我的外设
    电源/散热/机箱/显示器系统检测不到，点「编辑外设」手动维护，报告与方案会自动采用。
 4. 升级方案

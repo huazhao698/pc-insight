@@ -1,0 +1,510 @@
+# -*- coding: utf-8 -*-
+"""淘宝 / 京东 实时零售价抓取（登录态下用真实浏览器渲染，再读 DOM）。
+
+为什么不用 urllib 直接请求
+------------------------
+实测（2026-12-21）：
+- `s.taobao.com/search?q=...` 服务端只回骨架屏 + 前端 JS，商品数据由登录后的
+  签名接口带出，纯 HTML 抓不到一条价格；
+- `search.jd.com/Search` 未登录直接 302 到 `cfe.m.jd.com/.../risk_handler` 验证页。
+所以这里把「渲染」交给已登录的 Edge（见 `session_login.py`），本模块只负责：
+发搜索词 → 等商品节点出现 → 让页面内的 JS 把「标题 / 价格文本 / 店铺 / 链接」
+摊平回传 → Python 侧做严格型号匹配与选价。
+
+口径
+----
+- 抓到的是**用户账号可见的在售挂价**，属于「电商实时价」，是现价最高优先级；
+- 同一型号在两站都有价时取较低的一侧（同口径、都是能下单的价，取低的才代表
+  用户实际可买到的市价），两站都记进 `shop` 字段备查；
+- 匹配宁严勿宽：型号数字、Ti/Super 后缀、容量、DDR 代次、单条/套条任一项不符
+  就不要这条，避免拿 5070 Ti 的价冒充 5070。
+
+节流与自保
+----------
+单线程、逐条、每条之间随机停 6–10 秒；一旦识别出验证页/登录墙立即停止该站，
+已抓到的保留但不覆盖其他站；全程只读，不下单、不加购、不评价、不聊天。
+"""
+import random
+import re
+import time
+import urllib.parse
+from datetime import datetime
+
+try:
+    from core.contract import get_logger
+except Exception:
+    import logging
+
+    def get_logger():
+        return logging.getLogger("pc_config_helper")
+
+LOG = get_logger()
+
+# 与 data/prices.json 的 item.name 严格一致，否则合并时对不上
+SHOP_QUERY = {
+    "RTX 5060 8G": "RTX 5060 8G 显卡",
+    "RTX 5060 Ti 8G": "RTX 5060 Ti 8G 显卡",
+    "RTX 5060 Ti 16G": "RTX 5060 Ti 16G 显卡",
+    "RTX 5070 12G": "RTX 5070 12G 显卡",
+    "RTX 5070 Ti 16G": "RTX 5070 Ti 16G 显卡",
+    "RX 9070 16G": "RX 9070 16G 显卡",
+    "RX 9070 XT 16G": "RX 9070 XT 16G 显卡",
+    "i5-14400F 散片": "i5 14400F 散片",
+    "i5-14600KF 盒装": "i5 14600KF",
+    "i7-14700KF 盒装": "i7 14700KF",
+    "AMD 7500F 盒装": "7500F 处理器",
+    "AMD 9800X3D 盒装": "9800X3D 处理器",
+    "DDR4 16G 单条": "DDR4 16G 台式机内存",
+    "DDR5 16G x2 (32G) 套条": "DDR5 32G 套条 台式机内存",
+}
+
+SEARCH_URL = {
+    "taobao": "https://s.taobao.com/search?q={q}",
+    "jd": "https://search.jd.com/Search?keyword={q}&enc=utf-8",
+}
+
+# 等「商品节点出现」的判据：京东用列表项，淘宝/天猫用商品详情链接
+READY_EXPR = {
+    "jd": "document.querySelectorAll('li.gl-item').length >= 3",
+    "taobao": ("document.querySelectorAll('a[href*=\"item.taobao.com\"],"
+               "a[href*=\"detail.tmall.com\"]').length >= 3"),
+}
+
+BLOCK_WORDS = ("京东验证", "risk_handler", "安全验证", "滑动验证", "验证码",
+               "访问受限", "当前人数过多", "请登录", "亲，请登录")
+
+# 页面内提取：结构化选择器优先，再用「商品链接锚点 + 就近价格」兜底抗改版
+EXTRACT_JS = r"""
+(function(){
+  var out=[], seen={}, i, j;
+  function clean(s){ return (s||'').replace(/\s+/g,' ').trim(); }
+  function add(t,p,s,u){
+    t=clean(t); p=clean(p);
+    if(!t || !p || t.length<4) return;
+    var k=t.slice(0,50)+'|'+p;
+    if(seen[k]) return; seen[k]=1;
+    out.push({t:t, p:p, s:clean(s), u:u||''});
+  }
+  var li=document.querySelectorAll('li.gl-item');
+  for(i=0;i<li.length;i++){
+    var a=li[i].querySelector('.p-name a')||li[i].querySelector('a[href*="item.jd.com"]');
+    var em=li[i].querySelector('.p-name em');
+    var pr=li[i].querySelector('.p-price i')||li[i].querySelector('.p-price strong');
+    var sh=li[i].querySelector('.p-shop a')||li[i].querySelector('.p-shop');
+    if(em||a) add(em?em.innerText:(a?a.innerText:''), pr?pr.innerText:'',
+                  sh?sh.innerText:'', a?a.href:'');
+  }
+  var links=document.querySelectorAll('a[href*="item.taobao.com"],a[href*="detail.tmall.com"],a[href*="item.jd.com"]');
+  for(j=0;j<links.length;j++){
+    var lk=links[j], node=lk, price='', txt='', d;
+    for(d=0; d<6 && node; d++){
+      txt=node.innerText||'';
+      var m=txt.match(/[¥￥]\s*([0-9]{2,6}(?:\.[0-9]{1,2})?)/);
+      if(m){ price=m[0]; break; }
+      node=node.parentElement;
+    }
+    if(!price) continue;
+    var title=lk.getAttribute('title')||'';
+    if(title.length<4){ title=(node?node.innerText:'').split('\n')[0]||''; }
+    if(title.length<4){ var im=lk.querySelector('img'); title=im?(im.getAttribute('alt')||''):''; }
+    var shopEl=node?node.querySelector('[class*="Shop"],[class*="shop"],[class*="nick"]'):null;
+    add(title, price, shopEl?shopEl.innerText:'', lk.href);
+  }
+  return out.slice(0,120);
+})()
+"""
+
+
+# --------------------------------------------------------------------------- #
+# 纯函数：价格文本、型号匹配、选价（全部离线可测）
+# --------------------------------------------------------------------------- #
+_PRICE_RE = re.compile(r"([0-9][0-9,]{1,7})(?:\.([0-9]{1,2}))?")
+
+
+def parse_price_text(txt):
+    """从「¥3,999.00」「3999」「￥ 2 499」这类文本取整数价；取不到返回 None。
+
+    只取文本里的第一个数：搜索结果卡片的第一个价就是到手价，
+    后面的「月销」「评价数」不参与。少数页面会把千分位写成空格，先并回去。
+    """
+    if txt is None:
+        return None
+    s = str(txt).replace("\u00a0", " ").strip()
+    s = re.sub(r"(?<=\d)\s+(?=\d)", "", s)
+    m = _PRICE_RE.search(s)
+    if not m:
+        return None
+    try:
+        return int(m.group(1).replace(",", ""))
+    except (TypeError, ValueError):
+        return None
+
+
+def _norm(s):
+    return re.sub(r"[\s\-_/·]+", "", str(s or "")).lower()
+
+
+GPU_BAD = ("二手", "拆机", "矿", "翻新", "水冷", "散热器", "冷头", "整机",
+           "笔记本", "准系统", "主板", "电源", "机箱", "支架", "延长线", "转接")
+CPU_BAD = ("二手", "拆机", "笔记本", "整机", "主板", "套装", "准系统", "工作站")
+RAM_BAD = ("笔记本", "sodimm", "so-dimm", "服务器", "ecc", "台式机内存条套装拆")
+
+PRICE_RANGE = {"gpu": (500, 40000), "cpu": (150, 30000), "ram": (80, 12000)}
+
+
+def family_of(model):
+    n = _norm(model)
+    if n.startswith("rtx") or n.startswith("rx"):
+        return "gpu"
+    if n.startswith("ddr"):
+        return "ram"
+    return "cpu"
+
+
+def _gpu_parts(model):
+    n = _norm(model)
+    base = re.search(r"(50\d0|40\d0|90\d0)", n)
+    base = base.group(1) if base else ""
+    # 容量取最右一处（型号里 "5070ti16g" 只有 16G 一个容量，但 "5060 8G" 归一后
+    # 是 "50608g"，正则若贪到 "08g" 就永远匹配不上页面上的 "8G"，故按整数归一
+    caps = [str(int(c)) + "g" for c in re.findall(r"(\d{1,2})g", n)
+            if 1 <= int(c) <= 48]
+    return base, bool(re.search(r"ti", n)), (caps[-1] if caps else "")
+
+
+def _cpu_key(model):
+    # 用带连字符的原串取数字段：i5-14600KF 若先去掉空格再正则，会把 "i5" 的 5
+    # 和 "14600" 连成 "51460"，键就错了
+    n = str(model or "").replace(" ", "")
+    m = re.search(r"\d{4,5}", n)
+    if not m:
+        return ""
+    tail = re.match(r"[a-z]{0,2}\d?[a-z]?", n[m.end():].lower())
+    return m.group(0) + (tail.group(0) if tail else "")
+
+
+def _ram_parts(model):
+    n = _norm(model)
+    gen = "ddr5" if "ddr5" in n else ("ddr4" if "ddr4" in n else "")
+    caps = re.findall(r"(\d{1,2})g", n)
+    total = 0
+    for c in caps:
+        total = max(total, int(c))
+    if "x2" in n or "×2" in str(model) or "套条" in n:
+        total = max(total, 2 * (int(caps[0]) if caps else 0))
+    return gen, total
+
+
+def title_blocked(family, title):
+    t = _norm(title)
+    bad = {"gpu": GPU_BAD, "cpu": CPU_BAD, "ram": RAM_BAD}[family]
+    return any(_norm(w) in t for w in bad)
+
+
+def match_title(model, title):
+    """判断一条搜索结果是否为该型号，宁严勿宽（纯函数）。"""
+    if not title:
+        return False
+    fam = family_of(model)
+    t = _norm(title)
+    if title_blocked(fam, title):
+        return False
+
+    if fam == "gpu":
+        base, ti, cap = _gpu_parts(model)
+        if not base or base not in t:
+            return False
+        # 5070 不能吃 5070 Ti 的价；9070 同理；Super 也是另一个产品
+        if ti and (base + "ti") not in t:
+            return False
+        if not ti and (base + "ti") in t:
+            return False
+        if "super" in t and "super" not in _norm(model):
+            return False
+        if "xt" in _norm(model) and "xt" not in t:
+            return False
+        if "xt" not in _norm(model) and re.search(re.escape(base) + r"xt", t):
+            return False
+        if cap and cap not in t:
+            return False
+        return True
+
+    if fam == "ram":
+        gen, total = _ram_parts(model)
+        if gen and gen not in t:
+            return False
+        if total:
+            # 套条 32G 也常写成 16G*2 / 16Gx2
+            alt = "%dgx2" % (total // 2) if total % 2 == 0 else ""
+            alt2 = "%dg*2" % (total // 2) if total % 2 == 0 else ""
+            if ("%dg" % total) not in t and not (alt and alt in t) and not (alt2 and alt2 in t):
+                return False
+        return True
+
+    key = _cpu_key(model)
+    if not key or key not in t:
+        return False
+    if "散片" in model and "盒装" in t:
+        return False
+    if "盒装" in model and "散片" in t:
+        return False
+    return True
+
+
+def price_in_range(family, price):
+    lo, hi = PRICE_RANGE.get(family, (1, 10 ** 9))
+    return isinstance(price, int) and lo <= price <= hi
+
+
+INSTALLMENT_WORDS = ("分期", "首付", "月供", "定金", "租赁", "租机", "回收",
+                     "维修", "换新补贴", "抵扣")
+
+
+def pick_candidate(model, cands):
+    """从候选里挑最可信的一条：型号匹配 + 价格在品类合理区间，取最低价。
+
+    返回 {'price','title','url','shop','site'} 或 None。
+
+    两道额外闸门（都是被真实搜索结果逼出来的）：
+    - 标题含「分期/首付/定金」的直接丢：卡片第一个价常是分期月供，不是全价；
+    - 同型号候选 ≥3 条时，低于中位数一半的丢掉：那是配件、翻新或错标，
+      不是这个型号的正常零售价。
+    """
+    fam = family_of(model)
+    rows = []
+    for c in cands or []:
+        title = (c.get("t") or "").strip()
+        if not match_title(model, title):
+            continue
+        if any(w in title for w in INSTALLMENT_WORDS):
+            continue
+        price = parse_price_text(c.get("p"))
+        if not price_in_range(fam, price):
+            continue
+        rows.append((price, title, c))
+    if not rows:
+        return None
+    if len(rows) >= 3:
+        prices = sorted(r[0] for r in rows)
+        mid = prices[len(prices) // 2]
+        kept = [r for r in rows if r[0] * 2 >= mid]
+        if kept:
+            rows = kept
+    price, title, c = min(rows, key=lambda r: r[0])
+    return {"price": price, "title": title, "url": c.get("u", ""),
+            "shop": c.get("s", ""), "site": c.get("site", "")}
+
+
+# --------------------------------------------------------------------------- #
+# 浏览器侧：逐条搜索
+# --------------------------------------------------------------------------- #
+def _blocked(text):
+    return any(w in (text or "") for w in BLOCK_WORDS)
+
+
+def fetch_site(browser, site, names, progress=None, stop=None,
+               gap=(6.0, 10.0), settle=15.0):
+    """在一个已登录的浏览器里逐条搜索。
+
+    返回 (result: {name: {price,title,url,shop}}, reason: str)
+    reason 非空表示中途自行停止（验证页 / 登录失效），已抓到的保留。
+    """
+    out = {}
+    reason = ""
+    page = browser.page()
+    try:
+        total = len(names)
+        for i, name in enumerate(names):
+            if stop is not None and stop.is_set():
+                reason = "已停止"
+                break
+            q = SHOP_QUERY.get(name) or name
+            url = SEARCH_URL[site].format(q=urllib.parse.quote(q))
+            try:
+                page.navigate(url)
+            except Exception as e:
+                LOG.warning("导航失败 %s %s: %s", site, name, e)
+                reason = "页面打开失败"
+                break
+            ready = page.wait_for(READY_EXPR[site], timeout=settle)
+            txt = page.text()
+            if not ready and _blocked(txt):
+                # 只在「没渲染出商品」时才判风控：登录后页面导航里也可能带
+                # 「请登录」字样，有商品就说明这次是正常的
+                reason = "出现%s，已停止该站抓取" % (
+                    "验证页" if ("验证" in txt or "risk_handler" in txt) else "登录要求")
+                LOG.warning("%s 命中风控页，停止抓取", site)
+                break
+            if not ready:
+                reason = reason or "搜索页未渲染出商品"
+                _sleep_gap(gap)
+                _tick(progress, i + 1, total, name)
+                continue
+            try:
+                cands = page.eval(EXTRACT_JS) or []
+            except Exception:
+                LOG.warning("%s 提取脚本失败：%s", site, name, exc_info=True)
+                cands = []
+            for c in cands:
+                if isinstance(c, dict):
+                    c["site"] = site
+            hit = pick_candidate(name, cands)
+            if hit:
+                out[name] = hit
+            _sleep_gap(gap)
+            _tick(progress, i + 1, total, name)
+    finally:
+        try:
+            page.close()
+        except Exception:
+            pass
+    return out, reason
+
+
+def _sleep_gap(gap):
+    try:
+        lo, hi = gap
+        time.sleep(random.uniform(float(lo), float(hi)))
+    except Exception:
+        time.sleep(6.0)
+
+
+def _tick(progress, done, total, name):
+    if not progress:
+        return
+    try:
+        progress(done, total, name)
+    except Exception:
+        LOG.debug("抓取进度回调失败（界面已关闭？）", exc_info=True)
+
+
+def fetch_shop_prices(sites=None, browser=None, progress=None, stop=None,
+                      gap=(6.0, 10.0), settle=15.0):
+    """抓淘宝/京东实时价。
+
+    sites: 站点列表，默认取已登录的站；一站在抓失败不影响另一站
+    browser: 可传入已打开的 Browser（登录窗口那个），避免同 profile 二次启动冲突
+    返回 {'items': {name: {site: {...}}}, 'ok', 'total', 'sites', 'ended_at',
+          'reason', 'notes': {site: reason}}
+    """
+    import session_login
+
+    names = list(SHOP_QUERY)
+    sites = list(sites or session_login.logged_in_sites())
+    res = {"items": {}, "ok": 0, "total": len(names), "sites": sites,
+           "ended_at": "", "reason": "", "notes": {}}
+    if not sites:
+        res["reason"] = "未登录淘宝/京东"
+        return res
+
+    own_browser = browser is None
+    browsers = {}
+    try:
+        for idx, site in enumerate(sites):
+            br = browser or browsers.get(site)
+            if br is None:
+                from browser_cdp import Browser
+                try:
+                    br = Browser(session_login.profile_dir(site),
+                                 start_url=session_login.SITES[site]["home"])
+                except Exception as e:
+                    res["notes"][site] = "浏览器启动失败：%s" % e
+                    continue
+                browsers[site] = br
+            got, reason = fetch_site(br, site, names, progress=progress,
+                                     stop=stop, gap=gap, settle=settle)
+            if reason:
+                res["notes"][site] = reason
+            for name in got:
+                res["items"].setdefault(name, {})[site] = got[name]
+        res["ok"] = len(res["items"])
+        res["ended_at"] = datetime.now().strftime("%Y-%m-%d %H:%M")
+        if res["ok"] == 0 and res["notes"]:
+            res["reason"] = "；".join("%s：%s" % (session_login.site_label(s), r)
+                                      for s, r in res["notes"].items())
+    finally:
+        if own_browser:
+            for br in browsers.values():
+                try:
+                    br.close()
+                except Exception:
+                    pass
+    return res
+
+
+# --------------------------------------------------------------------------- #
+# 合并进行情库：现价最高优先级
+# --------------------------------------------------------------------------- #
+def summarize(item_hits):
+    """一站或多站命中 → {price, source, shop, ...}，同口径取低价。
+
+    item_hits: {'taobao': {...}, 'jd': {...}}
+    返回 None 表示没有可用价。
+    """
+    if not isinstance(item_hits, dict):
+        return None
+    usable = []
+    for site, hit in item_hits.items():
+        if not isinstance(hit, dict):
+            continue
+        try:
+            price = int(hit.get("price"))
+        except (TypeError, ValueError):
+            continue
+        if price <= 0:
+            continue
+        usable.append((site, price, hit))
+    if not usable:
+        return None
+    usable.sort(key=lambda x: x[1])
+    site, price, hit = usable[0]
+    label = {"taobao": "淘宝", "jd": "京东"}.get(site, site)
+    return {
+        "cur": price,
+        "source": "%s·实时" % label,
+        "price_basis": "电商实时价",
+        "shop": {s: {"price": p, "title": h.get("title", ""),
+                     "url": h.get("url", ""), "shop": h.get("shop", "")}
+                 for s, p, h in usable},
+        "shop_site": site,
+    }
+
+
+def apply_shop(prices, shop):
+    """把电商实时价写回行情库：覆盖 cur，并把淘宝/京东明细放进 shop 字段。
+
+    优先级最高：实时零售价 > ZOL 电商挂价 > ZOL 参考报价 > 内置基线。
+    调用方须在 apply_live_prices / apply_cross 之后调用本函数。
+    """
+    if not isinstance(prices, dict) or not isinstance(shop, dict):
+        return 0
+    items = shop.get("items")
+    if not isinstance(items, dict):
+        return 0
+    n = 0
+    for cat in prices.get("categories") or []:
+        if not isinstance(cat, dict):
+            continue
+        for it in cat.get("items") or []:
+            if not isinstance(it, dict) or not it.get("name"):
+                continue
+            hit = items.get(it["name"])
+            summ = summarize(hit)
+            if not summ:
+                continue
+            it["cur"] = summ["cur"]
+            it["source"] = summ["source"]
+            it["price_basis"] = summ["price_basis"]
+            it["shop"] = summ["shop"]
+            it["shop_fetched_at"] = shop.get("ended_at", "")
+            n += 1
+    meta = prices.setdefault("meta", {})
+    meta["shop_fetched_at"] = shop.get("ended_at", "")
+    meta["shop_ok"] = shop.get("ok", 0)
+    meta["shop_total"] = shop.get("total", 0)
+    meta["shop_sites"] = shop.get("sites", [])
+    if shop.get("reason"):
+        meta["shop_reason"] = shop["reason"]
+    else:
+        meta.pop("shop_reason", None)
+    return n

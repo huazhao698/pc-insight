@@ -12,7 +12,7 @@
 
 </div>
 
-Windows 本机硬件检测与配置评测工具：一键读取 CPU / 显卡 / 内存 / 主板 / 硬盘 / 显示器，给出 12 项分项评分与升级建议，内置六类硬件天梯、DIY 行情与价格快照，可导出完整 HTML 报告。全部在本机运行，不登录、不上传数据。
+Windows 本机硬件检测与配置评测工具：一键读取 CPU / 显卡 / 内存 / 主板 / 硬盘 / 显示器，给出 12 项分项评分与升级建议，内置六类硬件天梯、DIY 行情与价格快照，可导出完整 HTML 报告。全部在本机运行、不上传数据；淘宝 / 京东比价是可选的本地登录，凭据只留在本机。
 
 > 版本 **v2.6.9** · 许可证 **GPL-3.0** · 平台 **Windows 10 / 11（x64）** · 运行时只用 Python 标准库
 
@@ -40,7 +40,7 @@ Windows 本机硬件检测与配置评测工具：一键读取 CPU / 显卡 / �
 <p align="center">
   <img src="https://img.shields.io/badge/%E7%A1%AC%E4%BB%B6%E5%A4%A9%E6%A2%AF-6%20%E7%B1%BB%202116%20%E8%A1%8C-d29922?style=for-the-badge&logo=chartdotjs&logoColor=white" alt="六类天梯 2116 行">
   <img src="https://img.shields.io/badge/%E5%AE%9E%E6%97%B6%E8%A1%8C%E6%83%85-6%20%E7%B1%BB%2024%20%E9%A1%B9-db6d28?style=for-the-badge&logo=cashapp&logoColor=white" alt="六类 24 项实时行情">
-  <img src="https://img.shields.io/badge/%E6%B5%8B%E8%AF%95-398%20%E6%9D%A1%E5%85%A8%E7%BB%BF-3fb950?style=for-the-badge&logo=githubactions&logoColor=white" alt="398 条测试全绿">
+  <img src="https://img.shields.io/badge/%E6%B5%8B%E8%AF%95-484%20%E6%9D%A1%E5%85%A8%E7%BB%BF-3fb950?style=for-the-badge&logo=githubactions&logoColor=white" alt="484 条测试全绿">
   <img src="https://img.shields.io/badge/%E8%AE%B8%E5%8F%AF%E8%AF%81-GPL--3.0-a371f7?style=for-the-badge&logo=gnu&logoColor=white" alt="GPL-3.0">
 </p>
 
@@ -52,12 +52,12 @@ Windows 本机硬件检测与配置评测工具：一键读取 CPU / 显卡 / �
 | --- | --- | --- |
 | 发行版本 | v2.6.9（首个公开发行版） | 单 EXE + 安装包，未做代码签名 |
 | 代码规模 | 70 个 Python 文件 · 17,600 行 | `scripts/` 38 个 + `tests/` 23 个 + 安装器 |
-| 测试 | 398 条用例 + 20 个子测试 · 23 个测试文件 | CI：Windows + Python 3.12，含干净克隆门禁 |
+| 测试 | 484 条用例 + 20 个子测试 · 27 个测试文件 | CI：Windows + Python 3.12，含干净克隆门禁 |
 | 硬件天梯 | 6 类 2116 行 | CPU 509 / 显卡 513 / 主板 406 / 内存 289 / 电源 249 / 散热器 150 |
-| 实时行情 | 6 类 24 项 | 14 项 ZOL 当日实测（电商挂价 / 参考报价两档口径）+ 7 项另站对照 |
+| 实时行情 | 6 类 24 项 | 14 项 ZOL 实时价 + 7 项另站对照；登录淘宝 / 京东后可再抓当日实时零售价 |
 | 价格快照 | 609 条 | 2026-12-13 采集，页面明确标注「非实时」 |
 | 发行包 | 安装包 21.8 MB · 免安装 12.1 MB | SHA256 随 Release 附件公布 |
-| 运行时依赖 | 0 | 仅 Python 标准库 + 系统自带 PowerShell |
+| 运行时依赖 | 0 | 仅 Python 标准库 + 系统自带 PowerShell；比价登录复用系统 Edge |
 | 提交 | 41 次（单作者） | 截至 2026-12-21；`main` 分支保护：必需 CI 检查通过 |
 
 ## 功能
@@ -65,7 +65,7 @@ Windows 本机硬件检测与配置评测工具：一键读取 CPU / 显卡 / �
 | 页面 | 内容 |
 | --- | --- |
 | 概览与评测 | 一键检测，12 项分项评分与评语，最大短板、核心平均分，系统与驱动信息条（驱动版本、日期、显卡温度） |
-| 实时行情 | 6 类 24 项 DIY 配件报价，按平台/店铺给出出处与比价链接，抓取失败回退内置行情，缺价显示 `—` |
+| 实时行情 | 6 类 24 项 DIY 配件报价，按平台/店铺给出出处与比价链接，抓取失败回退内置行情，缺价显示 `—`；可扫码登录淘宝 / 京东，用自己账号抓当日实时零售价 |
 | 我的外设 | 电源、散热、机箱、显示器等检测不到的项目手动登记，参与评分与报告；支持整段文字粘贴自动识别、逐条勾选导入 |
 | 升级方案 | 按用途（纯游戏 / AI生图 / 生产力）与预算（3000 / 5000 / 8000 / 不设限）给出升级路径与整机推荐配置，可一键复制购物清单 |
 | 装机进度 | 按使用状态（使用中 / 在役 / 已装机 / 待装机 / 已退役 / 备用）给部件打色标，一眼看出还差什么 |
@@ -154,12 +154,13 @@ python scripts\app.py --selftest
 
 ## 价格与行情
 
-四条规则（完整说明、边界与历史补采数据见 [docs/price-semantics.md](docs/price-semantics.md)）：
+五条规则（完整说明、边界与历史补采数据见 [docs/price-semantics.md](docs/price-semantics.md)）：
 
 1. **天梯三列**：价格（本机最近采集，30 天内）/ 基线（近 90 天中位数，样本 < 3 显示 `—`）/ 30天低；超过 30 天标 `*` 并写「过期」，不参与基线与最低价。
-2. **现价按来源优先级取**：电商挂价 → ZOL 参考报价 → 内置基线。经销商挂单只当区间记录（`经销商 6,714–7,225（14 家）`），不当现价——那是批量价或无货挂单，机械取最低会系统性低估。
-3. **另站对照只作对照**：同批条目并列太平洋电脑网的同类 SKU 报价（按必须词 / 容量词 / 排除词硬匹配），不替换现价、不参与排序与总价。
-4. **性质只能来自结构化字段**：`参考` / `店铺` / `成交` / `待核` 与报告侧的 `媒体参考价` / `店铺挂牌价` / `成交记录价` / `待核实` / `性质未标注`，全部按 `verification_status` + `price_type` 判定，不按平台名、来源文字、采集时间或数值猜。缺价一律 `—`，汇总态 `总价待补`，估算价带「（估算）」。
+2. **电商实时价是现价最高优先级**：点「登录淘宝 / 登录京东」会打开一个独立浏览器窗口，你自己扫码；登录后程序用你的账号把搜索页渲染出来读当日零售价（单线程、每条间隔 6–10 秒、遇验证码即停，只读搜索页，不下单 / 不加购 / 不评价 / 不聊天）。两站都有价时取较低一侧，两站明细都留在 `shop` 字段。
+3. **现价按来源优先级取**：电商实时价 → ZOL 电商挂价 → ZOL 参考报价 → 内置基线。经销商挂单只当区间记录（`经销商 6,714–7,225（14 家）`），不当现价——那是批量价或无货挂单，机械取最低会系统性低估。
+4. **另站对照只作对照**：同批条目并列太平洋电脑网的同类 SKU 报价（按必须词 / 容量词 / 排除词硬匹配），不替换现价、不参与排序与总价。
+5. **性质只能来自结构化字段**：`参考` / `店铺` / `成交` / `待核` 与报告侧的 `媒体参考价` / `店铺挂牌价` / `成交记录价` / `待核实` / `性质未标注`，全部按 `verification_status` + `price_type` 判定，不按平台名、来源文字、采集时间或数值猜。缺价一律 `—`，汇总态 `总价待补`，估算价带「（估算）」。
 
 ## HTML 报告
 
@@ -231,7 +232,7 @@ powershell -ExecutionPolicy Bypass -File build_installer.ps1   # release\<版本
 python -m pytest tests -q
 ```
 
-当前基线：**398 passed / 20 subtests**（23 个测试文件，约 16 秒）。20 个 subtests 来自 `tests/test_universal.py` 的 `unittest` 子测试，单独计数，不并入 passed。测试覆盖缺价口径、价格性质门禁、桥接表、型号匹配、报告章节顺序与 GUI 隔离读写。
+当前基线：**484 passed / 20 subtests**（27 个测试文件，约 21 秒）。20 个 subtests 来自 `tests/test_universal.py` 的 `unittest` 子测试，单独计数，不并入 passed。测试覆盖缺价口径、价格性质门禁、桥接表、型号匹配、报告章节顺序与 GUI 隔离读写。
 
 每次 push 与 PR 都会在 GitHub Actions（Windows + Python 3.12）上跑同一套用例（`.github/workflows/tests.yml`），并额外校验两件事：干净克隆里没有 `data/hardware.db` 与私有配置；跑完也不会在仓库里留下 `data/hardware.db`、不改动任何被跟踪文件。
 
@@ -243,6 +244,8 @@ python -m pytest tests -q
 - 报告行情库 24 条目前都没有结构化性质字段，真实报告只会显示「性质未标注」；要出现真正的媒体 / 挂牌 / 成交标签，需要数据侧补字段或人工审核填桥接表。
 - 天梯内存有 71 组同名不同规格，价格按型号名采集、无法归属到具体规格，价格列显示 `—`（详情里给出记录值与原因）；要精确到容量的价格只能看「实时行情」页。
 - 部分「电商挂价」来自 ZOL 页面缓存，可能滞后于当天下单价；拿不准时对照「另站对照价」再决定。
+- 电商实时价依赖你本机已登录的浏览器：登录态过期、页面改版、或站点弹验证码时，该站当场停止抓取并在行情页写明原因，已抓到的保留，其余条目继续用 ZOL 价，不伪造价格。
+- 淘宝搜索页是前端渲染、价格随账号（会员价 / 地区 / 券）变化，所以同一型号两人看到的价可能不同；本程序只记录「你的账号此刻能看到的挂价」。
 - 程序未做代码签名，首次运行可能被安全软件提示。
 
 ## 数据来源与免责
@@ -257,7 +260,9 @@ python -m pytest tests -q
 ## 隐私
 
 - 硬件信息只在本机读取，检测结果、外设登记、窗口位置写入 `%APPDATA%\pc_config_helper`，不上传。
-- 联网仅用于公开行情与价格页面查询；不登录、不采集账号信息。
+- 联网仅用于公开行情与价格页面查询。默认不登录任何账号；只有你主动点「登录淘宝 / 登录京东」时，才会用系统 Edge 打开一个**独立 profile**（`%APPDATA%\pc_config_helper\browser\<站点>`）让你自己扫码，凭据存在该 profile 里，不上传、不进仓库、不进发行包。
+- 本程序只额外记一份「登录状态快照」（站点、时间、命中的凭据名），用 Windows DPAPI 当前用户作用域加密后存 `%APPDATA%\pc_config_helper\sessions\<站点>.bin`；换 Windows 用户或换机器都解不开，按未登录处理。
+- 点同一个按钮即「退出登录」：删除该快照与该专用 profile（含 Cookie、缓存、历史），不影响你日常用的浏览器。
 - 日志位于 `%TEMP%\pc_config_helper\logs\app.log`，仅本地留存。
 - 仓库与发行包不含开发者本机配置：`data/config.json`、`data/peripherals.json`、`data/host_notes.json`、`data/hardware.db` 已列入 `.gitignore`，打包时也会剔除；随包发布的只有公开榜单、基准样本与价格快照。
 
@@ -300,6 +305,6 @@ GNU General Public License v3.0，见 [LICENSE](LICENSE)。衍生作品须同样
 - Build: `build.ps1` for the exe, `build_installer.ps1` for the installer (see `BUILD.md`).
 - Price semantics: tier cells look like `334 元·参考` (`参考` media reference, `店铺` retail listing, `成交` recorded deal, `待核` unverified source); the HTML report only shows a confirmed nature when the record carries valid structured fields, otherwise `性质未标注`. Missing prices show `—`, never `¥0` or an estimate. Full rules: [docs/price-semantics.md](docs/price-semantics.md).
 - Principles: scores come only from public benchmarks or real measurements; missing data is shown as unknown; nothing is uploaded.
-- Tests: `python -m pytest tests -q` — 398 passed / 20 subtests. Every push and pull request runs the same suite on Windows + Python 3.12 via GitHub Actions, including a check that a clean clone carries no local database and that the run leaves the worktree untouched.
+- Tests: `python -m pytest tests -q` — 484 passed / 20 subtests. Every push and pull request runs the same suite on Windows + Python 3.12 via GitHub Actions, including a check that a clean clone carries no local database and that the run leaves the worktree untouched.
 - Screenshots in `docs/screenshots/` are rendered from the demo config in `tests/support.py` (`CONFIGS["D"]`), not from anyone's real machine.
 - License: GPL-3.0.

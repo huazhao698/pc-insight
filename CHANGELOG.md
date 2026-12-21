@@ -1,3 +1,27 @@
+## 未发布（淘宝 / 京东扫码登录实时价）- 2026-12-21
+
+### 动机
+用户提出「增加扫码登录淘宝和扫码登录京东，通过用户自己的账号联网搜索最新报价来完善自我，并根据最新数据得出结果」。上一轮已确认三件事：登录承载用系统 Edge + 远程调试端口（零新增依赖）、新价作为**现价最高优先级**、先本地试用再决定是否发版。
+
+本轮先做了落地探测，结论决定了实现路线：淘宝 `s.taobao.com/search` 服务端只回骨架屏（40 KB，商品区全是 `boneClass_` 占位），京东 `search.jd.com` 未登录 302 到 `cfe.m.jd.com/.../risk_handler` 验证页。也就是说**纯 HTTP 抓取永远拿不到价**，只能让已登录的真实浏览器渲染后再读 DOM。
+
+### 变更
+- 新增 `scripts/browser_cdp.py`：纯标准库的最小 CDP 客户端——自己实现 RFC6455 客户端帧（掩码、126/127 长度、分片、ping/pong）、握手、`/json/version` 与 `/json/list` 发现、`Page.navigate` / `Runtime.evaluate` / 轮询等待；`Browser` 负责以独立 `--user-data-dir` + `--remote-debugging-port` 拉起系统 Edge/Chrome 并收尾。
+- 新增 `scripts/session_login.py`：淘宝 / 京东扫码登录。登录发生在专属 profile（`%APPDATA%\pc_config_helper\browser\<site>`）里，不碰日常浏览器；登录判定淘宝要 `unb` + `cookie2`、京东要 `thor` + `pin`（只有 `_tb_token_` 这种登录前 Cookie 不算）；只把「站点 / 时间 / 命中标记」用 Windows DPAPI 加密存 `sessions\<site>.bin`，不落 Cookie 明文；`clear_session()` 连 profile 一起删。
+- 新增 `scripts/fetch_shop.py`：登录态下逐个搜索词导航、等商品节点出现、由页面内 JS 把「标题 / 价格文本 / 店铺 / 链接」摊平回传，Python 侧做严格匹配与选价。匹配规则：型号数字必须命中（`5070` 不吃 `5070 Ti`、`9070` 不吃 `9070 XT`）、CPU 键值带后缀（`14600kf` ≠ `14600k`）、内存同代同容量、套条接受 `16Gx2`、排除笔记本条/ECC/水冷头/二手拆机；标题含「分期 / 首付 / 定金 / 回收」直接丢；同型号 ≥3 条候选时低于中位数一半的丢掉。两站都有价取较低一侧，两站明细都留档。
+- `scripts/app.py`：行情页右上新增「登录淘宝 / 登录京东 / 停止抓取」三个按钮，按钮文案随登录态变成「淘宝 ✓ 退出」；`apply_shop()` 在 ZOL 合并之后覆盖现价，`refresh_live_prices()` 末尾串电商段，启动时也会把电商价快照盖在 ZOL 缓存价之上；来源列追加 `淘宝¥x / 京东¥y`，元信息行显示登录态与电商价抓取时间/失败原因；退出登录会把该站从电商价快照里摘掉。
+
+### 口径
+现价优先级由三段变四段：**电商实时价 → ZOL 电商挂价 → ZOL 参考报价 → 内置基线**。经销商挂单仍然只进 `dealer`，另站对照仍然只进 `cross`。
+
+### 安全边界
+单线程、逐条、每条间隔 6–10 秒；识别出验证页 / 登录墙立即停止该站（已抓到的保留）；只读搜索页，不下单、不加购、不评价、不聊天；退出登录即删凭据与专用 profile；仓库与发行包不含任何账号信息。
+
+### 校验
+- 新增 86 条用例：`tests/test_browser_cdp.py`（帧编解码、握手、假 CDP 服务端 id 路由、错误分支）、`tests/test_session_login.py`（域过滤、登录标记、DPAPI 往返、快照读写清、超时/取消/启动失败分支）、`tests/test_fetch_shop.py`（价格文本、30 组型号匹配、分期与异常低价、合并优先级、无登录不发请求、风控即停）、`tests/test_gui_shop_login.py`（行情页三按钮、登录态文案、退出登录摘价、已在扫码时的二次点击拦截、电商价在表格里的来源列呈现）。
+- 全量回归：**484 passed / 20 subtests passed**（20.59s）。
+- 真机烟测：Edge 159.0.4402.55 以临时 profile 拉起调试端口 → CDP 握手 → 导航淘宝首页 → `document.title` 取回「淘宝」→ `Storage.getCookies` 读取 → 关闭；`EXTRACT_JS` 在淘宝首页回传 14 条结构化商品，证明摊平脚本可用。
+
 ## 未发布（仓库整理与文档分层）- 2026-12-21
 
 ### 仓库整理
