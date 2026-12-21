@@ -251,11 +251,12 @@ def test_fetch_shop_prices_without_login_does_nothing(monkeypatch):
 
 
 class _FakePage:
-    def __init__(self, script, ready=True):
+    def __init__(self, script, ready=True, detail=None):
         self.script = list(script)
         self.ready = ready
         self.urls = []
         self.closed = False
+        self.detail = detail          # 详情页 eval 返回的 dict；None 表示不模拟详情页
 
     def navigate(self, url):
         self.urls.append(url)
@@ -267,6 +268,8 @@ class _FakePage:
         return self.script.pop(0) if self.script else ""
 
     def eval(self, expr):
+        if self.detail is not None and self.urls and "search" not in self.urls[-1]:
+            return self.detail
         return [{"t": "索泰 RTX 5070 Ti 16G 显卡", "p": "¥8,299.00", "u": "u1"},
                 {"t": "索泰 RTX 5070 12G 显卡", "p": "¥5,199.00", "u": "u2"}]
 
@@ -287,7 +290,7 @@ def test_fetch_site_collects_and_rate_limits():
     ticks = []
     got, reason = F.fetch_site(_FakeBrowser(pg), "jd", ["RTX 5070 Ti 16G", "RTX 5070 12G"],
                                progress=lambda d, t, n: ticks.append((d, t)),
-                               gap=(0, 0))
+                               gap=(0, 0), verify=False)
     assert reason == ""
     assert got["RTX 5070 Ti 16G"]["price"] == 8299
     assert got["RTX 5070 12G"]["price"] == 5199
@@ -296,12 +299,90 @@ def test_fetch_site_collects_and_rate_limits():
     assert pg.closed is True
 
 
+def test_fetch_site_verifies_detail_and_drops_wrong_sku():
+    """卡片价 8,299 但详情页规格写着「5070 Ti 16G / 5070 12G」→ 整条丢。"""
+    pg = _FakePage(
+        ["正常页面"],
+        detail={"t": "索泰 RTX 5070Ti 16G / 5070 12G 显卡 可选", "sku": "12GB",
+                "price": "¥5,199.00"})
+    got, reason = F.fetch_site(_FakeBrowser(pg), "jd", ["RTX 5070 Ti 16G"],
+                               gap=(0, 0), verify=True)
+    assert got == {} and reason == ""
+    assert "u1" in pg.urls, "应当进详情页核对"
+
+
+def test_fetch_site_keeps_hit_when_detail_price_matches():
+    pg = _FakePage(["正常页面"],
+                   detail={"t": "索泰 RTX 5070 Ti 16G 天启", "sku": "16GB",
+                           "price": "¥8,399.00"})
+    got, reason = F.fetch_site(_FakeBrowser(pg), "jd", ["RTX 5070 Ti 16G"],
+                               gap=(0, 0), verify=True)
+    assert got["RTX 5070 Ti 16G"]["price"] == 8299
+    assert got["RTX 5070 Ti 16G"]["detail"]["status"] == "ok"
+
+
+def test_verify_detail_statuses():
+    class Page:
+        def __init__(self, data):
+            self.data = data
+            self.urls = []
+
+        def navigate(self, url):
+            self.urls.append(url)
+
+        def wait_for(self, expr, timeout=12):
+            return True
+
+        def eval(self, expr):
+            return self.data
+
+    hit = {"price": 8299, "url": "https://detail.tmall.com/item.htm?id=1"}
+    ok = F.verify_detail(Page({"t": "索泰 RTX 5070 Ti 16G 天启", "sku": "16GB",
+                               "price": "¥8,399"}), "RTX 5070 Ti 16G", hit)
+    assert ok["status"] == "ok"
+
+    wrong_price = F.verify_detail(
+        Page({"t": "索泰 RTX 5070 Ti 16G 天启", "sku": "16GB", "price": "¥5,199"}),
+        "RTX 5070 Ti 16G", hit)
+    assert wrong_price["status"] == "reject" and "不一致" in wrong_price["reason"]
+
+    multi = F.verify_detail(
+        Page({"t": "索泰显卡", "sku": "5070 Ti 16G | 5070 12G", "price": "8,299"}),
+        "RTX 5070 Ti 16G", hit)
+    assert multi["status"] == "reject"
+
+    vague = F.verify_detail(Page({"t": "索泰显卡", "sku": "16GB", "price": "8,299"}),
+                            "RTX 5070 Ti 16G", hit)
+    assert vague["status"] == "unverified"
+
+    empty = F.verify_detail(Page(None), "RTX 5070 Ti 16G", hit)
+    assert empty["status"] == "unverified"
+
+
+def test_fetch_site_waits_for_user_verification_then_continues():
+    """弹滑块时先等用户处理，处理完继续抓，而不是整站放弃。"""
+    pg = _FakePage(["京东验证 请完成安全验证", "正常页面"], ready=False)
+    pg.ready_after = 2      # 第 3 次 wait_for 起恢复
+    orig = pg.wait_for
+    calls = {"n": 0}
+
+    def wait_for(expr, timeout=15):
+        calls["n"] += 1
+        return calls["n"] > 2
+
+    pg.wait_for = wait_for
+    got, reason = F.fetch_site(_FakeBrowser(pg), "jd", ["RTX 5070 Ti 16G"],
+                               gap=(0, 0), verify=False, verify_wait=30)
+    assert got["RTX 5070 Ti 16G"]["price"] == 8299 and reason == ""
+    del orig
+
+
 def test_fetch_site_stops_on_risk_page():
     pg = _FakePage(["京东验证 请完成安全验证"], ready=False)
     got, reason = F.fetch_site(_FakeBrowser(pg), "jd", ["RTX 5070 Ti 16G", "RTX 5070 12G"],
-                               gap=(0, 0))
+                               gap=(0, 0), verify_wait=0.2)
     assert got == {} and "验证页" in reason
-    assert len(pg.urls) == 1, "命中风控后不能再发下一条搜索"
+    assert len(pg.urls) == 1, "验证没过后不能再发下一条搜索"
 
 
 def test_fetch_site_keeps_going_when_page_has_login_word_but_items():
@@ -326,3 +407,55 @@ def test_search_urls_are_encoded():
     assert "5070%20Ti" in F.SEARCH_URL["jd"].format(q=q)
     assert F.SEARCH_URL["taobao"].format(q=q).startswith(
         "https://s.taobao.com/search?q=5070%20Ti")
+
+def test_sku_check_blocks_single_stick_sold_as_kit():
+    """真实翻车：DDR5 32G 套条链接，已选规格是「16G 单条」。"""
+    ok, why = F.sku_check("DDR5 16G x2 (32G) 套条",
+                          "intel专用 机甲暴风D5 16G单条 6000 镁光C38")
+    assert ok is False and "单条" in why
+    assert F.sku_check("DDR5 16G x2 (32G) 套条",
+                       "铭瑄 DDR5 6000 16G×2 32G套装 海力士A-die")[0] is True
+    assert F.sku_check("DDR4 16G 单条", "DDR4 3200 16G 单条 台式机内存")[0] is True
+    assert F.sku_check("DDR4 16G 单条", "DDR4 3200 16Gx2 32G 套条")[0] is False
+
+
+def test_sku_check_gpu_capacity_and_model():
+    assert F.sku_check("RTX 5060 8G", "8GB | 万丽RTX5060星云 8G")[0] is True
+    ok, why = F.sku_check("RTX 5070 Ti 16G", "影驰 RTX5070Ti 金属大师 12GB")
+    assert ok is False and "12G" in why
+    assert F.sku_check("RTX 5070 Ti 16G", "GAINWARD耕升RTX5070Ti追风16G GDDR7")[0] is True
+    assert F.sku_check("RTX 5060 8G", "影驰RTX3060FIRE 8G")[0] is False
+
+
+def test_sku_check_cpu_model_and_box():
+    assert F.sku_check("i5-14600KF 盒装",
+                       "14代i5-14600KF 盒装【五年质保】 推荐")[0] is True
+    assert F.sku_check("i5-14600KF 盒装", "i5-14600KF 散片")[0] is False
+    assert F.sku_check("AMD 9800X3D 盒装", "AMD Ryzen 7 9700X 盒装")[0] is False
+    assert F.sku_check("AMD 9800X3D 盒装", "AMD Ryzen 7 9800X3D 盒装")[0] is True
+
+
+def test_verify_detail_rejects_sku_mismatch_even_if_title_matches():
+    class Page:
+        def __init__(self, data):
+            self.data = data
+
+        def navigate(self, url):
+            pass
+
+        def wait_for(self, expr, timeout=12):
+            return True
+
+        def eval(self, expr):
+            return self.data
+
+    hit = {"price": 1325, "url": "https://item.taobao.com/item.htm?id=9"}
+    v = F.verify_detail(Page({"t": "铭瑄DDR5 6000 16G内存条32G海力士A-die",
+                             "sku": "intel专用 机甲暴风D5 16G单条 6000",
+                             "price": "¥1,325"}), "DDR5 16G x2 (32G) 套条", hit)
+    assert v["status"] == "reject" and "单条" in v["reason"]
+
+def test_is_multi_model_catches_speed_list_and_used_sticks():
+    t = "拆机内存条DDR5 4800 5200 5600 6000 6400 16G X2 台式机"
+    assert F.is_multi_model("DDR5 16G x2 (32G) 套条", t) is True
+    assert F.match_title("DDR5 16G x2 (32G) 套条", t) is False

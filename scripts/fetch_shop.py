@@ -73,6 +73,33 @@ READY_EXPR = {
 BLOCK_WORDS = ("京东验证", "risk_handler", "安全验证", "滑动验证", "验证码",
                "访问受限", "当前人数过多", "请登录", "亲，请登录")
 
+# 详情页：等价格节点出现；价格与「已选规格」一起读回来，用来核对卡片价是不是
+# 这个型号的价（同一条链接挂多型号时，卡片只显示最低 SKU 的起价）
+DETAIL_READY = ("(function(){var h=document.querySelector('h1');"
+                "if(h&&(h.innerText||'').trim().length>6)return true;"
+                "return document.querySelector('.tb-selected,"
+                "[class*=\"sku\" i] [class*=\"selected\" i],"
+                "[class*=\"priceText\"],[class*=\"Price--\"]')!==null})()")
+
+SKU_READY = ("(function(){var s=document.querySelector("
+             "'.tb-selected,[class*=\"sku\" i] [class*=\"selected\" i]');"
+             "return !!(s&&(s.innerText||'').trim().length>1)})()")
+
+DETAIL_JS = r"""
+(function(){
+  function tx(el){return el?(el.innerText||'').replace(/\s+/g,' ').trim():''}
+  var price='', i;
+  var sels=['[class*="priceText"]','[class*="Price--priceText"]','[class*="Price--price"]',
+            '.tm-price','.summary-price .price','.p-price .price'];
+  for(i=0;i<sels.length && !price;i++){var e=document.querySelector(sels[i]); if(e) price=tx(e);}
+  var skus=[], nodes=document.querySelectorAll('.tb-selected,[class*="sku" i] [class*="selected" i],[class*="Sku"] [class*="selected"]');
+  for(i=0;i<nodes.length && skus.length<8;i++){var s=tx(nodes[i]); if(s && skus.indexOf(s)<0) skus.push(s);}
+  var h1=document.querySelector('h1');
+  return {t:(h1?tx(h1):(document.title||'')), sku:skus.join(' | '), price:price};
+})()
+"""
+
+
 # 页面内提取：结构化选择器优先，再用「商品链接锚点 + 就近价格」兜底抗改版
 EXTRACT_JS = r"""
 (function(){
@@ -147,7 +174,8 @@ def _norm(s):
 GPU_BAD = ("二手", "拆机", "矿", "翻新", "水冷", "散热器", "冷头", "整机",
            "笔记本", "准系统", "主板", "电源", "机箱", "支架", "延长线", "转接")
 CPU_BAD = ("二手", "拆机", "笔记本", "整机", "主板", "套装", "准系统", "工作站")
-RAM_BAD = ("笔记本", "sodimm", "so-dimm", "服务器", "ecc", "台式机内存条套装拆")
+RAM_BAD = ("笔记本", "sodimm", "so-dimm", "服务器", "ecc", "台式机内存条套装拆",
+           "拆机", "二手", "翻新", "回收")
 
 # 「一条链接挂多个型号/整套机器」的信号。这类链接卡片上显示的是最低 SKU 的
 # 起价——实测 9800X3D 会显示 2,420、DDR4 16G 会显示 110，全是别的 SKU 的价，
@@ -263,7 +291,11 @@ def is_multi_model(model, title):
     gens, caps = _ram_tokens(title)
     if gens and len(gens) > 1:
         return True
-    if re.search(r"\d{1,2}\s*g\s*[/、]\s*\d{1,2}\s*g",
+    speeds = set(re.findall(r"(?<![0-9])(?:4[0-9]{3}|5[0-9]{3}|6[0-9]{3}|7[0-9]{3})(?![0-9])",
+                            str(title or "")))
+    if len(speeds) > 1:
+        return True           # 「4800 5200 5600 6000」并列＝多 SKU 起价
+    if re.search(r"\d{1,2}g?(?:[/、]\d{1,2}g?)+",
                  re.sub(r"\s+", "", str(title)), re.IGNORECASE):
         return True           # 「16G/32G」是两条 SKU 的起价，不是套条
     allowed = set()
@@ -369,17 +401,8 @@ INSTALLMENT_WORDS = ("分期", "首付", "月供", "定金", "租赁", "租机",
                      "维修", "换新补贴", "抵扣")
 
 
-def pick_candidate(model, cands, ref=None):
-    """从候选里挑最可信的一条：型号匹配 + 价格在品类合理区间，取最低价。
-
-    返回 {'price','title','url','shop','site'} 或 None。
-
-    四道闸门（都是被真实搜索结果逼出来的）：
-    - 标题含「分期/首付/定金」的直接丢：卡片第一个价常是分期月供，不是全价；
-    - 标题同时挂着别的型号（一链多 SKU）直接丢：卡片显示的是最低 SKU 起价；
-    - 与 ZOL 参考价差出 0.7–1.5 倍区间直接丢：那是错标或别的规格；
-    - 同型号候选 ≥3 条时，低于中位数一半的丢掉。
-    """
+def rank_candidates(model, cands, ref=None):
+    """把候选按可信度排好序（价低优先），返回 hit 字典列表。"""
     fam = family_of(model)
     rows = []
     for c in cands or []:
@@ -397,16 +420,163 @@ def pick_candidate(model, cands, ref=None):
             continue
         rows.append((price, title, c))
     if not rows:
-        return None
+        return []
     if len(rows) >= 3:
         prices = sorted(r[0] for r in rows)
         mid = prices[len(prices) // 2]
         kept = [r for r in rows if r[0] * 2 >= mid]
         if kept:
             rows = kept
-    price, title, c = min(rows, key=lambda r: r[0])
-    return {"price": price, "title": title, "url": c.get("u", ""),
-            "shop": c.get("s", ""), "site": c.get("site", "")}
+    rows.sort(key=lambda r: r[0])
+    return [{"price": p, "title": t, "url": c.get("u", ""),
+             "shop": c.get("s", ""), "site": c.get("site", "")}
+            for p, t, c in rows]
+
+
+def pick_candidate(model, cands, ref=None):
+    """从候选里挑最可信的一条：型号匹配 + 价格在品类合理区间，取最低价。
+
+    返回 {'price','title','url','shop','site'} 或 None。
+
+    四道闸门（都是被真实搜索结果逼出来的）：
+    - 标题含「分期/首付/定金」的直接丢：卡片第一个价常是分期月供，不是全价；
+    - 标题同时挂着别的型号（一链多 SKU）直接丢：卡片显示的是最低 SKU 起价；
+    - 与 ZOL 参考价差出 0.7–1.5 倍区间直接丢：那是错标或别的规格；
+    - 同型号候选 ≥3 条时，低于中位数一半的丢掉。
+    """
+    rows = rank_candidates(model, cands, ref=ref)
+    return rows[0] if rows else None
+
+
+def _cap_tokens(text):
+    """取文本里出现的容量数（16G / 16GB / 32G），返回整数集合。"""
+    out = set()
+    for m in re.finditer(r"(\d{2,3})\s*(?:GB|G|gb|g)(?![A-Za-z0-9])", text or ""):
+        out.add(int(m.group(1)))
+    return out
+
+
+def sku_check(model, sku):
+    """核对「已选规格」文字是否就是这个型号，返回 (ok, reason)。
+
+    详情页标题常把所有型号并列写一遍（整条链接的卖点），真正决定价格的只有
+    已选规格那几行。实测踩过的坑：DDR5 32G 套条的链接，已选规格是
+    「16G 单条」，页面标题却写着 32G——只看标题就会把单条价当成套条价。
+    """
+    if not sku:
+        return True, ""
+    fam = family_of(model)
+    t = _norm(sku)
+
+    if fam == "ram":
+        _, total = _ram_parts(model)
+        kit = ("x2" in _norm(model)) or ("套条" in model) or ("*2" in _norm(model))
+        per = total // 2 if (total and total % 2 == 0) else None
+        has_kit_word = any(w in t for w in ("套条", "x2", "*2", "×2", "双条", "两条"))
+        solo = any(w in t for w in ("单条", "单根", "x1", "*1", "×1"))
+        if kit:
+            caps = _cap_tokens(sku)
+            if solo and not has_kit_word:
+                return False, "已选规格是单条，不是套条"
+            if total and total not in caps and not has_kit_word:
+                if per and per in caps:
+                    return False, "已选规格是单条 %dG，不是 %dG 套条" % (per, total)
+        else:
+            if has_kit_word and not solo:
+                return False, "已选规格是套条，不是单条"
+        return True, ""
+
+    if fam == "gpu":
+        base, _, cap = _gpu_parts(model)
+        m = re.search(r"(?:rtx|rx)\s?(\d{4})", t)
+        if m and base and m.group(1) != base:
+            return False, "已选规格是别的显卡（%s）" % m.group(1)
+        caps = _cap_tokens(sku)
+        want = int(cap[:-1]) if cap and cap.endswith("g") and cap[:-1].isdigit() else None
+        if len(caps) > 1:
+            return False, "已选规格同时列出多个显存（%s），不能确认" % "/".join(
+                str(c) for c in sorted(caps))
+        if want and caps and want not in caps:
+            return False, "已选规格显存 %sG，不是 %sG" % (
+                "/".join(str(c) for c in sorted(caps)), want)
+        return True, ""
+
+    key = _cpu_key(model)
+    if key and key not in t:
+        m = re.search(r"(?:i[3579][\s-]?)?\d{4,5}[a-z]{1,3}", sku or "", re.I)
+        if m:
+            return False, "已选规格是别的 CPU（%s）" % m.group(0)
+    if "散片" in model and "盒装" in sku:
+        return False, "已选规格是盒装，不是散片"
+    if "盒装" in model and "散片" in sku:
+        return False, "已选规格是散片，不是盒装"
+    return True, ""
+
+
+def verify_detail(page, model, hit, settle=12.0):
+    """打开商品详情页，核对「已选规格 + 当前价」是不是这个型号。
+
+    商家常把多个型号挂一条链接，外面只显示最低价那个型号的价。搜索结果侧只能靠
+    标题猜，这一步才是直接看详情页的规格文字与成交价。
+
+    返回 {'status': 'ok'|'reject'|'unverified', 'reason', 'sku', 'price'}
+    """
+    url = (hit or {}).get("url") or ""
+    if not url:
+        return {"status": "unverified", "reason": "没有商品链接"}
+    try:
+        page.navigate(url)
+    except Exception as e:
+        return {"status": "unverified", "reason": "详情页打不开：%s" % e}
+
+    data = None
+    for attempt in range(3):
+        try:
+            page.wait_for(DETAIL_READY, timeout=settle)
+        except Exception:
+            pass
+        if attempt == 0:
+            try:
+                page.wait_for(SKU_READY, timeout=min(12.0, settle))
+            except Exception:
+                pass
+        try:
+            data = page.eval(DETAIL_JS)
+        except Exception:
+            data = None
+        if isinstance(data, dict) and (data.get("sku") or "").strip():
+            break
+        if isinstance(data, dict) and (data.get("t") or "").strip() and attempt >= 2:
+            break
+        time.sleep(4.0)
+
+    if not isinstance(data, dict):
+        return {"status": "unverified", "reason": "详情页没渲染出规格"}
+    title = (data.get("t") or "").strip()
+    sku = (data.get("sku") or "").strip()
+    if not title and not sku:
+        return {"status": "unverified", "reason": "详情页没有标题与规格"}
+
+    ok, why = sku_check(model, sku)
+    if not ok:
+        return {"status": "reject", "reason": why, "sku": sku}
+
+    if not sku and is_multi_model(model, title):
+        return {"status": "reject", "reason": "详情页标题同时挂着别的型号", "sku": sku}
+
+    detail_price = parse_price_text(data.get("price"))
+    card = hit.get("price")
+    if not (match_title(model, sku) if sku else False) and not match_title(model, title):
+        # 页面没把型号写全（只写「8GB」之类）时不敢当证据，标成未核实
+        return {"status": "unverified", "reason": "详情页没标清型号",
+                "sku": sku, "price": detail_price}
+    if detail_price and isinstance(card, int):
+        if not (0.85 * card <= detail_price <= 1.15 * card):
+            return {"status": "reject",
+                    "reason": "详情页价 ¥%s 与卡片价 ¥%s 不一致" % (detail_price, card),
+                    "sku": sku, "price": detail_price}
+    return {"status": "ok", "reason": "", "sku": sku,
+            "price": detail_price or card}
 
 
 # --------------------------------------------------------------------------- #
@@ -416,12 +586,37 @@ def _blocked(text):
     return any(w in (text or "") for w in BLOCK_WORDS)
 
 
+def _wait_user_verification(page, site, stop, progress, idx, total, timeout=180.0):
+    """弹出人机验证时不要直接放弃：把窗口留给用户拖滑块，验证过了就继续。
+
+    返回 True 表示页面已恢复出商品，False 表示等待超时或被停止。
+    """
+    label = {"taobao": "淘宝", "jd": "京东"}.get(site, site)
+    _tick(progress, idx, total,
+          "⚠ %s 弹出人机验证：请在窗口里拖滑块，验证完自动继续" % label)
+    deadline = time.time() + timeout
+    while time.time() < deadline:
+        if stop is not None and stop.is_set():
+            return False
+        time.sleep(3.0)
+        try:
+            if page.wait_for(READY_EXPR[site], timeout=3.0):
+                return True
+        except Exception:
+            pass
+    return False
+
+
 def fetch_site(browser, site, names, progress=None, stop=None,
-               gap=(6.0, 10.0), settle=15.0, refs=None):
+               gap=(8.0, 14.0), settle=15.0, refs=None, verify=True,
+               verify_wait=180.0):
     """在一个已登录的浏览器里逐条搜索。
 
-    返回 (result: {name: {price,title,url,shop}}, reason: str)
+    返回 (result: {name: {price,title,url,shop,detail}}, reason: str)
     reason 非空表示中途自行停止（验证页 / 登录失效），已抓到的保留。
+
+    人机验证：搜索页弹滑块时先等用户处理（最多 `verify_wait` 秒），处理完继续；
+    等不到才停这一站。选中的候选还会进详情页核对「已选规格 + 成交价」。
     """
     out = {}
     reason = ""
@@ -445,10 +640,19 @@ def fetch_site(browser, site, names, progress=None, stop=None,
             if not ready and _blocked(txt):
                 # 只在「没渲染出商品」时才判风控：登录后页面导航里也可能带
                 # 「请登录」字样，有商品就说明这次是正常的
-                reason = "出现%s，已停止该站抓取" % (
-                    "验证页" if ("验证" in txt or "risk_handler" in txt) else "登录要求")
-                LOG.warning("%s 命中风控页，停止抓取", site)
-                break
+                if _wait_user_verification(page, site, stop, progress,
+                                           i + 1, total, timeout=verify_wait):
+                    try:
+                        page.navigate(url)
+                        page.wait_for(READY_EXPR[site], timeout=settle)
+                    except Exception:
+                        pass
+                    ready = True
+                else:
+                    reason = "出现%s，已停止该站抓取" % (
+                        "验证页" if ("验证" in txt or "risk_handler" in txt) else "登录要求")
+                    LOG.warning("%s 命中风控页且等待期内未完成验证，停止抓取", site)
+                    break
             if not ready:
                 reason = reason or "搜索页未渲染出商品"
                 _sleep_gap(gap)
@@ -462,9 +666,22 @@ def fetch_site(browser, site, names, progress=None, stop=None,
             for c in cands:
                 if isinstance(c, dict):
                     c["site"] = site
-            hit = pick_candidate(name, cands, ref=(refs or {}).get(name))
-            if hit:
+            rows = rank_candidates(name, cands, ref=(refs or {}).get(name))
+            for hit in rows[:2]:
+                if stop is not None and stop.is_set():
+                    break
+                if verify:
+                    v = verify_detail(page, name, hit, settle=settle)
+                    if v.get("status") == "reject":
+                        LOG.info("详情页否决 %s：%s（%s）", name, v.get("reason"),
+                                 hit.get("url"))
+                        continue
+                    hit["detail"] = {"status": v.get("status"),
+                                     "reason": v.get("reason", ""),
+                                     "sku": v.get("sku", ""),
+                                     "price": v.get("price")}
                 out[name] = hit
+                break
             _sleep_gap(gap)
             _tick(progress, i + 1, total, name)
     finally:
@@ -493,7 +710,8 @@ def _tick(progress, done, total, name):
 
 
 def fetch_shop_prices(sites=None, browser=None, progress=None, stop=None,
-                      gap=(6.0, 10.0), settle=15.0):
+                      gap=(8.0, 14.0), settle=15.0, verify=True,
+                      verify_wait=180.0):
     """抓淘宝/京东实时价。
 
     sites: 站点列表，默认取已登录的站；一站在抓失败不影响另一站
@@ -527,7 +745,8 @@ def fetch_shop_prices(sites=None, browser=None, progress=None, stop=None,
                     continue
                 browsers[site] = br
             got, reason = fetch_site(br, site, names, progress=progress,
-                                     stop=stop, gap=gap, settle=settle, refs=refs)
+                                     stop=stop, gap=gap, settle=settle, refs=refs,
+                                     verify=verify, verify_wait=verify_wait)
             if reason:
                 res["notes"][site] = reason
             for name in got:
@@ -579,7 +798,8 @@ def summarize(item_hits):
         "source": "%s·实时" % label,
         "price_basis": "电商实时价",
         "shop": {s: {"price": p, "title": h.get("title", ""),
-                     "url": h.get("url", ""), "shop": h.get("shop", "")}
+                     "url": h.get("url", ""), "shop": h.get("shop", ""),
+                     "detail": h.get("detail")}
                  for s, p, h in usable},
         "shop_site": site,
     }
