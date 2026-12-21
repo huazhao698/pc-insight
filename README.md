@@ -55,7 +55,7 @@ Windows 本机硬件检测与配置评测工具：一键读取 CPU / 显卡 / �
 | 测试 | 515 条用例 + 20 个子测试 · 28 个测试文件 | CI：Windows + Python 3.12，含干净克隆门禁 |
 | 硬件天梯 | 6 类 2116 行 | CPU 509 / 显卡 513 / 主板 406 / 内存 289 / 电源 249 / 散热器 150 |
 | 实时行情 | 6 类 24 项 | 14 项 ZOL 实时价 + 7 项另站对照；登录淘宝 / 京东后可再抓 22 项目标的当日实时零售价（二手两档走闲鱼口径，不抓电商） |
-| 价格快照 | 609 条 | 2026-12-13 采集，页面明确标注「非实时」 |
+| 价格快照 | 609 条 | 2026-12-13 采集，页面明确标注「非实时」；展示时并入本机电商实时价与本机行情库（同日电商价优先） |
 | 发行包 | 安装包 21.8 MB · 免安装 12.1 MB | SHA256 随 Release 附件公布 |
 | 运行时依赖 | 0 | 仅 Python 标准库 + 系统自带 PowerShell；比价登录复用系统 Edge |
 | 提交 | 41 次（单作者） | 截至 2026-12-21；`main` 分支保护：必需 CI 检查通过 |
@@ -70,7 +70,7 @@ Windows 本机硬件检测与配置评测工具：一键读取 CPU / 显卡 / �
 | 升级方案 | 按用途（纯游戏 / AI生图 / 生产力）与预算（3000 / 5000 / 8000 / 不设限）给出升级路径与整机推荐配置，可一键复制购物清单 |
 | 装机进度 | 按使用状态（使用中 / 在役 / 已装机 / 待装机 / 已退役 / 备用）给部件打色标，一眼看出还差什么 |
 | 硬件数据库 | 本机硬件库，CPU / GPU 规格与基准成绩分表存储，支持检索、匹配本机配置、比较选中成绩 |
-| 硬件天梯 | CPU / 显卡 / 主板 / 内存 / 电源 / 散热器六类榜单，搜索、联动对比、我的收藏、目标价提醒；价格 / 基线 / 30天低三列紧跟型号，价格单元格自带性质标签 |
+| 硬件天梯 | CPU / 显卡 / 主板 / 内存 / 电源 / 散热器六类榜单，搜索、联动对比、我的收藏、目标价提醒；价格 / 基线 / 30天低三列紧跟型号，价格单元格自带性质标签；价格按「本机电商实时价 > 本机行情库 > 随包快照」合并，不是死数据 |
 | 性能评测 | CPU / GPU 分项目成绩与相对位置（样本数、超过比例、与最佳差距、可信度），规则型瓶颈分析逐条给出结论、依据、来源与可能误判 |
 | 报告 | 一键生成离线可看的 HTML 评测报告，含雷达图、功耗与帧率预估、方案与行情出处 |
 
@@ -156,7 +156,7 @@ python scripts\app.py --selftest
 
 五条规则（完整说明、边界与历史补采数据见 [docs/price-semantics.md](docs/price-semantics.md)）：
 
-1. **天梯三列**：价格（本机最近采集，30 天内）/ 基线（近 90 天中位数，样本 < 3 显示 `—`）/ 30天低；超过 30 天标 `*` 并写「过期」，不参与基线与最低价。
+1. **天梯三列**：价格（本机最近采集，30 天内）/ 基线（近 90 天中位数，样本 < 3 显示 `—`）/ 30天低；超过 30 天标 `*` 并写「过期」，不参与基线与最低价。天梯价格不是写死的快照：启动时把本机电商实时价、本机行情库现价、本机采集历史并入内存索引，按「日期 → 同日时刻 → 价格性质 → 价低」挑一条，状态栏写明并入到哪一天。
 2. **电商实时价是现价最高优先级**：点「登录淘宝 / 登录京东」会打开一个独立浏览器窗口，你自己扫码；登录后程序用你的账号把搜索页渲染出来读当日零售价（单线程、每条间隔 6–10 秒、遇验证码即停，只读搜索页，不下单 / 不加购 / 不评价 / 不聊天）。两站都有价时取较低一侧，两站明细都留在 `shop` 字段。
 3. **现价按来源优先级取**：电商实时价 → ZOL 电商挂价 → ZOL 参考报价 → 内置基线。经销商挂单只当区间记录（`经销商 6,714–7,225（14 家）`），不当现价——那是批量价或无货挂单，机械取最低会系统性低估。
 4. **另站对照只作对照**：同批条目并列太平洋电脑网的同类 SKU 报价（按必须词 / 容量词 / 排除词硬匹配），不替换现价、不参与排序与总价。
@@ -232,7 +232,7 @@ powershell -ExecutionPolicy Bypass -File build_installer.ps1   # release\<版本
 python -m pytest tests -q
 ```
 
-当前基线：**534 passed / 20 subtests**（28 个测试文件，约 24 秒）。20 个 subtests 来自 `tests/test_universal.py` 的 `unittest` 子测试，单独计数，不并入 passed。测试覆盖缺价口径、价格性质门禁、桥接表、型号匹配、报告章节顺序与 GUI 隔离读写。
+当前基线：**539 passed / 20 subtests**（29 个测试文件，约 66 秒）。20 个 subtests 来自 `tests/test_universal.py` 的 `unittest` 子测试，单独计数，不并入 passed。测试覆盖缺价口径、价格性质门禁、桥接表、型号匹配、报告章节顺序与 GUI 隔离读写。
 
 每次 push 与 PR 都会在 GitHub Actions（Windows + Python 3.12）上跑同一套用例（`.github/workflows/tests.yml`），并额外校验两件事：干净克隆里没有 `data/hardware.db` 与私有配置；跑完也不会在仓库里留下 `data/hardware.db`、不改动任何被跟踪文件。
 
@@ -307,6 +307,6 @@ GNU General Public License v3.0，见 [LICENSE](LICENSE)。衍生作品须同样
 - Build: `build.ps1` for the exe, `build_installer.ps1` for the installer (see `BUILD.md`).
 - Price semantics: tier cells look like `334 元·参考` (`参考` media reference, `店铺` retail listing, `成交` recorded deal, `待核` unverified source); the HTML report only shows a confirmed nature when the record carries valid structured fields, otherwise `性质未标注`. Missing prices show `—`, never `¥0` or an estimate. Full rules: [docs/price-semantics.md](docs/price-semantics.md).
 - Principles: scores come only from public benchmarks or real measurements; missing data is shown as unknown; nothing is uploaded.
-- Tests: `python -m pytest tests -q` — 534 passed / 20 subtests. Every push and pull request runs the same suite on Windows + Python 3.12 via GitHub Actions, including a check that a clean clone carries no local database and that the run leaves the worktree untouched.
+- Tests: `python -m pytest tests -q` — 539 passed / 20 subtests. Every push and pull request runs the same suite on Windows + Python 3.12 via GitHub Actions, including a check that a clean clone carries no local database and that the run leaves the worktree untouched.
 - Screenshots in `docs/screenshots/` are rendered from the demo config in `tests/support.py` (`CONFIGS["D"]`), not from anyone's real machine.
 - License: GPL-3.0.

@@ -19,7 +19,8 @@ from tier.store import TierStore  # noqa: E402
 
 @pytest.fixture(scope="module")
 def data():
-    return TierData(ROOT)
+    # 传空的本机目录：测试不读开发机 %APPDATA% 里的真实电商价/采集历史，保证可重复
+    return TierData(ROOT, user_dir=tempfile.mkdtemp(prefix="pcinsight_tier_"))
 
 
 def test_six_categories_loaded(data):
@@ -78,9 +79,12 @@ def test_only_fav_filter(data):
 
 def test_price_lookup_and_note(data):
     p = data.price_of("Intel Core i5-14600KF")
-    assert p and p["price"] == 1398
+    # 具体数值随 data/prices.json 的采集更新会变，这里只断言「有价、口径与日期写清楚」
+    assert p and isinstance(p["price"], int) and p["price"] > 100
     note = data.price_note(p)
-    assert "1398" in note and "采集" in note
+    assert str(p["price"]) in note and "采集" in note
+    # 采集来源必须写清是随包快照还是本机实时/行情库，不能一律标「离线快照」
+    assert any(t in note for t in ("本机电商实时价", "本机行情库", "本机采集", "离线快照"))
     assert data.price_note(None).startswith("无价格快照")
     age = data.price_age(p)
     assert age is None or age >= 0

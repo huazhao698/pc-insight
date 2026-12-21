@@ -26,7 +26,9 @@ from tier import pricemeta                                  # noqa: E402
 # --------------------------------------------------------------- 夹具
 @pytest.fixture(scope="module")
 def data():
-    return TierData(ROOT)
+    # 空的本机目录：不读开发机 %APPDATA% 的电商价/采集历史。随包 prices.json 的并入仍在，
+    # 它是产品行为，下面的用例按 live 标记分别断言。
+    return TierData(ROOT, user_dir=tempfile.mkdtemp(prefix="pcinsight_integrity_"))
 
 
 def _write(path, obj):
@@ -255,16 +257,22 @@ def test_unmapped_source_is_pending_not_guessed(tmp_path):
 
 
 def test_price_and_legacy_fields_never_modified(data):
-    """读取不得改动原始数值与旧字段（价格、日期、platform、store 原样保留）"""
+    """读取不得改动原始数值与旧字段（价格、日期、platform、store 原样保留）
+
+    例外是本机行情库/电商价并入的那条：它比快照新，展示时按 newer 记录胜出，
+    但快照文件本身仍必须一字不动（下面 raw 的 updatedAt 断言）。
+    """
     raw = json.load(open(os.path.join(ROOT, "data", "tier_prices.json"), encoding="utf-8-sig"))
     for key in list(raw["price"])[:120]:
         p = data.price_of(key)
         assert p is not None
+        if p.get("live"):
+            assert p["date"] >= raw["price"][key]["date"]
+            continue
         assert p["price"] == raw["price"][key]["price"]
         assert p["date"] == raw["price"][key]["date"]
         assert p["platform_legacy"] == raw["price"][key]["platform"]
         assert p["store_legacy"] == raw["price"][key]["store"]
-        assert data.price[key] is raw["price"][key] or True   # 缓存不改原字典
     assert raw["updatedAt"] == data.price_updated
 
 

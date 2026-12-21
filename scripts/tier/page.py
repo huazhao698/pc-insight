@@ -503,9 +503,15 @@ class TierPage(object):
             # 待核=来源无法确认。本机 30 天内的采集样本本身就是 ZOL 参考价，同样标“参考”；
             # 离线快照超 30 天加 *，让人一眼看出不是现价
             ambiguous = self.data.spec_variants(r["name"]) > 1
+            price_txt = None
             if (not ambiguous) and a.get("last_price") and a.get("state") in ("fresh", "stale"):
                 price_txt = "%d 元·参考%s" % (a["last_price"], "*" if a.get("state") == "stale" else "")
-            else:
+            # 本机电商实时价、或比历史聚合更晚的并入价，优先于历史聚合显示；
+            # 否则「抓最新价」写进历史的旧参考价会把刚抓到的挂牌价盖回去
+            if p and (p.get("price_type") == "retail_listing"
+                      or str(p.get("date") or "") > str(a.get("last_at") or "")[:10]):
+                price_txt = self.data.price_cell(p)
+            if price_txt is None:
                 price_txt = self.data.price_cell(p)
             b, lo = a.get("baseline"), a.get("low")
             vals = [r.get("rank") or "—", self._clip_name(r["name"], name_px), price_txt,
@@ -536,8 +542,7 @@ class TierPage(object):
         tip += " · 带 * 表示离线快照超 30 天"
         if self._collect_msg:
             tip += " · " + self._collect_msg
-        self.lbl_status.configure(text="%s\n数据更新 %s   ·   %s" % (
-            tip, self.data.updated_at, self.data.price_snapshot_text()))
+        self.lbl_status.configure(text=self._status_text(tip))
         self._refresh_fav_tab()
         self._refresh_compare_tab()
 
@@ -667,11 +672,17 @@ class TierPage(object):
 
         threading.Thread(target=work, daemon=True).start()
 
+    def _status_text(self, tip):
+        """状态栏两行：本机并入日期放最前面——标签是单行不换行，放末尾会被窗口右缘切掉"""
+        live = getattr(self.data, "price_live_at", "") or ""
+        head = ("本机价并至 %s   ·   " % live) if live else ""
+        return "%s\n%s数据更新 %s   ·   %s" % (
+            tip, head, self.data.updated_at, self.data.price_snapshot_base())
+
     def _collect_tick(self):
         try:
-            self.lbl_status.configure(text="%s\n数据更新 %s   ·   %s" % (
-                "共 %d 款 · %s" % (len(self._rows_cache), self._collect_msg),
-                self.data.updated_at, self.data.price_snapshot_text()))
+            self.lbl_status.configure(text=self._status_text(
+                "共 %d 款 · %s" % (len(self._rows_cache), self._collect_msg)))
         except Exception:
             LOG.debug("天梯状态栏刷新失败（窗口可能已关闭）", exc_info=True)
 

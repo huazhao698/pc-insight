@@ -1,10 +1,11 @@
-# -*- coding: utf-8 -*-
+﻿# -*- coding: utf-8 -*-
 """天梯图数据域（并入电脑配置评测与升级助手）
 
 只读加载六类硬件榜单与价格快照；不写程序目录，不改数据文件。
 数据来源：硬件通天梯数据（data/tier_hardware.json、tier_prices.json、tier_sku_map.json、
 tier_bench/*.json），随程序一起打包。
 """
+import io
 import json
 import os
 import re
@@ -14,6 +15,44 @@ try:
     from . import pricemeta
 except ImportError:      # 以脚本方式直接跑（tests 里 sys.path 指向 scripts）
     import pricemeta
+
+# 行情库型号里的包装/品类词：匹配天梯榜名时先去掉，只留型号主体
+PACK_WORDS = ("盒装", "散片", "单条", "套条", "套装", "青春版", "显卡", "处理器",
+              "风冷散热器", "台式机内存", "内存条", "CPU")
+
+
+def live_core(name):
+    """型号主体：去空格大小写后，再剥掉包装/品类后缀，如 i5-14600KF 盒装 -> i514600kf"""
+    s = pricemeta.normalize_model(name)
+    for w in PACK_WORDS:
+        s = s.replace(pricemeta.normalize_model(w), "")
+    return s
+
+
+def boundary_in(core, target):
+    """core 必须作为完整型号出现在 target 里：后一位是字母数字即不算。
+
+    「rtx5070」不能命中「geforcertx5070ti」，这与 price_live._matches 同一条边界规则。
+    """
+    if not core:
+        return False
+    pos = target.find(core)
+    while pos >= 0:
+        nxt = target[pos + len(core): pos + len(core) + 1]
+        if not nxt or not nxt.isascii() or not nxt.isalnum():
+            return True
+        pos = target.find(core, pos + 1)
+    return False
+
+
+def _live_type(basis):
+    """行情库口径 -> (price_type, source_name, store)"""
+    b = str(basis or "")
+    if b == "电商实时价":
+        return "retail_listing", "淘宝/京东", ""
+    if b == "电商挂价":
+        return "retail_listing", "电商在售挂价", ""
+    return "media_reference", "ZOL", "媒体参考价（非实时成交价）"
 
 CATS = ("cpu", "gpu", "mbo", "mem", "psu", "cooler")
 CAT_LABEL = {
@@ -151,8 +190,12 @@ def _flat(s):
 class TierData(object):
     """六类榜单 + 价格快照 + 公开基准成绩（只读）"""
 
-    def __init__(self, base_dir):
+    def __init__(self, base_dir, user_dir=None):
         self.base_dir = base_dir
+        # 本机数据目录（默认 %APPDATA%\pc_config_helper）：电商实时价与采集历史在这里。
+        # 测试传临时目录，避免读到开发机上的真实抓取结果。
+        self.user_dir = user_dir or os.path.join(
+            os.environ.get("APPDATA", ""), "pc_config_helper")
         self.cats = {}
         self.price = {}
         self.price_updated = ""
@@ -212,6 +255,8 @@ class TierData(object):
                 continue
             ent = pricemeta.enrich(rec, key, self.source_map)
             self._price_index.setdefault(pricemeta.normalize_model(key), []).append(ent)
+
+        self._attach_live_prices()
 
         self.sku = self._read_json(self._path("data", "tier_sku_map.json"), {}) or {}
 
@@ -389,8 +434,16 @@ class TierData(object):
     def price_type_short(self, p):
         return pricemeta.TYPE_SHORT.get((p or {}).get("price_type") or "unknown", "待核")
 
-    def price_snapshot_text(self):
+    def price_snapshot_base(self):
+        """随包快照那一句（不含本机并入日期），状态栏自己排版用"""
         return pricemeta.snapshot_line(self.price_updated)
+
+    def price_snapshot_text(self):
+        base = self.price_snapshot_base()
+        live = getattr(self, "price_live_at", "") or ""
+        if live and live > str(self.price_updated or ""):
+            return "%s｜本机价并至 %s" % (base, live)
+        return base
 
     def price_fallback_text(self):
         return pricemeta.fallback_text(self.price_updated)
@@ -400,6 +453,168 @@ class TierData(object):
         if len(t) < 2:
             return "无历史走势（仅有当前快照）"
         return " → ".join("%s %s元" % (str(x[0]), x[1]) for x in t if isinstance(x, (list, tuple)) and len(x) >= 2)
+
+
+    # ---------------- 本机实时价并入（天梯不再只吃随包快照） ----------------
+    def _attach_live_prices(self):
+        """把行情库现价、电商实时价、本机采集历史并进价格候选。
+
+        随包的 `tier_prices.json` 是打包那一刻的冻结快照，程序自己不会更新它，
+        所以天梯页会出现「行情页已经是今天的价、天梯还停在采集日」的情况。
+        这里不改快照文件，只在内存里追加候选记录，由 `pricemeta.pick`
+        按（日期 → 价格性质）决定显示哪条；匹配不到的型号仍然显示 —。
+        """
+        self.price_live_dates = []
+        for fn in (self._attach_pricebook, self._attach_shop_cache,
+                   self._attach_history):
+            try:
+                fn()
+            except Exception:
+                continue
+        dates = [d for d in self.price_live_dates if d]
+        self.price_live_at = max(dates) if dates else ""
+
+    def _live_insert(self, cats, name, rec):
+        """按型号主体找唯一榜单行；找不到或多行命中都不猜，直接放弃。"""
+        rows = []
+        for cat in cats:
+            rows.extend(self.cats.get(cat) or [])
+        if not rows:
+            return None
+        keys = [live_core(name)]
+        # 去掉容量后缀再试一次：`rtx50608g` 要砍成 `rtx5060`（不能砍成 `rtx506`），
+        # `rtx5070ti16g` 要砍成 `rtx5070ti`。两段正则分别对付「4 位型号+容量」和「字母结尾+容量」。
+        m = re.match(r"^(.*?[a-z])(\d{4})(\d{1,2})g$", keys[0])
+        if m:
+            keys.append(m.group(1) + m.group(2))
+        else:
+            m = re.search(r"[a-z](\d{1,2})g$", keys[0])
+            if m:
+                keys.append(keys[0][:m.start() + 1])
+        # 行情库写「AMD 7500F 盒装」，天梯榜叫「AMD Ryzen 5 7500F」：再用型号数字段
+        # 兜一次，且要求品牌词同时出现，避免把 7500F 挂到别的型号上
+        brand = ""
+        low = str(name).lower()
+        if low.startswith("amd") or "锐龙" in str(name):
+            brand = "amd"
+        elif "intel" in low or re.match(r"i[3579][\s-]", low):
+            brand = "intel"
+        code = re.search(r"(\d{3,5}[a-z0-9]{0,4})", keys[0])
+        for k in keys:
+            hits = {r["name"] for r in rows
+                    if boundary_in(k, pricemeta.normalize_model(r["name"]))
+                    and (not brand or brand in pricemeta.normalize_model(r["name"]))}
+            if len(hits) == 1:
+                return self._live_put(hits.pop(), rec)
+        if brand and code:
+            hits = {r["name"] for r in rows
+                    if boundary_in(code.group(1), pricemeta.normalize_model(r["name"]))
+                    and brand in pricemeta.normalize_model(r["name"])}
+            if len(hits) == 1:
+                return self._live_put(hits.pop(), rec)
+        return None
+
+    def _live_put(self, row_name, rec):
+        rec = dict(rec)
+        rec["live"] = True
+        ent = pricemeta.enrich(rec, row_name, self.source_map)
+        self._price_index.setdefault(
+            pricemeta.normalize_model(row_name), []).append(ent)
+        self.price_live_dates.append(str(rec.get("date") or ""))
+        return row_name
+
+    def _attach_pricebook(self):
+        """行情库现价：data/prices.json 的 cur（含价格口径与采集日）"""
+        d = self._read_json(self._path("data", "prices.json"), {}) or {}
+        meta = d.get("meta") or {}
+        for cat in d.get("categories") or []:
+            label = str(cat.get("name") or "")
+            if "二手" in label:
+                continue          # 二手是闲鱼口径，与天梯新件价不同口径
+            cats = []
+            if "显卡" in label:
+                cats = ["gpu"]
+            elif "CPU" in label:
+                cats = ["cpu"]
+            elif "散热" in label:
+                cats = ["cooler"]
+            elif "内存" in label:
+                cats = ["mem"]
+            if not cats:
+                continue
+            for it in cat.get("items") or []:
+                if not isinstance(it, dict) or not it.get("cur"):
+                    continue
+                ptype, sname, store = _live_type(it.get("price_basis"))
+                date = (it.get("updated") or cat.get("updated")
+                        or meta.get("updated") or "")
+                rec = {"date": str(date)[:10], "price": int(it["cur"]),
+                       "platform": it.get("source") or sname, "store": store,
+                       "source_type": "retailer" if ptype == "retail_listing" else "media",
+                       "source_name": sname, "price_type": ptype,
+                       "price_scope": "sku", "status": "confirmed",
+                       "note": "行情库现价（口径：%s）" % (it.get("price_basis") or "内置基线")}
+                self._live_insert(cats, it.get("name") or "", rec)
+
+    def _attach_shop_cache(self):
+        r"""本机电商实时价：`%APPDATA%\pc_config_helper\shop_cache.json`（只收详情页核实过的）"""
+        path = os.path.join(self.user_dir, "shop_cache.json")
+        if not os.path.exists(path):
+            return          # 没抓过电商价是常态，不算加载错误
+        d = self._read_json(path, {}) or {}
+        items = d.get("items") or {}
+        ended = str(d.get("ended_at") or "")[:10]
+        for name, hit in items.items():
+            for site, rec in (hit or {}).items():
+                if not isinstance(rec, dict):
+                    continue
+                det = rec.get("detail") or {}
+                if det.get("status") not in (None, "", "ok"):
+                    continue
+                price = rec.get("price")
+                if not isinstance(price, int) or price <= 0:
+                    continue
+                row = {"date": ended, "price": price,
+                       # 同日并列时电商实时价优先于媒体参考价（本机实抓的挂牌价更接近市价）
+                       "price_ts": (ended + " 23:59:59") if ended else "",
+                       "platform": "淘宝" if site == "taobao" else "京东",
+                       "store": rec.get("shop") or "",
+                       "source_type": "retailer",
+                       "source_name": "淘宝" if site == "taobao" else "京东",
+                       "price_type": "retail_listing", "price_scope": "sku",
+                       "status": "confirmed",
+                       "note": "电商实时价（本机登录后抓取，已核对已选规格）"}
+                self._live_insert(["cpu", "gpu", "cooler", "mem"], name, row)
+
+    def _attach_history(self):
+        r"""本机采集历史：`%APPDATA%\pc_config_helper\price_history.jsonl`（天梯采集按钮写入）"""
+        path = os.path.join(self.user_dir, "price_history.jsonl")
+        try:
+            f = io.open(path, "r", encoding="utf-8")
+        except Exception:
+            return
+        latest = {}
+        with f:
+            for line in f:
+                try:
+                    r = json.loads(line)
+                except Exception:
+                    continue
+                if not isinstance(r, dict) or not r.get("name"):
+                    continue
+                if not isinstance(r.get("price"), int):
+                    continue
+                cur = latest.get(r["name"])
+                if cur is None or str(r.get("at") or "") >= str(cur.get("at") or ""):
+                    latest[r["name"]] = r
+        for name, r in latest.items():
+            rec = {"date": str(r.get("at") or "")[:10], "price": r["price"],
+                   "price_ts": str(r.get("at") or ""),
+                   "platform": "ZOL 参考价", "store": "媒体参考价（非实时成交价）",
+                   "source_type": "media", "source_name": "ZOL",
+                   "price_type": "media_reference", "price_scope": "sku",
+                   "status": "confirmed", "note": "本机天梯采集（ZOL 参考报价）"}
+            self._live_insert(["cpu", "gpu", "mbo", "mem", "psu", "cooler"], name, rec)
 
     # ---------------- 基准成绩（详情用） ----------------
     def bench_for(self, cat, name):

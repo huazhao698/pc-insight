@@ -235,13 +235,25 @@ def describe(rec, age=None, stale_days=30):
     lines = ["%s · %s" % (price, nature_text(rec))]
     lines.append("  来源：%s" % source_text(rec))
     d = rec.get("date") or ""
+    # 本机电商实时价/行情库价不是随包快照，说明里不能写成「离线快照」
+    note0 = str(rec.get("note") or "")
+    live = bool(rec.get("live")) or note0.startswith(
+        ("电商实时价", "行情库现价", "本机天梯采集"))
+    if note0.startswith("电商实时价"):
+        tag = "本机电商实时价"
+    elif note0.startswith("行情库现价"):
+        tag = "本机行情库"
+    elif note0.startswith("本机天梯采集"):
+        tag = "本机采集"
+    else:
+        tag = "本机实时价" if live else "离线快照"
     if d:
         if age is None:
-            lines.append("  采集：%s（离线快照）" % d)
+            lines.append("  采集：%s（%s）" % (d, tag))
         elif age > stale_days:
-            lines.append("  采集：%s（离线快照，%d 天前，已超过 %d 天）" % (d, age, stale_days))
+            lines.append("  采集：%s（%s，%d 天前，已超过 %d 天）" % (d, tag, age, stale_days))
         else:
-            lines.append("  采集：%s（离线快照，%d 天前）" % (d, age))
+            lines.append("  采集：%s（%s，%d 天前）" % (d, tag, age))
     note = rec.get("note") or ""
     if note:
         lines.append("  说明：%s" % note)
@@ -261,7 +273,7 @@ def snapshot_line(updated_at):
     """状态栏/提示用的快照标识"""
     if not updated_at or updated_at == "—":
         return "价格快照：无（离线数据缺失）"
-    return "价格快照 %s（内置离线快照，非实时行情）" % updated_at
+    return "价格快照 %s（离线快照，非实时）" % updated_at
 
 
 def fallback_text(updated_at):
