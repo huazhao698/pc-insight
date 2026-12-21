@@ -40,7 +40,7 @@ Windows 本机硬件检测与配置评测工具：一键读取 CPU / 显卡 / �
 <p align="center">
   <img src="https://img.shields.io/badge/%E7%A1%AC%E4%BB%B6%E5%A4%A9%E6%A2%AF-6%20%E7%B1%BB%202116%20%E8%A1%8C-d29922?style=for-the-badge&logo=chartdotjs&logoColor=white" alt="六类天梯 2116 行">
   <img src="https://img.shields.io/badge/%E5%AE%9E%E6%97%B6%E8%A1%8C%E6%83%85-6%20%E7%B1%BB%2024%20%E9%A1%B9-db6d28?style=for-the-badge&logo=cashapp&logoColor=white" alt="六类 24 项实时行情">
-  <img src="https://img.shields.io/badge/%E6%B5%8B%E8%AF%95-515%20%E6%9D%A1%E5%85%A8%E7%BB%BF-3fb950?style=for-the-badge&logo=githubactions&logoColor=white" alt="515 条测试全绿">
+  <img src="https://img.shields.io/badge/%E6%B5%8B%E8%AF%95-565%20%E6%9D%A1%E5%85%A8%E7%BB%BF-3fb950?style=for-the-badge&logo=githubactions&logoColor=white" alt="565 条测试全绿">
   <img src="https://img.shields.io/badge/%E8%AE%B8%E5%8F%AF%E8%AF%81-GPL--3.0-a371f7?style=for-the-badge&logo=gnu&logoColor=white" alt="GPL-3.0">
 </p>
 
@@ -51,14 +51,14 @@ Windows 本机硬件检测与配置评测工具：一键读取 CPU / 显卡 / �
 | 指标 | 数值 | 说明 |
 | --- | --- | --- |
 | 发行版本 | v2.6.9（首个公开发行版） | 单 EXE + 安装包，未做代码签名 |
-| 代码规模 | 70 个 Python 文件 · 17,600 行 | `scripts/` 38 个 + `tests/` 23 个 + 安装器 |
-| 测试 | 515 条用例 + 20 个子测试 · 28 个测试文件 | CI：Windows + Python 3.12，含干净克隆门禁 |
+| 代码规模 | 86 个 Python 文件 · 19,913 行 | `scripts/` 43 个 + `tests/` 42 个 + 安装器 |
+| 测试 | 565 条用例 + 20 个子测试 · 33 个测试文件 | CI：Windows + Python 3.12，含干净克隆门禁 |
 | 硬件天梯 | 6 类 2116 行 | CPU 509 / 显卡 513 / 主板 406 / 内存 289 / 电源 249 / 散热器 150 |
 | 实时行情 | 6 类 24 项 | 14 项 ZOL 实时价 + 7 项另站对照；登录淘宝 / 京东后可再抓 22 项目标的当日实时零售价（二手两档走闲鱼口径，不抓电商） |
 | 价格快照 | 609 条 | 2026-12-13 采集，页面明确标注「非实时」；展示时并入本机电商实时价与本机行情库（同日电商价优先） |
-| 发行包 | 安装包 21.8 MB · 免安装 12.1 MB | SHA256 随 Release 附件公布 |
+| 发行包 | 安装包 21.9 MB · 免安装 12.3 MB | SHA256 随 Release 附件公布 |
 | 运行时依赖 | 0 | 仅 Python 标准库 + 系统自带 PowerShell；比价登录复用系统 Edge |
-| 提交 | 41 次（单作者） | 截至 2026-12-21；`main` 分支保护：必需 CI 检查通过 |
+| 提交 | 50 次（单作者） | 截至 2026-12-22；`main` 分支保护：必需 CI 检查通过 |
 
 ## 功能
 
@@ -207,7 +207,7 @@ scripts/report/         HTML 报告引擎（按职责拆分）
 installer/              安装与卸载脚本（打包时内嵌主程序）
 data/                   榜单、行情、价格快照、来源映射与基准样本
 docs/                   价格口径、报告引擎、数据字典、基准定义与界面截图
-tests/                  回归测试（pytest，23 个文件）
+tests/                  回归测试（pytest，33 个 test_*.py）
 assets/                 图标与版本资源
 .github/workflows/      CI：Windows + Python 3.12 跑 pytest，并检查工作区未被污染
 detect_config.ps1       硬件检测脚本
@@ -232,7 +232,7 @@ powershell -ExecutionPolicy Bypass -File build_installer.ps1   # release\<版本
 python -m pytest tests -q
 ```
 
-当前基线：**539 passed / 20 subtests**（29 个测试文件，约 66 秒）。20 个 subtests 来自 `tests/test_universal.py` 的 `unittest` 子测试，单独计数，不并入 passed。测试覆盖缺价口径、价格性质门禁、桥接表、型号匹配、报告章节顺序与 GUI 隔离读写。
+当前基线：**565 passed / 20 subtests**（33 个测试文件，约 68 秒）。20 个 subtests 来自 `tests/test_universal.py` 的 `unittest` 子测试，单独计数，不并入 passed。测试覆盖缺价口径、价格性质门禁、桥接表、型号匹配、报告章节顺序、GUI 隔离读写，以及升级方案的插槽校验与在线基准/在线比价的取数路径。
 
 每次 push 与 PR 都会在 GitHub Actions（Windows + Python 3.12）上跑同一套用例（`.github/workflows/tests.yml`），并额外校验两件事：干净克隆里没有 `data/hardware.db` 与私有配置；跑完也不会在仓库里留下 `data/hardware.db`、不改动任何被跟踪文件。
 
@@ -265,8 +265,8 @@ python -m pytest tests -q
 - 本程序只额外记一份「登录状态快照」（站点、时间、命中的凭据名），用 Windows DPAPI 当前用户作用域加密后存 `%APPDATA%\pc_config_helper\sessions\<站点>.bin`；换 Windows 用户或换机器都解不开，按未登录处理。
 - 点同一个按钮即「退出登录」：删除该快照与该专用 profile（含 Cookie、缓存、历史），不影响你日常用的浏览器。
 - 日志位于 `%TEMP%\pc_config_helper\logs\app.log`，仅本地留存。
-- 仓库上传前做过一次全历史审计：只出现 Cookie 的名字（`unb` / `cookie2` / `thor` / `pin`），没有任何 Cookie 值、登录快照、缓存文件、本机用户名或绝对路径；`sessions/`、`browser/`、`*.bin`、`shop_cache.json`、`live_cache.json`、`price_history.jsonl` 已额外列入 `.gitignore`，即使误放在仓库目录也不会入库。
-- 仓库与发行包不含开发者本机配置：`data/config.json`、`data/peripherals.json`、`data/host_notes.json`、`data/hardware.db` 已列入 `.gitignore`，打包时也会剔除；随包发布的只有公开榜单、基准样本与价格快照。
+- 运行期缓存与登录态只在本机：`sessions/`、`browser/`、`*.bin`、`shop_cache.json`、`live_cache.json`、`bench_live.json`、`price_history.jsonl` 均已列入 `.gitignore`，误放在仓库目录也不会入库。
+- 随包发布的只有公开榜单、基准样本与价格快照；`data/config.json`、`data/peripherals.json`、`data/host_notes.json`、`data/hardware.db` 属于本机数据，打包时剔除。
 
 ## 参与贡献
 
@@ -282,7 +282,7 @@ GNU General Public License v3.0，见 [LICENSE](LICENSE)。衍生作品须同样
 
 | 文档 | 内容 |
 | --- | --- |
-| [docs/price-semantics.md](docs/price-semantics.md) | 价格三列、三档取数、另站对照、性质标签、缺价显示、同名多规格、型号匹配、采集与离线快照、2026-12-13 存量补采 |
+| [docs/price-semantics.md](docs/price-semantics.md) | 价格三列、三档取数、另站对照、性质标签、缺价显示、同名多规格、型号匹配、采集与离线快照、升级方案联网比价取址、2026-12-13 存量补采 |
 | [docs/report-engine.md](docs/report-engine.md) | 报告章节契约、模块职责、依赖方向与测试锁定点 |
 | [docs/hardware_schema.md](docs/hardware_schema.md) | 本机硬件库表结构与字段 |
 | [docs/hardware_data_catalog.md](docs/hardware_data_catalog.md) | 硬件数据目录（配套 [CSV](docs/hardware_data_catalog.csv)） |
@@ -307,6 +307,6 @@ GNU General Public License v3.0，见 [LICENSE](LICENSE)。衍生作品须同样
 - Build: `build.ps1` for the exe, `build_installer.ps1` for the installer (see `BUILD.md`).
 - Price semantics: tier cells look like `334 元·参考` (`参考` media reference, `店铺` retail listing, `成交` recorded deal, `待核` unverified source); the HTML report only shows a confirmed nature when the record carries valid structured fields, otherwise `性质未标注`. Missing prices show `—`, never `¥0` or an estimate. Full rules: [docs/price-semantics.md](docs/price-semantics.md).
 - Principles: scores come only from public benchmarks or real measurements; missing data is shown as unknown; nothing is uploaded.
-- Tests: `python -m pytest tests -q` — 539 passed / 20 subtests. Every push and pull request runs the same suite on Windows + Python 3.12 via GitHub Actions, including a check that a clean clone carries no local database and that the run leaves the worktree untouched.
+- Tests: `python -m pytest tests -q` — 565 passed / 20 subtests. Every push and pull request runs the same suite on Windows + Python 3.12 via GitHub Actions, including a check that a clean clone carries no local database and that the run leaves the worktree untouched.
 - Screenshots in `docs/screenshots/` are rendered from the demo config in `tests/support.py` (`CONFIGS["D"]`), not from anyone's real machine.
 - License: GPL-3.0.

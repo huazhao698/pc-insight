@@ -153,6 +153,14 @@
 - 对齐规则：去包装词 → 边界匹配（`rtx5070` 不命中 `rtx5070ti`）→ 容量后缀单独处理（`rtx50608g` → `rtx5060`）→ CPU 用「型号数字段 + 品牌词」兜底；多行命中一律放弃。
 - 详情面板「采集」行按来源写标签：本机电商实时价 / 本机行情库 / 本机采集 / 离线快照；状态栏写「本机行情/电商价已并入至 YYYY-MM-DD」。
 
+## 9c. 升级方案的「联网刷新报价」（2026-12-22）
+
+- 只抓当前方案直接引用、且名称在行情库里唯一的型号；主板 / 电源 / 机箱是内置参考价，不参与。
+- 取址顺序：行情条目里已验证的详情页（`live_url`）→ `live_cache.json` 里记过的详情页 → 条目 `link`（只认 `detail.zol.com.cn/…/indexNNNN.shtml`）→ 都没有才用 ZOL 站内搜索并核对标题。京东站内搜索链接不算详情页，不会被拿来解析价格。
+- 品类泛称不进名单：`500G NVMe (PCIe3.0)`、`1TB NVMe (PCIe4.0)` 这类只有容量规格的条目，一个详情页挂着几十款不同产品，抓回来证明不了是同一件东西，只在方案里按品类价展示，页顶写明「另有 n 项品类价不可比价」。
+- 刷新结果分两种原因：`无可比价详情页`（搜到的页面对不上型号）与 `页面无挂价`（详情页在、厂商没标价，如散片）。两种都不跨 SKU 顶替，保留原价。
+- 写入范围：只改内存里的行情条目与 `%APPDATA%\pc_config_helper\live_cache.json`（记 `cur` / `source` / `fetched_at` / `url`），`data/prices.json` 基线文件不动。
+
 ## 10. 2026-12-13 存量补采（ZOL 产品库参考价）
 
 - 通道：ZOL 分类产品列表页（`detail.zol.com.cn/<分类>/<页码>.html`）逐页取「型号 + 参考价 + 详情页」，命中型号再抓详情页做**两轮回查**。
@@ -172,6 +180,8 @@
 | `scripts/session_login.py` | 淘宝 / 京东扫码登录：独立 profile、登录标记判定、DPAPI 加密的登录快照、退出登录清理 |
 | `scripts/fetch_shop.py` | 电商实时价：`EXTRACT_JS` 页面内摊平商品、`match_title()` 严格匹配、`pick_candidate()` 选价、`apply_shop()` 合并为现价最高优先级 |
 | `scripts/app.py` | `apply_live_prices()` 合并现价与口径字段；`apply_cross()` 只写 `cross`，绝不改 `cur`；`apply_shop()` 最后覆盖现价；行情页「登录淘宝 / 登录京东 / 停止抓取」按钮 |
+| `scripts/plan_prices.py` | 方案页联网比价的取址与筛选：`detail_url()` 只认已验证详情页、`is_category_spec()` 剔除品类泛称、`build_targets()` 去重并带上已知详情页 |
+| `scripts/bench_live.py` | 性能评测的在线基准：PassMark 单型号页 / 显卡全表匹配、标题校验、`%APPDATA%\pc_config_helper\bench_live.json` 缓存 |
 | `scripts/report/model.py` | `price_num()` 判定有无可靠价格，`nature_of()` 判定价格性质 |
 | `scripts/report/sections_price.py` | 行情卡片：来源口径、经销商区间、另站对照行 |
 | `data/prices.json` | 6 类 24 条行情；每条带 `price_basis`、`zol_ref`、`dealer`，7 条带 `cross`；`meta` 记录抓取时间与来源 |

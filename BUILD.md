@@ -1,4 +1,4 @@
-# 构建与恢复说明（V2.6.4 安装版）
+# 构建与恢复说明（V2.6.9 安装版）
 
 ## 环境
 
@@ -40,7 +40,7 @@ powershell -ExecutionPolicy Bypass -File .\build_installer.ps1
 # 产物：release\<Tag>\PCInsight-Setup.exe
 ```
 
-参数：`-Tag`（默认 `v2.6.4`）决定输出目录，`-Name`（默认 `PCInsight`）决定主程序文件名。
+参数：`-Tag`（默认 `v2.6.9`）决定输出目录，`-Name`（默认 `PCInsight`）决定主程序文件名。
 
 两个构建脚本都必须保存为 **UTF-8 with BOM**：内含中文注释与中文提示，Windows PowerShell 5.1 会把无 BOM 的 UTF-8 当 ANSI（GBK）解码，字符串引号被吃掉后直接报 `The string is missing the terminator`。改用 `pwsh` 时不报错，但只要还有人用 5.1 就得带 BOM。
 
@@ -54,8 +54,8 @@ powershell -ExecutionPolicy Bypass -File .\build.ps1 -Tag repro-check
 
 ## 版本资源
 
-`assets/version_info.txt`：FileVersion / ProductVersion = `2.6.4.0`，ProductName = `电脑智评 PCInsight`，FileDescription = `电脑智评 PCInsight V2.6.4（性能优化版：检测提速 + 首屏秒开）`，OriginalFilename = `PCInsight.exe`。
-构建后可用 `(Get-Item .\release\v2.6.4\PCInsight.exe).VersionInfo` 核对。该文件保持无 BOM（PyInstaller 按 UTF-8 解析，加了 BOM 反而可能污染首行）。
+`assets/version_info.txt`：FileVersion / ProductVersion = `2.6.9.0`，ProductName = `电脑智评 PCInsight`，FileDescription = `电脑智评 PCInsight V2.6.9（外设支持整段粘贴自动识别导入，报告雷达图为内联 SVG）`，OriginalFilename = `PCInsight.exe`。
+构建后可用 `(Get-Item .\release\v2.6.9\PCInsight.exe).VersionInfo` 核对。该文件保持无 BOM（PyInstaller 按 UTF-8 解析，加了 BOM 反而可能污染首行）。
 
 ## 安装包结构
 
@@ -70,7 +70,7 @@ powershell -ExecutionPolicy Bypass -File .\build.ps1 -Tag repro-check
 静默安装与卸载自检：
 
 ```powershell
-Start-Process -Wait .\release\v2.6.4\PCInsight-Setup.exe -ArgumentList '--silent','--dir','D:\PCInsight','--no-launch'
+Start-Process -Wait .\release\v2.6.9\PCInsight-Setup.exe -ArgumentList '--silent','--dir','D:\PCInsight','--no-launch'
 wscript "D:\PCInsight\uninstall_launcher.vbs" -Silent -KeepData
 ```
 
@@ -79,7 +79,7 @@ wscript "D:\PCInsight\uninstall_launcher.vbs" -Silent -KeepData
 ## 验证
 
 ```powershell
-python -m pytest -q              # 全量 66 项 + 20 子用例
+python -m pytest -q              # 全量 565 passed + 20 subtests
 python tests\run_evidence.py     # 矩阵 + tests\evidence\*.html
 python scripts\refresh_prices.py --stale
 ```
