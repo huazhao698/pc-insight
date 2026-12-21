@@ -55,7 +55,15 @@ SHOP_QUERY = {
     "AMD 7500F 盒装": "7500F 处理器",
     "AMD 9800X3D 盒装": "9800X3D 处理器",
     "DDR4 16G 单条": "DDR4 16G 台式机内存",
+    "DDR4 3200 8G 单条": "DDR4 3200 8G 台式机内存",
     "DDR5 16G x2 (32G) 套条": "DDR5 32G 套条 台式机内存",
+    "500G NVMe (PCIe3.0)": "500G NVMe 固态硬盘 PCIe3.0",
+    "1TB NVMe (PCIe4.0)": "1TB NVMe 固态硬盘 PCIe4.0",
+    "2TB NVMe (PCIe4.0)": "2TB NVMe 固态硬盘 PCIe4.0",
+    "乔思伯 HX6280": "乔思伯 HX6280 风冷散热器",
+    "乔思伯 CR-3000E": "乔思伯 CR-3000E 风冷散热器",
+    "超频三 RZ500": "超频三 RZ500 风冷散热器",
+    "利民 PA120 SE 青春版": "利民 PA120 SE 风冷散热器",
 }
 
 SEARCH_URL = {
@@ -225,7 +233,45 @@ RAM_BAD = ("笔记本", "sodimm", "so-dimm", "服务器", "ecc", "台式机内�
 COMBO_BAD = ("主机", "整机", "整装", "整台", "搭配", "套餐", "组合", "全套",
              "整包", "板u", "板U", "散件", "装机", "套机", "含显卡", "带显卡")
 
-PRICE_RANGE = {"gpu": (500, 40000), "cpu": (150, 30000), "ram": (80, 12000)}
+PRICE_RANGE = {"gpu": (500, 40000), "cpu": (150, 30000), "ram": (80, 12000),
+               "ssd": (60, 6000), "cooler": (40, 2000)}
+
+
+COOLER_BRANDS = {"乔思伯": "jonsbo", "超频三": "pcooler", "利民": "thermalright",
+                 "九州风神": "deepcool", "瓦尔基里": "valkyrie", "猫头鹰": "noctua"}
+COOLER_BAD = ("水冷", "一体式", "冷排", "冷头", "风扇", "机箱", "硅脂", "扣具", "显卡")
+SSD_BAD = ("移动", "外置", "硬盘盒", "u盘", "优盘", "sata", "msata", "扩容盘",
+           "矿盘", "拆机", "二手")
+
+
+def _cooler_model(model):
+    """散热器型号：返回 (品牌英文名, 型号代码)，如 ('jonsbo','hx6280')。"""
+    for zh, en in COOLER_BRANDS.items():
+        if zh in model:
+            rest = model.replace(zh, " ")
+            code = re.sub(r"[^a-z0-9]", "", rest.lower())
+            return en, code
+    code = re.sub(r"[^a-z0-9]", "", str(model).lower())
+    return "", code
+
+
+def _ssd_parts(model):
+    """固态：返回 (容量键, 代数键)，如 ('500g', '3')。"""
+    n = _norm(model)
+    if "2tb" in n or "2000g" in n:
+        cap = "2t"
+    elif "1tb" in n or "1000g" in n:
+        cap = "1t"
+    else:
+        m = re.search(r"(\d{3})g", n)
+        cap = (m.group(1) + "g") if m else ""
+    if re.search(r"pcie\s*4|gen\s*4|\b4\.0\b", model, re.I) or "pcie40" in n:
+        gen = "4"
+    elif re.search(r"pcie\s*3|gen\s*3|\b3\.0\b", model, re.I) or "pcie30" in n:
+        gen = "3"
+    else:
+        gen = ""
+    return cap, gen
 
 
 def family_of(model):
@@ -234,6 +280,10 @@ def family_of(model):
         return "gpu"
     if n.startswith("ddr"):
         return "ram"
+    if "nvme" in n or n.endswith("ssd") or "固态" in model:
+        return "ssd"
+    if any(zh in model for zh in COOLER_BRANDS):
+        return "cooler"
     return "cpu"
 
 
@@ -273,7 +323,8 @@ def _ram_parts(model):
 
 def title_blocked(family, title):
     t = _norm(title)
-    bad = {"gpu": GPU_BAD, "cpu": CPU_BAD, "ram": RAM_BAD}[family]
+    bad = {"gpu": GPU_BAD, "cpu": CPU_BAD, "ram": RAM_BAD,
+           "ssd": SSD_BAD, "cooler": COOLER_BAD}[family]
     if any(_norm(w) in t for w in bad):
         return True
     if any(_norm(w) in t for w in COMBO_BAD):
@@ -314,7 +365,12 @@ def _ram_tokens(title):
 
 def is_multi_model(model, title):
     """标题同时挂着别的型号 → 卡片价是最低 SKU 起价，不能当这个型号的价。"""
-    if re.search(r"\d{3,5}\s*/\s*(?:ti|xt|super|\d{3,5})", str(title or ""), re.IGNORECASE):
+    t_raw = str(title or "")
+    if re.search(r"i[3579]\s*[/、]\s*i[3579]", t_raw, re.IGNORECASE):
+        # 「酷睿14代i5/i7/i9系列」= 一条链接挂多个档位，卡片价是最低档
+        return True
+    if re.search(r"\d{3,5}[a-z]{0,4}\s*[/、]\s*(?:ti|xt|super|\d{3,5})",
+                 t_raw, re.IGNORECASE):
         # 「RTX 5070/Ti 12G」「i5 12490F/12600KF」这种斜杠并列就是多 SKU
         return True
     fam = family_of(model)
@@ -329,6 +385,18 @@ def is_multi_model(model, title):
         key = _cpu_key(model)
         nums = _cpu_tokens(title)
         return bool(nums) and (key not in nums or len(nums) > 1)
+    if fam == "ssd":
+        caps = set(re.findall(r"(\d{3,4})\s*(?:g|gb|t|tb)\b", str(title or ""), re.I))
+        cap, _ = _ssd_parts(model)
+        want = {"500g": {"500", "512"}, "1t": {"1", "1000"}, "2t": {"2", "2000"}}.get(cap, set())
+        norm_caps = {c if c.isdigit() else c for c in caps}
+        if want and norm_caps and not (norm_caps & want):
+            return True
+        return len(norm_caps) > 1 and bool(norm_caps - want)
+
+    if fam == "cooler":
+        return False
+
     gen, total = _ram_parts(model)
     gens, caps = _ram_tokens(title)
     if gens and len(gens) > 1:
@@ -422,6 +490,34 @@ def match_title(model, title):
             alt2 = "%dg*2" % (total // 2) if total % 2 == 0 else ""
             if ("%dg" % total) not in t and not (alt and alt in t) and not (alt2 and alt2 in t):
                 return False
+        return True
+
+    if fam == "ssd":
+        cap, gen = _ssd_parts(model)
+        if "nvme" not in t and "ssd" not in t:
+            return False
+        aliases = {"500g": ("500g", "512g"), "1t": ("1tb", "1000g"),
+                   "2t": ("2tb", "2000g")}.get(cap, (cap,) if cap else ())
+        if aliases and not any(a in t for a in aliases):
+            return False
+        if gen:
+            if gen == "4" and not re.search(r"pcie40|pcie4|gen4|4\.0", t):
+                return False
+            if gen == "3" and not re.search(r"pcie30|pcie3|gen3|3\.0", t):
+                return False
+        return True
+
+    if fam == "cooler":
+        brand_en, code = _cooler_model(model)
+        if not code:
+            return False
+        if code not in t:
+            # 型号代码带连字符/空格时归一后会粘在一起，改用去符号比对
+            if code not in re.sub(r"[^a-z0-9]", "", t):
+                return False
+        if brand_en and brand_en not in re.sub(r"[^a-z]", "", t):
+            # 品牌可能只写中文，中文名已在 title_blocked 之外，放宽为不强制
+            pass
         return True
 
     key = _cpu_key(model)
@@ -528,6 +624,22 @@ def sku_check(model, sku):
                 return False, "已选规格是套条，不是单条"
         return True, ""
 
+    if fam == "ssd":
+        cap, gen = _ssd_parts(model)
+        if cap:
+            aliases = {"500g": ("500g", "512g"), "1t": ("1tb", "1000g"),
+                       "2t": ("2tb", "2000g")}.get(cap, (cap,))
+            if not any(a in t for a in aliases):
+                return False, "已选规格容量不是 %s" % cap.upper()
+        return True, ""
+
+    if fam == "cooler":
+        _, code = _cooler_model(model)
+        flat = re.sub(r"[^a-z0-9]", "", t)
+        if code and code not in flat:
+            return False, "已选规格是别的散热器型号"
+        return True, ""
+
     if fam == "gpu":
         base, _, cap = _gpu_parts(model)
         m = re.search(r"(?:rtx|rx)\s?(\d{4})", t)
@@ -611,6 +723,11 @@ def verify_detail(page, model, hit, settle=12.0, site=None):
         return {"status": "unverified", "reason": "详情页要求登录或验证", "sku": sku}
     if not title and not sku:
         return {"status": "unverified", "reason": "详情页没有标题与规格"}
+
+    if family_of(model) == "cpu" and not sku:
+        # 「适用 AMD 锐龙7 9800X3D…」这类标题常是散片/无包装，价格明显低于盒装
+        return {"status": "unverified", "reason": "详情页没有已选规格（担心是散片）",
+                "sku": sku}
 
     ok, why = sku_check(model, sku)
     if not ok:
@@ -722,12 +839,12 @@ def fetch_site(browser, site, names, progress=None, stop=None,
                 if isinstance(c, dict):
                     c["site"] = site
             rows = rank_candidates(name, cands, ref=(refs or {}).get(name))
-            for hit in rows[:2]:
+            for hit in rows[:3]:
                 if stop is not None and stop.is_set():
                     break
                 if verify:
                     v = verify_detail(page, name, hit, settle=settle, site=site)
-                    if v.get("status") == "reject":
+                    if v.get("status") != "ok":
                         LOG.info("详情页否决 %s：%s（%s）", name, v.get("reason"),
                                  hit.get("url"))
                         continue
@@ -841,6 +958,10 @@ def summarize(item_hits):
         except (TypeError, ValueError):
             continue
         if price <= 0:
+            continue
+        det = hit.get("detail")
+        if isinstance(det, dict) and det.get("status") not in (None, "", "ok"):
+            # 详情页没核实（未渲染/被拦/规格不符）的价不能冒充市价
             continue
         usable.append((site, price, hit))
     if not usable:

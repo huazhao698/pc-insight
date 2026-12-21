@@ -54,7 +54,7 @@ Windows 本机硬件检测与配置评测工具：一键读取 CPU / 显卡 / �
 | 代码规模 | 70 个 Python 文件 · 17,600 行 | `scripts/` 38 个 + `tests/` 23 个 + 安装器 |
 | 测试 | 515 条用例 + 20 个子测试 · 28 个测试文件 | CI：Windows + Python 3.12，含干净克隆门禁 |
 | 硬件天梯 | 6 类 2116 行 | CPU 509 / 显卡 513 / 主板 406 / 内存 289 / 电源 249 / 散热器 150 |
-| 实时行情 | 6 类 24 项 | 14 项 ZOL 实时价 + 7 项另站对照；登录淘宝 / 京东后可再抓当日实时零售价 |
+| 实时行情 | 6 类 24 项 | 14 项 ZOL 实时价 + 7 项另站对照；登录淘宝 / 京东后可再抓 22 项目标的当日实时零售价（二手两档走闲鱼口径，不抓电商） |
 | 价格快照 | 609 条 | 2026-12-13 采集，页面明确标注「非实时」 |
 | 发行包 | 安装包 21.8 MB · 免安装 12.1 MB | SHA256 随 Release 附件公布 |
 | 运行时依赖 | 0 | 仅 Python 标准库 + 系统自带 PowerShell；比价登录复用系统 Edge |
@@ -65,7 +65,7 @@ Windows 本机硬件检测与配置评测工具：一键读取 CPU / 显卡 / �
 | 页面 | 内容 |
 | --- | --- |
 | 概览与评测 | 一键检测，12 项分项评分与评语，最大短板、核心平均分，系统与驱动信息条（驱动版本、日期、显卡温度） |
-| 实时行情 | 6 类 24 项 DIY 配件报价，按平台/店铺给出出处与比价链接，抓取失败回退内置行情，缺价显示 `—`；可扫码登录淘宝 / 京东，用自己账号抓当日实时零售价 |
+| 实时行情 | 6 类 24 项 DIY 配件报价，按平台/店铺给出出处与比价链接，抓取失败回退内置行情，缺价显示 `—`；可扫码登录淘宝 / 京东，用自己账号抓当日实时零售价。电商侧覆盖显卡 7、CPU 5、内存 3、固态 3、风冷 4 共 22 项，二手两档按闲鱼参考价保留 |
 | 我的外设 | 电源、散热、机箱、显示器等检测不到的项目手动登记，参与评分与报告；支持整段文字粘贴自动识别、逐条勾选导入 |
 | 升级方案 | 按用途（纯游戏 / AI生图 / 生产力）与预算（3000 / 5000 / 8000 / 不设限）给出升级路径与整机推荐配置，可一键复制购物清单 |
 | 装机进度 | 按使用状态（使用中 / 在役 / 已装机 / 待装机 / 已退役 / 备用）给部件打色标，一眼看出还差什么 |
@@ -232,7 +232,7 @@ powershell -ExecutionPolicy Bypass -File build_installer.ps1   # release\<版本
 python -m pytest tests -q
 ```
 
-当前基线：**530 passed / 20 subtests**（28 个测试文件，约 24 秒）。20 个 subtests 来自 `tests/test_universal.py` 的 `unittest` 子测试，单独计数，不并入 passed。测试覆盖缺价口径、价格性质门禁、桥接表、型号匹配、报告章节顺序与 GUI 隔离读写。
+当前基线：**534 passed / 20 subtests**（28 个测试文件，约 24 秒）。20 个 subtests 来自 `tests/test_universal.py` 的 `unittest` 子测试，单独计数，不并入 passed。测试覆盖缺价口径、价格性质门禁、桥接表、型号匹配、报告章节顺序与 GUI 隔离读写。
 
 每次 push 与 PR 都会在 GitHub Actions（Windows + Python 3.12）上跑同一套用例（`.github/workflows/tests.yml`），并额外校验两件事：干净克隆里没有 `data/hardware.db` 与私有配置；跑完也不会在仓库里留下 `data/hardware.db`、不改动任何被跟踪文件。
 
@@ -307,6 +307,6 @@ GNU General Public License v3.0，见 [LICENSE](LICENSE)。衍生作品须同样
 - Build: `build.ps1` for the exe, `build_installer.ps1` for the installer (see `BUILD.md`).
 - Price semantics: tier cells look like `334 元·参考` (`参考` media reference, `店铺` retail listing, `成交` recorded deal, `待核` unverified source); the HTML report only shows a confirmed nature when the record carries valid structured fields, otherwise `性质未标注`. Missing prices show `—`, never `¥0` or an estimate. Full rules: [docs/price-semantics.md](docs/price-semantics.md).
 - Principles: scores come only from public benchmarks or real measurements; missing data is shown as unknown; nothing is uploaded.
-- Tests: `python -m pytest tests -q` — 530 passed / 20 subtests. Every push and pull request runs the same suite on Windows + Python 3.12 via GitHub Actions, including a check that a clean clone carries no local database and that the run leaves the worktree untouched.
+- Tests: `python -m pytest tests -q` — 534 passed / 20 subtests. Every push and pull request runs the same suite on Windows + Python 3.12 via GitHub Actions, including a check that a clean clone carries no local database and that the run leaves the worktree untouched.
 - Screenshots in `docs/screenshots/` are rendered from the demo config in `tests/support.py` (`CONFIGS["D"]`), not from anyone's real machine.
 - License: GPL-3.0.

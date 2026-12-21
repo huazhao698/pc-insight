@@ -387,9 +387,18 @@ def test_fetch_site_stops_on_risk_page():
 
 def test_fetch_site_keeps_going_when_page_has_login_word_but_items():
     """登录后页面导航里也可能出现「请登录」字样：有商品就说明是正常页。"""
-    pg = _FakePage(["我的淘宝 请登录 退出 商品列表"], ready=True)
+    pg = _FakePage(["我的淘宝 请登录 退出 商品列表"], ready=True,
+                   detail={"t": "索泰 RTX 5070 Ti 16G 显卡", "sku": "RTX 5070 Ti 16G",
+                           "price": "¥8,299.00"})
     got, reason = F.fetch_site(_FakeBrowser(pg), "taobao", ["RTX 5070 Ti 16G"], gap=(0, 0))
     assert reason == "" and got["RTX 5070 Ti 16G"]["price"] == 8299
+
+
+def test_fetch_site_skips_unverified_detail():
+    """详情页没核实（未渲染规格）就不能当价，继续试下一个候选。"""
+    pg = _FakePage(["正常页面"], ready=True, detail={"t": "", "sku": "", "price": None})
+    got, reason = F.fetch_site(_FakeBrowser(pg), "taobao", ["RTX 5070 Ti 16G"], gap=(0, 0))
+    assert "RTX 5070 Ti 16G" not in got
 
 
 def test_fetch_site_respects_stop_event():
@@ -505,3 +514,36 @@ def test_verify_detail_marks_login_wall_as_unverified():
     v = F.verify_detail(Page({"t": "京东-欢迎登录", "sku": "", "price": ""}),
                         "RTX 5070 Ti 16G", hit, settle=1.0)
     assert v["status"] == "unverified" and "登录" in v["reason"]
+
+def test_shop_query_covers_every_quote_item_except_used_gpus():
+    import io
+    import json
+    import os
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    data = json.load(io.open(os.path.join(root, "data", "prices.json"), encoding="utf-8"))
+    names = [i["name"] for c in data["categories"] for i in c["items"]]
+    used = [n for n in names if "二手" in n]
+    missing = [n for n in names if n not in used and n not in F.SHOP_QUERY]
+    assert missing == [], "这些行情项没有电商抓取目标：%s" % missing
+    assert not any("二手" in n for n in F.SHOP_QUERY), "二手是闲鱼口径，不该走电商实时价"
+
+
+def test_ssd_matching_capacity_and_generation():
+    assert F.family_of("1TB NVMe (PCIe4.0)") == "ssd"
+    assert F.match_title("1TB NVMe (PCIe4.0)",
+                         "致态 1TB NVMe M.2 固态硬盘 PCIe4.0 TiPlus7100") is True
+    assert F.match_title("1TB NVMe (PCIe4.0)", "致态 500G NVMe 固态硬盘 PCIe4.0") is False
+    assert F.match_title("1TB NVMe (PCIe4.0)", "致态 1TB NVMe 固态硬盘 PCIe3.0") is False
+    assert F.match_title("1TB NVMe (PCIe4.0)", "移动固态硬盘 1TB NVMe 硬盘盒") is False
+    assert F.sku_check("1TB NVMe (PCIe4.0)", "1TB｜TiPlus7100")[0] is True
+    assert F.sku_check("1TB NVMe (PCIe4.0)", "512G｜TiPlus7100")[0] is False
+
+
+def test_cooler_matching_brand_and_code():
+    assert F.family_of("乔思伯 HX6280") == "cooler"
+    assert F.match_title("乔思伯 HX6280", "乔思伯 HX6280 双塔风冷散热器") is True
+    assert F.match_title("乔思伯 HX6280", "乔思伯 CR-3000E 风冷散热器") is False
+    assert F.match_title("乔思伯 HX6280", "乔思伯 HX6280 一体式水冷") is False
+    assert F.match_title("利民 PA120 SE 青春版", "利民 PA120 SE 风冷散热器 青春版") is True
+    assert F.sku_check("乔思伯 HX6280", "HX6280 黑色")[0] is True
+    assert F.sku_check("乔思伯 HX6280", "CR-3000E 黑色")[0] is False
