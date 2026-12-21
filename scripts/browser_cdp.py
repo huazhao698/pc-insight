@@ -274,7 +274,20 @@ class Browser(object):
             raise WSError("浏览器调试端口未就绪（端口 %d）" % self.port)
 
     def alive(self):
-        return self.proc is not None and self.proc.poll() is None
+        """浏览器还活着吗。
+
+        不能只看 Popen：Edge 常常把首个进程当「启动器」——它把新 profile 交给
+        真正的浏览器进程后自己就退了（实测 20:31 登录窗口还在，提交进程早已
+        exit）。只认 proc.poll() 会误判成「窗口已被关闭」，登录轮询直接放弃，
+        用户明明扫完码却什么都没发生。所以进程没了还要看调试端口是否还在响应。
+        """
+        if self.proc is not None and self.proc.poll() is None:
+            return True
+        try:
+            http_json("http://127.0.0.1:%d/json/version" % self.port, timeout=1.5)
+            return True
+        except Exception:
+            return False
 
     def page_target(self):
         """取一个 type=page 的目标（没有就等一会儿）。"""
@@ -302,6 +315,17 @@ class Browser(object):
         return WSClient(v["webSocketDebuggerUrl"], timeout=timeout)
 
     def close(self):
+        # 先按 CDP 正常关浏览器：Edge 的启动器进程可能早就退了，只 terminate
+        # 那个 PID 什么也关不掉，登录窗口会一直留在桌面上
+        if self.proc is None or self.proc.poll() is not None:
+            try:
+                cdp = self.browser_cdp(timeout=3.0)
+                try:
+                    cdp.call("Browser.close", {}, timeout=3)
+                finally:
+                    cdp.close()
+            except Exception:
+                pass
         if self.proc is not None and self.proc.poll() is None:
             try:
                 self.proc.terminate()

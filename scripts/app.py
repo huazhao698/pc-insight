@@ -3067,7 +3067,7 @@ class App:
         label = session_login.site_label(site)
         br = None
         try:
-            res = session_login.open_login(site, timeout=300, stop=self._login_stop)
+            res = session_login.open_login(site, timeout=600, stop=self._login_stop)
             br = res.get("browser")
             if not res.get("ok"):
                 self.push_ui(self._on_login_done, site, False, res.get("reason", ""), 0)

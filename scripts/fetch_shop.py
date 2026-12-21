@@ -149,6 +149,12 @@ GPU_BAD = ("二手", "拆机", "矿", "翻新", "水冷", "散热器", "冷头",
 CPU_BAD = ("二手", "拆机", "笔记本", "整机", "主板", "套装", "准系统", "工作站")
 RAM_BAD = ("笔记本", "sodimm", "so-dimm", "服务器", "ecc", "台式机内存条套装拆")
 
+# 「一条链接挂多个型号/整套机器」的信号。这类链接卡片上显示的是最低 SKU 的
+# 起价——实测 9800X3D 会显示 2,420、DDR4 16G 会显示 110，全是别的 SKU 的价，
+# 所以只要命中就整条丢掉，宁可缺价也不能拿错价冒充市价。
+COMBO_BAD = ("主机", "整机", "整装", "整台", "搭配", "套餐", "组合", "全套",
+             "整包", "板u", "板U", "散件", "装机", "套机", "含显卡", "带显卡")
+
 PRICE_RANGE = {"gpu": (500, 40000), "cpu": (150, 30000), "ram": (80, 12000)}
 
 
@@ -198,7 +204,110 @@ def _ram_parts(model):
 def title_blocked(family, title):
     t = _norm(title)
     bad = {"gpu": GPU_BAD, "cpu": CPU_BAD, "ram": RAM_BAD}[family]
-    return any(_norm(w) in t for w in bad)
+    if any(_norm(w) in t for w in bad):
+        return True
+    if any(_norm(w) in t for w in COMBO_BAD):
+        return True
+    return False
+
+
+def _gpu_tokens(title):
+    """标题里出现的所有显卡型号（base + ti/xt），用于识别「一链多型号」。"""
+    t = _norm(title)
+    out = set()
+    for m in re.finditer(r"(50\d0|40\d0|30\d0|90\d0)(ti|xt)?", t):
+        out.add(m.group(1) + (m.group(2) or ""))
+    return out
+
+
+_CPU_SOCKETS = {"1150", "1151", "1155", "1156", "1200", "1700", "1701", "1851",
+                "2011", "2066", "4189", "4677", "3647"}
+
+
+def _cpu_tokens(title):
+    t = str(title or "").lower()
+    toks = set()
+    for m in re.finditer(r"(?<!\d)(\d{4,5})(kf|ks|x3d|k|f|x|g)?(?!\d)", t):
+        num = m.group(1)
+        if num in _CPU_SOCKETS:      # 1700/1851 是接口，不是型号
+            continue
+        toks.add(num + (m.group(2) or ""))
+    return toks
+
+
+def _ram_tokens(title):
+    t = _norm(title)
+    caps = set(str(int(c)) for c in re.findall(r"(\d{1,2})g", t) if 1 <= int(c) <= 64)
+    gens = set(g for g in ("ddr3", "ddr4", "ddr5") if g in t)
+    return gens, caps
+
+
+def is_multi_model(model, title):
+    """标题同时挂着别的型号 → 卡片价是最低 SKU 起价，不能当这个型号的价。"""
+    if re.search(r"\d{3,5}\s*/\s*(?:ti|xt|super|\d{3,5})", str(title or ""), re.IGNORECASE):
+        # 「RTX 5070/Ti 12G」「i5 12490F/12600KF」这种斜杠并列就是多 SKU
+        return True
+    fam = family_of(model)
+    if fam == "gpu":
+        base, ti, cap = _gpu_parts(model)
+        want = base + ("ti" if ti else "")
+        toks = _gpu_tokens(title)
+        if toks and want not in toks:
+            return True
+        return len(toks) > 1
+    if fam == "cpu":
+        key = _cpu_key(model)
+        nums = _cpu_tokens(title)
+        return bool(nums) and (key not in nums or len(nums) > 1)
+    gen, total = _ram_parts(model)
+    gens, caps = _ram_tokens(title)
+    if gens and len(gens) > 1:
+        return True
+    if re.search(r"\d{1,2}\s*g\s*[/、]\s*\d{1,2}\s*g",
+                 re.sub(r"\s+", "", str(title)), re.IGNORECASE):
+        return True           # 「16G/32G」是两条 SKU 的起价，不是套条
+    allowed = set()
+    if total:
+        allowed.add(str(total))
+        if total % 2 == 0:
+            allowed.add(str(total // 2))
+    extra = set(caps) - allowed
+    return bool(extra)
+
+
+def price_plausible(price, ref):
+    """与 ZOL 参考价做一次量级校验：低于 0.7 倍或高于 1.5 倍都当错标。"""
+    try:
+        price = int(price)
+        ref = int(ref)
+    except (TypeError, ValueError):
+        return True
+    if ref <= 0:
+        return True
+    return 0.7 * ref <= price <= 1.5 * ref
+
+
+def load_reference_prices():
+    """从 data/prices.json 取各型号的 ZOL 参考价，作为「量级校验」的锚点。"""
+    import json
+    import os
+    base = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    path = os.path.join(base, "data", "prices.json")
+    out = {}
+    try:
+        with open(path, encoding="utf-8") as f:
+            data = json.load(f)
+        for cat in data.get("categories") or []:
+            for item in cat.get("items") or []:
+                name = item.get("name")
+                # 以现价 cur 为锚：ZOL 参考价在内存这种暴涨品类上严重滞后
+                # （DDR4 16G 的 zol_ref 还是 359，市价已 1,089），拿它卡会把真价丢掉
+                ref = item.get("cur") or item.get("zol_ref")
+                if name and ref:
+                    out[name] = int(ref)
+    except Exception:
+        LOG.debug("参考价读取失败（不做量级校验）", exc_info=True)
+    return out
 
 
 def match_title(model, title):
@@ -260,15 +369,16 @@ INSTALLMENT_WORDS = ("分期", "首付", "月供", "定金", "租赁", "租机",
                      "维修", "换新补贴", "抵扣")
 
 
-def pick_candidate(model, cands):
+def pick_candidate(model, cands, ref=None):
     """从候选里挑最可信的一条：型号匹配 + 价格在品类合理区间，取最低价。
 
     返回 {'price','title','url','shop','site'} 或 None。
 
-    两道额外闸门（都是被真实搜索结果逼出来的）：
+    四道闸门（都是被真实搜索结果逼出来的）：
     - 标题含「分期/首付/定金」的直接丢：卡片第一个价常是分期月供，不是全价；
-    - 同型号候选 ≥3 条时，低于中位数一半的丢掉：那是配件、翻新或错标，
-      不是这个型号的正常零售价。
+    - 标题同时挂着别的型号（一链多 SKU）直接丢：卡片显示的是最低 SKU 起价；
+    - 与 ZOL 参考价差出 0.7–1.5 倍区间直接丢：那是错标或别的规格；
+    - 同型号候选 ≥3 条时，低于中位数一半的丢掉。
     """
     fam = family_of(model)
     rows = []
@@ -278,8 +388,12 @@ def pick_candidate(model, cands):
             continue
         if any(w in title for w in INSTALLMENT_WORDS):
             continue
+        if is_multi_model(model, title):
+            continue
         price = parse_price_text(c.get("p"))
         if not price_in_range(fam, price):
+            continue
+        if ref and not price_plausible(price, ref):
             continue
         rows.append((price, title, c))
     if not rows:
@@ -303,7 +417,7 @@ def _blocked(text):
 
 
 def fetch_site(browser, site, names, progress=None, stop=None,
-               gap=(6.0, 10.0), settle=15.0):
+               gap=(6.0, 10.0), settle=15.0, refs=None):
     """在一个已登录的浏览器里逐条搜索。
 
     返回 (result: {name: {price,title,url,shop}}, reason: str)
@@ -348,7 +462,7 @@ def fetch_site(browser, site, names, progress=None, stop=None,
             for c in cands:
                 if isinstance(c, dict):
                     c["site"] = site
-            hit = pick_candidate(name, cands)
+            hit = pick_candidate(name, cands, ref=(refs or {}).get(name))
             if hit:
                 out[name] = hit
             _sleep_gap(gap)
@@ -390,6 +504,7 @@ def fetch_shop_prices(sites=None, browser=None, progress=None, stop=None,
     import session_login
 
     names = list(SHOP_QUERY)
+    refs = load_reference_prices()
     sites = list(sites or session_login.logged_in_sites())
     res = {"items": {}, "ok": 0, "total": len(names), "sites": sites,
            "ended_at": "", "reason": "", "notes": {}}
@@ -412,7 +527,7 @@ def fetch_shop_prices(sites=None, browser=None, progress=None, stop=None,
                     continue
                 browsers[site] = br
             got, reason = fetch_site(br, site, names, progress=progress,
-                                     stop=stop, gap=gap, settle=settle)
+                                     stop=stop, gap=gap, settle=settle, refs=refs)
             if reason:
                 res["notes"][site] = reason
             for name in got:

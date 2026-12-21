@@ -252,4 +252,98 @@ def test_http_json_reads_devtools_endpoint():
 
     threading.Thread(target=answer, daemon=True).start()
     assert B.http_json("http://127.0.0.1:%d/json/version" % port, timeout=3)["Browser"].startswith("Edge")
-    srv.close()
+
+
+# ------------------------------------------------------------------ Browser 生命周期
+class _DeadProc(object):
+    """模拟「启动器进程已退出」：Edge 把 profile 交给新进程后自己就退了。"""
+
+    def poll(self):
+        return 0
+
+    def terminate(self):
+        raise AssertionError("进程早就退了，不该再 terminate")
+
+    def wait(self, timeout=None):
+        return 0
+
+    def kill(self):
+        raise AssertionError("不该 kill")
+
+
+def _one_shot_http(payload):
+    """起一个只回一次的 HTTP 服务，返回端口。"""
+    srv = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    srv.bind(("127.0.0.1", 0))
+    srv.listen(1)
+    port = srv.getsockname()[1]
+    body = json.dumps(payload).encode()
+
+    def answer():
+        try:
+            conn, _ = srv.accept()
+            conn.recv(4096)
+            conn.sendall(b"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\n"
+                         b"Content-Length: %d\r\n\r\n" % len(body) + body)
+            conn.close()
+        except OSError:
+            pass
+        finally:
+            srv.close()
+
+    threading.Thread(target=answer, daemon=True).start()
+    return port
+
+
+def _browser_with(port, proc):
+    br = B.Browser.__new__(B.Browser)      # 不真的起浏览器
+    br.port = port
+    br.proc = proc
+    br.profile = ""
+    return br
+
+
+def test_browser_alive_when_launcher_process_died_but_port_answers():
+    """回归：只认 proc.poll() 会把「Edge 启动器已退出但窗口还在」误判成窗口关闭。"""
+    port = _one_shot_http({"Browser": "Edg/159.0"})
+    br = _browser_with(port, _DeadProc())
+    assert br.alive() is True
+
+
+def test_browser_dead_when_port_silent():
+    srv = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    srv.bind(("127.0.0.1", 0))
+    port = srv.getsockname()[1]
+    srv.close()                            # 端口没人听
+    br = _browser_with(port, _DeadProc())
+    assert br.alive() is False
+
+
+def test_close_sends_browser_close_when_process_gone(monkeypatch):
+    """进程没了还要靠 CDP 关窗口，否则登录窗口一直留在桌面上。"""
+    calls = []
+
+    class Cdp(object):
+        def call(self, method, params=None, timeout=15):
+            calls.append(method)
+            return {}
+
+        def close(self):
+            calls.append("ws-close")
+
+    br = _browser_with(1, _DeadProc())
+    monkeypatch.setattr(B.Browser, "browser_cdp", lambda self, timeout=15.0: Cdp())
+    br.close()
+    assert "Browser.close" in calls and calls[-1] == "ws-close"
+    assert br.proc is None
+
+
+def test_close_survives_cdp_failure(monkeypatch):
+    br = _browser_with(1, _DeadProc())
+
+    def boom(self, timeout=15.0):
+        raise B.WSError("端口没了")
+
+    monkeypatch.setattr(B.Browser, "browser_cdp", boom)
+    br.close()
+    assert br.proc is None

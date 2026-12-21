@@ -84,8 +84,20 @@ def _errors(g):
 
 
 def _snapshot(path):
+    """只快照「应用自己的数据」，跳过浏览器 profile 与登录快照。
+
+    `browser\\站点` 与 `sessions\\` 归真实登录窗口所有：用户把登录窗口开着跑
+    测试时，Edge 会一直在里面写 Cache / Extension State，mtime 必然变——那是
+    产品正常行为，不是测试污染。测试代码本身从不碰这两个目录。
+    """
+    skip = {"browser", "sessions"}
     out = {}
-    for base, _dirs, files in os.walk(path):
+    for base, dirs, files in os.walk(path):
+        rel = os.path.relpath(base, path)
+        top = rel.split(os.sep)[0]
+        if top in skip:
+            dirs[:] = []
+            continue
         for fn in files:
             fp = os.path.join(base, fn)
             try:

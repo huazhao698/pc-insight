@@ -125,6 +125,69 @@ def test_price_range_guard():
 
 
 # --------------------------------------------------------------------------- #
+# 一链多型号 / 便宜 SKU 起价：2026-12-21 真实抓取翻车的原样标题
+# --------------------------------------------------------------------------- #
+BAD_TITLES = [
+    ("RTX 5060 Ti 8G", "影驰RTX 5060 8G魔刃圣刃金属大师DLSS 4.5主机RTX 5060Ti16G显卡", 2749),
+    ("RTX 5070 12G", "AX电竞叛客 RTX 5060Ti 16G/5070 12GB台式电脑电竞游戏显卡", 4499),
+    ("RTX 5070 Ti 16G", "全新RTX5070 5070ti 12G 16G RX9070XT 显卡 下单立减", 6750),
+    ("RX 9070 XT 16G", "AMD R7 9800X3D搭配技嘉RTX5060TI 16G显卡主板CPU套装", 3658),
+    ("i5-14400F 散片", "I5 13400F 13600KF I5 14400F 14600KF 处理器 散片", 459),
+    ("i5-14600KF 盒装", "【自营】Intel i5 12490F/12600KF/14600KF 盒装CPU", 719),
+    ("i7-14700KF 盒装", "英特尔i5 14600KF/12600KF/i7 14700KF 处理器", 1335),
+    ("AMD 7500F 盒装", "AMD R5 5500GT 5600X 5600GT 7500F 8500G 盒装", 259),
+    ("AMD 9800X3D 盒装", "7500F 7600 8400F 7900X 7800X3D 9800X3D 散片", 2420),
+    ("DDR4 16G 单条", "三星原装台式机内存DDR4 8G 16G 2133 2400 2666", 110),
+    ("DDR5 16G x2 (32G) 套条", "七彩虹/酷芯客DDR5内存条16G/32G 6000 C36 台式机", 649),
+    # 斜杠并列「5070/Ti 12G」= 同一链接挂 5070 与 5070 Ti 两个 SKU
+    ("RTX 5070 Ti 16G", "华硕RTX5070/Ti 12G雪豹大师/微星万图师七彩虹战斧技嘉16G显卡", 7299),
+]
+
+
+@pytest.mark.parametrize("model,title,bad_price", BAD_TITLES)
+def test_multi_model_titles_never_become_current_price(model, title, bad_price):
+    """这些链接的卡片价是「最低 SKU 起价」，整条必须丢，不能拿来冒充市价。"""
+    cands = [{"t": title, "p": "¥%d" % bad_price, "u": "u"}]
+    assert F.is_multi_model(model, title) is True
+    assert F.pick_candidate(model, cands) is None
+
+
+def test_single_model_title_passes_multi_model_gate():
+    assert F.is_multi_model("RTX 5070 Ti 16G", "索泰 RTX 5070 Ti 16G 天启 显卡") is False
+    assert F.is_multi_model("i5-14600KF 盒装", "英特尔 i5-14600KF 盒装 CPU") is False
+    assert F.is_multi_model("DDR5 16G x2 (32G) 套条", "光威 DDR5 32G(16Gx2) 6000 套条") is False
+
+
+def test_combo_words_blocked():
+    for fam, t in (("gpu", "RTX 5070 Ti 16G 显卡 整机 主机"),
+                   ("cpu", "i5-14600KF 搭配 主板 套装"),
+                   ("gpu", "RX 9070 XT 16G 装机 套餐")):
+        assert F.title_blocked(fam, t) is True
+    assert F.title_blocked("gpu", "索泰 RTX 5070 Ti 16G 天启 显卡") is False
+
+
+def test_price_plausible_band():
+    assert F.price_plausible(8299, 8499) is True
+    assert F.price_plausible(110, 1089) is False      # DDR4 16G 报 110：是 4G/8G 的价
+    assert F.price_plausible(259, 849) is False       # 7500F 报 259：是别的 CPU
+    assert F.price_plausible(19999, 8499) is False
+    assert F.price_plausible(8299, 0) is True         # 没锚点就不卡
+
+
+def test_pick_candidate_uses_reference_band():
+    cands = [{"t": "三星 DDR4 16G 3200 台式机内存", "p": "¥110"}]
+    assert F.pick_candidate("DDR4 16G 单条", cands) is not None      # 无锚点：不卡
+    assert F.pick_candidate("DDR4 16G 单条", cands, ref=1089) is None  # 有锚点：丢掉
+
+
+def test_load_reference_prices_reads_zol_ref():
+    refs = F.load_reference_prices()
+    assert refs.get("RTX 5070 Ti 16G") == 8499
+    # 锚点用现价 cur，不用滞后的 zol_ref（DDR4 16G 的 zol_ref 只有 359）
+    assert refs.get("DDR4 16G 单条") == 1089
+
+
+# --------------------------------------------------------------------------- #
 # 合并：现价最高优先级
 # --------------------------------------------------------------------------- #
 def _lib():

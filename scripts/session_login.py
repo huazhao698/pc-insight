@@ -279,7 +279,7 @@ def open_login(site, timeout=300.0, stop=None, on_progress=None, browser_factory
                         "cookies": len(cookies), "browser": br}
             time.sleep(2.0)
         return {"ok": False, "site": site,
-                "reason": "等待扫码超时（%d 秒），窗口保留，可稍后重试" % int(timeout),
+                "reason": "等待扫码超时（%d 秒），登录窗口已关闭，请重新点登录并在窗口里扫码" % int(timeout),
                 "browser": br}
     except Exception as e:
         LOG.exception("登录流程异常")
