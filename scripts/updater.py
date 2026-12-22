@@ -38,6 +38,12 @@ UA = {
 TIMEOUT = 12
 DOWNLOAD_TIMEOUT = 120
 CHUNK = 256 * 1024
+RETRIES = 3
+RETRY_DELAY = 2.0
+# 系统自带 curl.exe 兜底：个别网络下 Python 的 TLS 握手会被重置/超时，
+# 而同一个地址用系统 curl 能过（2026-12-22 本机实测：urlopen 超时，curl/Invoke-WebRequest 正常）
+CURL_FALLBACK = True
+CURL = shutil.which("curl.exe") or shutil.which("curl") or ""
 
 
 class UpdateError(Exception):
@@ -73,14 +79,85 @@ def is_newer(remote, local):
 
 # ---------------------------------------------------------------- 取最新 Release
 def _open(url, timeout=TIMEOUT, headers=None):
-    """统一的 urlopen 出口：测试里替换 updater._open 即可离线跑。"""
+    """统一的 urlopen 出口：测试里替换 updater._open 即可离线跑。
+
+    走系统代理（Windows「Internet 选项」里的那条）：国内网络直连 github.com 常被重置，
+    而系统代理通常已经能通。注意不能用 `urllib.request.getproxies()` —— 一旦环境里存在
+    任何 `*_proxy` 变量，它就不再看注册表了（本机就被两个无关变量带偏过）。
+    """
     req = urllib.request.Request(url, headers=headers or UA)
+    proxy = system_proxy()
+    if proxy:
+        opener = urllib.request.build_opener(
+            urllib.request.ProxyHandler({"http": proxy, "https": proxy}))
+        return opener.open(req, timeout=timeout)
     return urllib.request.urlopen(req, timeout=timeout)
+
+
+_PROXY_CACHE = {}
+
+
+def _parse_proxy_server(text):
+    """`127.0.0.1:7897` / `http=1.2.3.4:80;https=1.2.3.4:443` → `http://1.2.3.4:443` 形式。"""
+    text = str(text or "").strip()
+    if not text:
+        return ""
+    if "=" in text:
+        parts = {}
+        for seg in text.split(";"):
+            if "=" in seg:
+                k, v = seg.split("=", 1)
+                parts[k.strip().lower()] = v.strip()
+        text = parts.get("https") or parts.get("http") or ""
+    if not text:
+        return ""
+    if "://" not in text:
+        text = "http://" + text
+    return text
+
+
+def system_proxy(force=False):
+    """读 HKCU 的 Internet Settings，返回可用的代理 URL；没有或读不到返回空串。"""
+    if "v" in _PROXY_CACHE and not force:
+        return _PROXY_CACHE["v"]
+    out = ""
+    try:
+        import winreg
+        key = winreg.OpenKey(winreg.HKEY_CURRENT_USER,
+                             r"Software\Microsoft\Windows\CurrentVersion\Internet Settings")
+        try:
+            enabled, _ = winreg.QueryValueEx(key, "ProxyEnable")
+            server, _ = winreg.QueryValueEx(key, "ProxyServer")
+            if int(enabled or 0) == 1:
+                out = _parse_proxy_server(server)
+        finally:
+            winreg.CloseKey(key)
+    except Exception:
+        out = ""
+    _PROXY_CACHE["v"] = out
+    return out
+
+
+def _net_retry(fn, attempts=RETRIES, delay=RETRY_DELAY):
+    """网络抖动重试：只对连接/超时类错误重试，HTTP 状态码类错误立刻抛（重试也没用）。"""
+    last = None
+    for i in range(max(1, attempts)):
+        try:
+            return fn()
+        except urllib.error.HTTPError:
+            raise
+        except UpdateError:
+            raise
+        except (urllib.error.URLError, OSError) as e:
+            last = e
+            if i + 1 < attempts:
+                time.sleep(delay * (i + 1))
+    raise last
 
 
 def _read_json(url, timeout=TIMEOUT):
     try:
-        with _open(url, timeout) as r:
+        with _net_retry(lambda: _open(url, timeout)) as r:
             raw = r.read()
             if r.headers.get("Content-Encoding") == "gzip":
                 import gzip
@@ -197,37 +274,53 @@ def update_dir():
 
 
 def download(url, dest, expected="", size=0, progress=None, timeout=DOWNLOAD_TIMEOUT):
-    """下载到 dest（先写 .part），校验大小与 SHA256，通过后才 rename 到位。"""
+    """下载到 dest（先写 .part），校验大小与 SHA256，通过后才 rename 到位。
+
+    先走 urllib（带 3 次退避重试）；仍因连接/握手失败，再用系统自带 curl.exe 兜底一次，
+    两条路都失败才报错。校验不通过一律丢弃 .part，不动现有文件。
+    """
     if not url:
         raise UpdateError("下载地址为空")
     os.makedirs(os.path.dirname(os.path.abspath(dest)) or ".", exist_ok=True)
     part = dest + ".part"
-    done = 0
-    try:
+    state = {"done": 0, "total": int(size or 0)}
+
+    def _stream():
+        state["done"] = 0
         with _open(url, timeout, headers={"User-Agent": UA["User-Agent"],
                                           "Accept": "application/octet-stream"}) as r:
             total = int(r.headers.get("Content-Length") or size or 0)
+            state["total"] = total
             with open(part, "wb") as f:
                 while True:
                     buf = r.read(CHUNK)
                     if not buf:
                         break
                     f.write(buf)
-                    done += len(buf)
+                    state["done"] += len(buf)
                     if progress:
                         try:
-                            progress(done, total)
+                            progress(state["done"], total)
                         except Exception:
                             pass
-    except UpdateError:
-        _silent_remove(part)
-        raise
+
+    net_error = None
+    try:
+        _net_retry(_stream)
     except urllib.error.HTTPError as e:
         _silent_remove(part)
         raise UpdateError("下载失败：HTTP %d" % e.code)
     except (urllib.error.URLError, OSError) as e:
+        net_error = e
         _silent_remove(part)
-        raise UpdateError("下载失败：%s" % (e,))
+
+    if net_error is not None:
+        if not (CURL_FALLBACK and CURL):
+            raise UpdateError("下载失败：%s" % (net_error,))
+        try:
+            _curl_download(url, part, timeout)
+        except UpdateError as e:
+            raise UpdateError("%s（直连失败：%s）" % (e, net_error))
 
     real_size = os.path.getsize(part)
     if size and real_size != size:
@@ -240,6 +333,34 @@ def download(url, dest, expected="", size=0, progress=None, timeout=DOWNLOAD_TIM
     os.replace(part, dest)
     return {"path": dest, "bytes": real_size, "sha256": got,
             "verified": bool(expected), "expected": expected.lower()}
+
+
+def _curl_download(url, part, timeout=DOWNLOAD_TIMEOUT):
+    """用系统 curl.exe 下载到 part：跟随跳转、失败重试、失败不留下半截文件。"""
+    if not CURL:
+        raise UpdateError("下载失败，系统也没有 curl 可兜底")
+    _silent_remove(part)
+    cmd = [CURL, "-L", "--fail", "--silent", "--show-error",
+           "--retry", "2", "--retry-delay", "2",
+           "--connect-timeout", "20", "--max-time", str(int(timeout)),
+           "-A", UA["User-Agent"], "-o", part, url]
+    proxy = system_proxy()
+    if proxy:
+        # curl 不读 Windows 的 Internet Settings，得显式把系统代理递过去
+        cmd[-1:-1] = ["--proxy", proxy]
+    try:
+        p = subprocess.run(cmd, capture_output=True, timeout=timeout + 60,
+                           creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    except Exception as e:
+        _silent_remove(part)
+        raise UpdateError("curl 兜底下载失败：%s" % (e,))
+    ok = p.returncode == 0 and os.path.isfile(part) and os.path.getsize(part) > 0
+    if not ok:
+        err = (p.stderr or b"").decode("utf-8", "replace").strip().splitlines()
+        _silent_remove(part)
+        raise UpdateError("curl 兜底下载失败（退出码 %s%s）"
+                          % (p.returncode, "：" + err[-1] if err else ""))
+    return part
 
 
 # ---------------------------------------------------------------- 热覆盖
@@ -291,10 +412,17 @@ def apply_hot_update(exe_path, new_file):
     new_file = os.path.abspath(new_file)
     if not os.path.isfile(new_file):
         raise UpdateError("待替换文件不存在：%s" % new_file)
-    if not os.path.isfile(exe_path):
-        raise UpdateError("目标程序不存在：%s" % exe_path)
     if os.path.getsize(new_file) <= 0:
         raise UpdateError("待替换文件为空：%s" % new_file)
+    if not os.path.isfile(exe_path):
+        # 目标目录还没有程序（`--dir` 指到空目录）：直接放一份过去，没有可回滚的旧文件
+        try:
+            os.makedirs(os.path.dirname(exe_path) or ".", exist_ok=True)
+            shutil.copyfile(new_file, exe_path)
+        except OSError as e:
+            raise UpdateError("无法写入目标目录（%s）" % (e,))
+        return {"ok": True, "exe": exe_path, "backup": "",
+                "bytes": os.path.getsize(exe_path), "sha256": sha256_file(exe_path)}
 
     stage = exe_path + ".new"
     try:
@@ -344,12 +472,71 @@ def current_exe():
     return ""
 
 
+def file_version(path):
+    """读 PE 版本资源里的 FileVersion（如 `2.6.9.0`）；读不到返回 None。
+
+    为什么需要：`--update --dir <别的安装目录>` 是在「用新版去更新另一份副本」，
+    要不要更新得看**被替换的那个文件**的版本。若拿当前进程的版本当基准，
+    新版程序会认为目标目录也是新版，于是永远跳过（这是 2026-12-22 实测到的缺陷）。
+    """
+    path = os.path.abspath(path)
+    if not os.path.isfile(path):
+        return None
+    try:
+        import ctypes
+        from ctypes import wintypes
+    except Exception:
+        return None
+    try:
+        ver = ctypes.windll.version
+        size = ver.GetFileVersionInfoSizeW(path, None)
+        if not size:
+            return None
+        buf = ctypes.create_string_buffer(size)
+        if not ver.GetFileVersionInfoW(path, 0, size, buf):
+            return None
+        ptr = ctypes.c_void_p()
+        length = wintypes.UINT()
+        if not ver.VerQueryValueW(buf, "\\VarFileInfo\\Translation",
+                                  ctypes.byref(ptr), ctypes.byref(length)):
+            return None
+        pair = ctypes.cast(ptr, ctypes.POINTER(wintypes.WORD))
+        sub = "\\StringFileInfo\\%04x%04x\\FileVersion" % (pair[0], pair[1])
+        if not ver.VerQueryValueW(buf, sub, ctypes.byref(ptr), ctypes.byref(length)):
+            return None
+        text = ctypes.wstring_at(ptr, length.value).strip("\x00 \t\r\n")
+        return text or None
+    except Exception:
+        return None
+
+
+def version_of_target(exe_path, fallback):
+    """被替换文件的版本：能读出 PE 版本就用它，读不出退回调用方给的版本。"""
+    if not exe_path:
+        return fallback
+    try:
+        same = (os.path.normcase(os.path.abspath(exe_path))
+                == os.path.normcase(current_exe() or "\x00"))
+    except Exception:
+        same = False
+    if same:
+        return fallback
+    fv = file_version(exe_path)
+    if fv and parse_version(fv):
+        return "v" + fv.lstrip("vV")
+    return fallback
+
+
 def _now():
     return datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
 
-def check(current_version, timeout=TIMEOUT):
-    """只查不下载：返回结构化结果，异常转成 ok=False。"""
+def check(current_version, timeout=TIMEOUT, with_asset=False):
+    """只查不下载：返回结构化结果，异常转成 ok=False。
+
+    `with_asset=True` 时即使「已是最新」也把资产信息带上——`--dir` 指向空目录时
+    要直接装一份，用得上。
+    """
     res = {"ok": False, "current": current_version, "checked_at": _now(),
            "latest": "", "newer": False, "asset": None, "hash_source": "",
            "url": RELEASES_PAGE, "message": ""}
@@ -363,7 +550,8 @@ def check(current_version, timeout=TIMEOUT):
     if not is_newer(rel["version"], current_version):
         res["ok"] = True
         res["message"] = "已是最新 %s" % version_text(parse_version(current_version))
-        return res
+        if not with_asset:
+            return res
     try:
         asset = select_asset(rel, ASSET_EXE)
     except UpdateError as e:
@@ -379,12 +567,18 @@ def check(current_version, timeout=TIMEOUT):
 
 def update(current_version, exe_path, progress=None, timeout=TIMEOUT,
            keep_download=False):
-    """查 + 下载 + 校验 + 热覆盖，一条路走完；任何一步失败都抛 UpdateError。"""
-    res = check(current_version, timeout)
+    """查 + 下载 + 校验 + 热覆盖，一条路走完；任何一步失败都抛 UpdateError。
+
+    `current_version` 只在被替换的就是当前进程自己时使用；`--dir` 指向别的目录时，
+    基准版本改读那个文件自己的 PE 版本（否则会出现「新版去更新旧副本，却自称已是最新」）。
+    """
+    target_missing = bool(exe_path) and not os.path.isfile(exe_path)
+    base = version_of_target(exe_path, current_version)
+    res = check(base, timeout, with_asset=target_missing)
     if not res["ok"]:
         raise UpdateError(res["message"])
-    if not res["newer"]:
-        return {"ok": True, "updated": False, "current": current_version,
+    if not res["newer"] and not target_missing:
+        return {"ok": True, "updated": False, "current": base,
                 "latest": res["latest"], "message": res["message"]}
     if not exe_path:
         raise UpdateError("当前是源码运行，没有可覆盖的 exe；请用安装版或 --dir 指定目标")
@@ -396,11 +590,14 @@ def update(current_version, exe_path, progress=None, timeout=TIMEOUT,
     applied = apply_hot_update(exe_path, dl["path"])
     if not keep_download:
         _silent_remove(dl["path"])
-    return {"ok": True, "updated": True, "from": current_version, "to": res["latest"],
+    return {"ok": True, "updated": True, "from": base if not target_missing else "",
+            "to": res["latest"],
             "exe": applied["exe"], "backup": applied["backup"],
             "bytes": applied["bytes"], "sha256": applied["sha256"],
             "verified": dl["verified"], "hash_source": res.get("hash_source") or "",
-            "url": res.get("url"), "message": "已更新到 %s，重启程序生效" % res["latest"]}
+            "url": res.get("url"),
+            "message": ("已安装 %s 到空目录" if target_missing else "已更新到 %s，重启程序生效")
+                       % res["latest"]}
 
 
 def restart(exe_path):

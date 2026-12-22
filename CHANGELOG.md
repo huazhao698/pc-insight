@@ -56,6 +56,32 @@
   从线上 v2.6.10 Release 下载并覆盖自身，覆盖后哈希等于 `26BF41BD…AA0E`（见 Release 说明与本轮报告）。
 - 回归：`pytest tests -q` **592 passed / 20 subtests**（565 + 27）。
 
+### 增补（同日，发版后实测发现并修掉的三处）
+
+第一次发版本 E2E 就撞出三个真问题，都是「测试台搭得好、真机就露馅」的类型：
+
+1. **`--dir` 用错了版本基准**。用新版程序去更新目录里的旧副本时，`update()` 拿的是
+   **当前进程**的版本（v2.6.10）跟线上最新（v2.6.10）比，于是回「已是最新」、一个字节都不动。
+   修法：新增 `file_version()`（ctypes 读 PE 版本资源 `\StringFileInfo\...\FileVersion`）与
+   `version_of_target()`——被替换的不是自己时，基准改读**那个文件**的版本。
+   顺带把「`--dir` 指到空目录」从报错改成直接装一份（`apply_hot_update` 目标不存在时走复制），
+   `check(..., with_asset=True)` 保证这种情形也能拿到资产信息。
+2. **不走系统代理，国内基本下不动**。`urllib.request.getproxies()` 在本机被两个无关的
+   `DOUBAO_OFFICE_*_PROXY` 环境变量带偏（一旦环境里有任何 `*_proxy` 变量，它就不读注册表），
+   于是直连 github.com，实测 `<urlopen error [WinError 10060]>`、curl 报 `Connection was reset`，
+   而同一地址用 `Invoke-WebRequest` 6 秒下完——因为 .NET 用了系统代理 `127.0.0.1:7897`。
+   修法：新增 `system_proxy()` 直接读 `HKCU\…\Internet Settings` 的 `ProxyEnable/ProxyServer`
+   （`_parse_proxy_server` 支持 `host:port` 与 `http=…;https=…` 两种写法），`_open` 用
+   `ProxyHandler` 走它，curl 兜底时显式加 `--proxy`。
+3. **没有重试与兜底**。新增 `_net_retry`（连接/超时类错误退避重试 3 次，HTTP 状态码类立刻抛）
+   与 `_curl_download`（系统自带 `curl.exe`，带 `--retry`、`--connect-timeout`、`--max-time`，
+   失败删半截文件）。两者都失败才报错，并把直连失败原因一起写在消息里。
+
+实测（本机 2026-12-22）：源码态经系统代理下载线上资产 12,898,135 B / 13 秒，SHA256 校验一致；
+E2E 用第 15 次构建（v2.6.9）副本 + `--update --dir … --yes --no-restart` 成功覆盖为 v2.6.10。
+测试 592 → **600 passed / 20 subtests**（+7 条：目标版本基准、同名文件不读 PE、非 PE 返回 None、
+空目录安装、重试成功、HTTP 错误不重试、curl 兜底成功/失败）。
+
 ## v2.6.10（方案与评测：联网时效 + 平台兼容校验）- 2026-12-22
 
 ### 起因

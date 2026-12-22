@@ -24,6 +24,11 @@ NEW_BYTES = b"MZ-new-build-2.6.10" + b"\x00" * 32
 NEW_SHA = hashlib.sha256(NEW_BYTES).hexdigest()
 
 
+def setUpModule():
+    # 真机上的 curl 兜底会去连网，单测里必须关掉（需要验证兜底的地方自己临时打开）
+    updater.CURL_FALLBACK = False
+
+
 class _Resp:
     """最小可用的 http 响应替身：read(n) 分块吐字节，headers 是普通 dict。"""
 
@@ -174,6 +179,74 @@ class DownloadTests(unittest.TestCase):
         self.assertIn("下载不完整", str(ctx.exception))
         self.assertFalse(os.path.exists(self.dest))
 
+    def test_net_retry_recovers_from_transient_error(self):
+        calls = []
+
+        def flaky():
+            calls.append(1)
+            if len(calls) < 3:
+                raise OSError("handshake timed out")
+            return "ok"
+
+        with mock.patch.object(updater.time, "sleep", lambda s: None):
+            self.assertEqual(updater._net_retry(flaky), "ok")
+        self.assertEqual(len(calls), 3)
+
+    def test_net_retry_does_not_retry_http_errors(self):
+        calls = []
+
+        def boom():
+            calls.append(1)
+            raise updater.urllib.error.HTTPError("u", 404, "nf", {}, None)
+
+        with mock.patch.object(updater.time, "sleep", lambda s: None):
+            with self.assertRaises(updater.urllib.error.HTTPError):
+                updater._net_retry(boom)
+        self.assertEqual(len(calls), 1)
+
+    def test_curl_fallback_when_urlopen_fails(self):
+        def boom(url, timeout=0, headers=None):
+            raise OSError("handshake operation timed out")
+
+        def fake_run(cmd, **kwargs):
+            with open(cmd[cmd.index("-o") + 1], "wb") as f:
+                f.write(NEW_BYTES)
+            return mock.Mock(returncode=0, stderr=b"")
+
+        old_flag, old_curl = updater.CURL_FALLBACK, updater.CURL
+        updater.CURL_FALLBACK, updater.CURL = True, "curl.exe"
+        try:
+            with mock.patch.object(updater, "_open", boom), \
+                    mock.patch.object(updater.time, "sleep", lambda s: None), \
+                    mock.patch.object(updater.subprocess, "run", fake_run):
+                out = updater.download("https://example.invalid/a", self.dest,
+                                       expected=NEW_SHA, size=len(NEW_BYTES))
+        finally:
+            updater.CURL_FALLBACK, updater.CURL = old_flag, old_curl
+        self.assertEqual(out["sha256"], NEW_SHA)
+        self.assertEqual(open(self.dest, "rb").read(), NEW_BYTES)
+
+    def test_curl_fallback_failure_is_reported(self):
+        def boom(url, timeout=0, headers=None):
+            raise OSError("timed out")
+
+        def fake_run(cmd, **kwargs):
+            return mock.Mock(returncode=28, stderr=b"curl: (28) timeout")
+
+        old_flag, old_curl = updater.CURL_FALLBACK, updater.CURL
+        updater.CURL_FALLBACK, updater.CURL = True, "curl.exe"
+        try:
+            with mock.patch.object(updater, "_open", boom), \
+                    mock.patch.object(updater.time, "sleep", lambda s: None), \
+                    mock.patch.object(updater.subprocess, "run", fake_run):
+                with self.assertRaises(updater.UpdateError) as ctx:
+                    updater.download("https://example.invalid/a", self.dest)
+        finally:
+            updater.CURL_FALLBACK, updater.CURL = old_flag, old_curl
+        self.assertIn("curl 兜底下载失败", str(ctx.exception))
+        self.assertFalse(os.path.exists(self.dest))
+        self.assertFalse(os.path.exists(self.dest + ".part"))
+
 
 class HotUpdateTests(unittest.TestCase):
     def setUp(self):
@@ -207,9 +280,13 @@ class HotUpdateTests(unittest.TestCase):
                          ["PCInsight.exe.new", "PCInsight.exe.old", "PCInsight.exe.old.20260101000000"])
         self.assertEqual(os.listdir(self.dir), ["PCInsight.exe"])
 
-    def test_missing_target(self):
-        with self.assertRaises(updater.UpdateError):
-            updater.apply_hot_update(os.path.join(self.dir, "nope.exe"), self.new)
+    def test_missing_target_installs_copy(self):
+        # `--dir` 指到空目录时不该报错，而是把新版直接放过去（没有旧文件可备份）
+        target = os.path.join(self.dir, "nope.exe")
+        res = updater.apply_hot_update(target, self.new)
+        self.assertTrue(res["ok"])
+        self.assertEqual(res["backup"], "")
+        self.assertEqual(open(target, "rb").read(), NEW_BYTES)
 
     def test_empty_new_file(self):
         empty = os.path.join(self.newdir, "empty.exe")
@@ -277,6 +354,44 @@ class CheckAndUpdateTests(unittest.TestCase):
             with self.assertRaises(updater.UpdateError) as ctx:
                 updater.update("v2.6.9", "")
         self.assertIn("源码运行", str(ctx.exception))
+
+    def test_update_dir_uses_target_file_version(self):
+        # 回归 2026-12-22 实测缺陷：新版程序用 --dir 去更新旧副本时，若拿自身版本当基准，
+        # 会错误地认为目标目录也是新版而跳过。基准必须读被替换文件自己的 PE 版本。
+        rel = _release("v2.6.10")
+        resp = _Resp(NEW_BYTES, {"Content-Length": str(len(NEW_BYTES))})
+        with mock.patch.object(updater, "file_version", lambda p: "2.6.9.0"), \
+                mock.patch.object(updater, "fetch_latest", lambda timeout=0: rel), \
+                mock.patch.object(updater, "_open", lambda url, timeout=0, headers=None: resp), \
+                mock.patch.object(updater, "update_dir", lambda: tempfile.mkdtemp(prefix="upd_tmp_")):
+            res = updater.update("v2.6.10", self.exe)
+        self.assertTrue(res["updated"])
+        self.assertEqual(res["from"], "v2.6.9.0")
+        self.assertEqual(open(self.exe, "rb").read(), NEW_BYTES)
+
+    def test_version_of_target_same_file_uses_fallback(self):
+        with mock.patch.object(updater, "current_exe", lambda: self.exe), \
+                mock.patch.object(updater, "file_version", lambda p: "1.0.0.0"):
+            self.assertEqual(updater.version_of_target(self.exe, "v2.6.10"), "v2.6.10")
+
+    def test_file_version_on_non_pe_is_none(self):
+        junk = os.path.join(self.dir, "junk.bin")
+        with open(junk, "wb") as f:
+            f.write(b"not a windows executable")
+        self.assertIsNone(updater.file_version(junk))
+        self.assertIsNone(updater.file_version(os.path.join(self.dir, "missing.exe")))
+
+    def test_update_installs_into_empty_dir(self):
+        target = os.path.join(self.dir, "empty_dir", "PCInsight.exe")
+        rel = _release("v2.6.10")
+        resp = _Resp(NEW_BYTES, {"Content-Length": str(len(NEW_BYTES))})
+        with mock.patch.object(updater, "fetch_latest", lambda timeout=0: rel), \
+                mock.patch.object(updater, "_open", lambda url, timeout=0, headers=None: resp), \
+                mock.patch.object(updater, "update_dir", lambda: tempfile.mkdtemp(prefix="upd_tmp_")):
+            res = updater.update("v2.6.10", target)
+        self.assertTrue(res["updated"])
+        self.assertIn("空目录", res["message"])
+        self.assertEqual(open(target, "rb").read(), NEW_BYTES)
 
 
 class CliTests(unittest.TestCase):
