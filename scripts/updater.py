@@ -36,10 +36,16 @@ UA = {
 }
 
 TIMEOUT = 12
-DOWNLOAD_TIMEOUT = 120
+# 总时限不是「单次连接时限」：慢链路靠断点续传一点点攒，所以给到 5 分钟，
+# 每轮读满 READ_TIMEOUT 没数据就换一次连接，已下的字节不丢。
+DOWNLOAD_TIMEOUT = 300
+READ_TIMEOUT = 25
+DOWNLOAD_ATTEMPTS = 6
 CHUNK = 256 * 1024
 RETRIES = 3
 RETRY_DELAY = 2.0
+# 可选令牌：未认证请求 60 次/小时，同一出口 IP 很容易撞限流；给了令牌就是 5000 次/小时
+TOKEN_ENVS = ("PCINSIGHT_GH_TOKEN", "GH_TOKEN", "GITHUB_TOKEN")
 # 系统自带 curl.exe 兜底：个别网络下 Python 的 TLS 握手会被重置/超时，
 # 而同一个地址用系统 curl 能过（2026-12-22 本机实测：urlopen 超时，curl/Invoke-WebRequest 正常）
 CURL_FALLBACK = True
@@ -155,9 +161,32 @@ def _net_retry(fn, attempts=RETRIES, delay=RETRY_DELAY):
     raise last
 
 
+def auth_token():
+    """可选：环境变量里给了 GitHub 令牌就用它（未认证 60 次/小时，够不着就限流）。
+
+    只看环境变量，不落盘、不进配置、不回显；没给就走匿名请求。
+    """
+    for name in TOKEN_ENVS:
+        val = (os.environ.get(name) or "").strip()
+        if val:
+            return val
+    return ""
+
+
+def _headers(extra=None):
+    """请求头：默认 UA + 可选 Authorization；`extra` 里的同名键优先。"""
+    out = dict(UA)
+    tok = auth_token()
+    if tok:
+        out["Authorization"] = "Bearer " + tok
+    if extra:
+        out.update(extra)
+    return out
+
+
 def _read_json(url, timeout=TIMEOUT):
     try:
-        with _net_retry(lambda: _open(url, timeout)) as r:
+        with _net_retry(lambda: _open(url, timeout, headers=_headers())) as r:
             raw = r.read()
             if r.headers.get("Content-Encoding") == "gzip":
                 import gzip
@@ -174,7 +203,9 @@ def _read_json(url, timeout=TIMEOUT):
                     reset = "，%s 后恢复" % datetime.fromtimestamp(ts).strftime("%H:%M")
             except Exception:
                 pass
-            raise UpdateError("GitHub 接口限流（HTTP %d）%s，请稍后再试" % (e.code, reset))
+            raise UpdateError("GitHub 接口限流（HTTP %d）%s，请稍后再试%s"
+                              % (e.code, reset, "" if auth_token() else
+                                 "；也可设环境变量 GH_TOKEN 换成你自己的令牌（5000 次/小时）"))
         raise UpdateError("GitHub 接口返回 HTTP %d" % e.code)
     except urllib.error.URLError as e:
         raise UpdateError("连不上 GitHub（%s），检查网络或代理后重试" % (e.reason,))
@@ -273,54 +304,71 @@ def update_dir():
     return os.path.join(base, "pcinsight_update")
 
 
-def download(url, dest, expected="", size=0, progress=None, timeout=DOWNLOAD_TIMEOUT):
+def download(url, dest, expected="", size=0, progress=None, timeout=DOWNLOAD_TIMEOUT,
+             attempts=DOWNLOAD_ATTEMPTS):
     """下载到 dest（先写 .part），校验大小与 SHA256，通过后才 rename 到位。
 
-    先走 urllib（带 3 次退避重试）；仍因连接/握手失败，再用系统自带 curl.exe 兜底一次，
-    两条路都失败才报错。校验不通过一律丢弃 .part，不动现有文件。
+    慢链路是常态（本机实测过 1 KB/s）：所以**断点续传**——每次只补剩下的字节，
+    单次连接 READ_TIMEOUT 秒没动静就换一条连接续上，已下部分不丢；总时限 timeout
+    是硬上限。urllib 反复失败再交给系统 curl.exe 续传兜底。
+    校验不通过一律丢弃 .part，不动现有文件。
     """
     if not url:
         raise UpdateError("下载地址为空")
     os.makedirs(os.path.dirname(os.path.abspath(dest)) or ".", exist_ok=True)
     part = dest + ".part"
-    state = {"done": 0, "total": int(size or 0)}
+    total = int(size or 0)
+    cb = progress or (lambda done, all_: None)
+    deadline = time.monotonic() + max(30, int(timeout))
 
-    def _stream():
-        state["done"] = 0
-        with _open(url, timeout, headers={"User-Agent": UA["User-Agent"],
-                                          "Accept": "application/octet-stream"}) as r:
-            total = int(r.headers.get("Content-Length") or size or 0)
-            state["total"] = total
-            with open(part, "wb") as f:
-                while True:
-                    buf = r.read(CHUNK)
-                    if not buf:
-                        break
-                    f.write(buf)
-                    state["done"] += len(buf)
-                    if progress:
-                        try:
-                            progress(state["done"], total)
-                        except Exception:
-                            pass
+    if total and os.path.exists(part) and os.path.getsize(part) > total:
+        _silent_remove(part)          # 比目标还大，肯定是脏半成品
 
-    net_error = None
-    try:
-        _net_retry(_stream)
-    except urllib.error.HTTPError as e:
-        _silent_remove(part)
-        raise UpdateError("下载失败：HTTP %d" % e.code)
-    except (urllib.error.URLError, OSError) as e:
-        net_error = e
-        _silent_remove(part)
-
-    if net_error is not None:
-        if not (CURL_FALLBACK and CURL):
-            raise UpdateError("下载失败：%s" % (net_error,))
+    last = None
+    streamed = False
+    for attempt in range(max(1, int(attempts))):
+        have = os.path.getsize(part) if os.path.exists(part) else 0
+        if total and have == total:
+            streamed = True
+            break
+        if time.monotonic() >= deadline:
+            last = last or OSError("下载超时")
+            break
         try:
-            _curl_download(url, part, timeout)
-        except UpdateError as e:
-            raise UpdateError("%s（直连失败：%s）" % (e, net_error))
+            _stream_once(url, part, total, cb, deadline)
+            last = None
+            streamed = True
+            if not total:              # 不知道目标大小，读到流结束就算完
+                break
+        except urllib.error.HTTPError as e:
+            if e.code == 416:          # Range 越界：半成品作废，下一轮从头发
+                _silent_remove(part)
+                last = e
+                streamed = False
+                continue
+            _silent_remove(part)
+            raise UpdateError("下载失败：HTTP %d" % e.code)
+        except (urllib.error.URLError, OSError, ValueError) as e:
+            last = e
+            streamed = False
+            if attempt + 1 < int(attempts):
+                time.sleep(RETRY_DELAY)
+            continue
+
+    have = os.path.getsize(part) if os.path.exists(part) else 0
+    if not streamed or (total and have < total):
+        # 直连没攒够：交给 curl 续传（同一个 .part，接着下）
+        if CURL_FALLBACK and CURL:
+            try:
+                _curl_download(url, part, timeout, total=total)
+                last = None
+            except UpdateError as e:
+                raise UpdateError("%s（直连失败：%s）" % (e, last or "未完成"))
+        elif have:
+            raise UpdateError("下载不完整：%d / %d 字节（%s；半成品已保留，重试可续传）"
+                              % (have, total or 0, last or "连接中断"))
+        else:
+            raise UpdateError("下载失败：%s" % (last or "连接中断"))
 
     real_size = os.path.getsize(part)
     if size and real_size != size:
@@ -335,32 +383,83 @@ def download(url, dest, expected="", size=0, progress=None, timeout=DOWNLOAD_TIM
             "verified": bool(expected), "expected": expected.lower()}
 
 
-def _curl_download(url, part, timeout=DOWNLOAD_TIMEOUT):
-    """用系统 curl.exe 下载到 part：跟随跳转、失败重试、失败不留下半截文件。"""
+def _stream_once(url, part, total, cb, deadline, timeout=READ_TIMEOUT):
+    """一条连接上把 .part 补到尽可能满：有半成品就带 Range，服务端不认 Range 就从头来。"""
+    have = os.path.getsize(part) if os.path.exists(part) else 0
+    headers = _headers({"Accept": "application/octet-stream"})
+    if have:
+        headers["Range"] = "bytes=%d-" % have
+    with _open(url, timeout, headers=headers) as r:
+        # 服务端回了整包（200）而不是续传（206）：这次的数据要从头写。
+        # 注意不能「先清空再读」——万一这条连接一个字节都没给，清空就等于白白丢掉已下的部分。
+        restart = bool(have) and getattr(r, "status", 200) != 206
+        cl = int(r.headers.get("Content-Length") or 0)
+        done = 0 if restart else have
+        want = total or ((cl if restart else done + cl) if cl else 0)
+        if cb:
+            try:
+                cb(done, want)
+            except Exception:
+                pass
+        f = None
+        try:
+            while True:
+                if deadline and time.monotonic() >= deadline:
+                    raise OSError("下载超时")
+                buf = r.read(CHUNK)
+                if not buf:
+                    break
+                if f is None:
+                    f = open(part, "wb" if restart else "ab")
+                f.write(buf)
+                done += len(buf)
+                if cb:
+                    try:
+                        cb(done, want)
+                    except Exception:
+                        pass
+        finally:
+            if f is not None:
+                f.close()
+
+
+def _curl_download(url, part, timeout=DOWNLOAD_TIMEOUT, total=0):
+    """用系统 curl.exe 续传到 part：跟随跳转、限速保护、失败重试、失败不留下半截文件。"""
     if not CURL:
         raise UpdateError("下载失败，系统也没有 curl 可兜底")
-    _silent_remove(part)
-    cmd = [CURL, "-L", "--fail", "--silent", "--show-error",
-           "--retry", "2", "--retry-delay", "2",
-           "--connect-timeout", "20", "--max-time", str(int(timeout)),
-           "-A", UA["User-Agent"], "-o", part, url]
+    have = os.path.getsize(part) if os.path.exists(part) else 0
+    if total and have >= total:
+        return part
+    base = [CURL, "-L", "--fail", "--silent", "--show-error",
+            "--retry", "2", "--retry-delay", "2",
+            "--connect-timeout", "20", "--max-time", str(int(timeout)),
+            # 卡成 1 KB/s 时别干等：30 秒低于 2 KB/s 就断，交给外层续传
+            "--speed-limit", "2048", "--speed-time", "30",
+            "-A", UA["User-Agent"]]
     proxy = system_proxy()
     if proxy:
         # curl 不读 Windows 的 Internet Settings，得显式把系统代理递过去
-        cmd[-1:-1] = ["--proxy", proxy]
-    try:
-        p = subprocess.run(cmd, capture_output=True, timeout=timeout + 60,
-                           creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
-    except Exception as e:
-        _silent_remove(part)
-        raise UpdateError("curl 兜底下载失败：%s" % (e,))
-    ok = p.returncode == 0 and os.path.isfile(part) and os.path.getsize(part) > 0
-    if not ok:
+        base += ["--proxy", proxy]
+    for resume in ([True, False] if have else [False]):
+        cmd = list(base)
+        if resume:
+            cmd += ["-C", "-"]
+        cmd += ["-o", part, url]
+        try:
+            p = subprocess.run(cmd, capture_output=True, timeout=timeout + 60,
+                               creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        except Exception as e:
+            raise UpdateError("curl 兜底下载失败：%s" % (e,))
+        if p.returncode == 0 and os.path.isfile(part) and os.path.getsize(part) > 0:
+            return part
+        if resume:
+            _silent_remove(part)      # 服务端不认 Range（退出码 33），清掉重下一次
+            continue
         err = (p.stderr or b"").decode("utf-8", "replace").strip().splitlines()
         _silent_remove(part)
         raise UpdateError("curl 兜底下载失败（退出码 %s%s）"
                           % (p.returncode, "：" + err[-1] if err else ""))
-    return part
+    raise UpdateError("curl 兜底下载失败")
 
 
 # ---------------------------------------------------------------- 热覆盖

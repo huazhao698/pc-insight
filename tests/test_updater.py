@@ -32,9 +32,11 @@ def setUpModule():
 class _Resp:
     """最小可用的 http 响应替身：read(n) 分块吐字节，headers 是普通 dict。"""
 
-    def __init__(self, data, headers=None):
+    def __init__(self, data, headers=None, status=None):
         self._buf = io.BytesIO(data)
         self.headers = headers or {}
+        if status is not None:
+            self.status = status
 
     def read(self, n=-1):
         return self._buf.read(n)
@@ -44,6 +46,20 @@ class _Resp:
 
     def __exit__(self, *a):
         return False
+
+
+class _DropResp(_Resp):
+    """读一次就断线：模拟「连上了但传到一半掉线」。"""
+
+    def __init__(self, data, headers=None, status=None):
+        super().__init__(data, headers, status)
+        self._served = False
+
+    def read(self, n=-1):
+        if self._served:
+            raise OSError("connection reset by peer")
+        self._served = True
+        return super().read(n)
 
 
 def _release(tag="v2.6.10", size=None, digest="digest", body="", url="https://example.invalid/x"):
@@ -141,6 +157,42 @@ class FetchTests(unittest.TestCase):
                 updater.fetch_latest()
         self.assertIn("没有发布任何 Release", str(ctx.exception))
 
+    def test_token_from_env_goes_into_headers(self):
+        """给了令牌就带 Authorization；限流提示里也要指向这条出路。"""
+        import urllib.error
+        seen = {}
+
+        def boom(url, timeout=0, headers=None):
+            seen["auth"] = (headers or {}).get("Authorization")
+            raise urllib.error.HTTPError(url, 403, "rate limit", {}, None)
+
+        old = {k: os.environ.get(k) for k in updater.TOKEN_ENVS}
+        os.environ["PCINSIGHT_GH_TOKEN"] = "tkn-123"
+        try:
+            with mock.patch.object(updater, "_open", boom):
+                with self.assertRaises(updater.UpdateError) as ctx:
+                    updater.fetch_latest()
+        finally:
+            for k, v in old.items():
+                if v is None:
+                    os.environ.pop(k, None)
+                else:
+                    os.environ[k] = v
+        self.assertEqual(seen["auth"], "Bearer tkn-123")
+        self.assertIn("限流", str(ctx.exception))
+
+    def test_no_token_by_default(self):
+        old = {k: os.environ.get(k) for k in updater.TOKEN_ENVS}
+        for k in updater.TOKEN_ENVS:
+            os.environ.pop(k, None)
+        try:
+            self.assertEqual(updater.auth_token(), "")
+            self.assertNotIn("Authorization", updater._headers())
+        finally:
+            for k, v in old.items():
+                if v is not None:
+                    os.environ[k] = v
+
 
 class DownloadTests(unittest.TestCase):
     def setUp(self):
@@ -178,6 +230,50 @@ class DownloadTests(unittest.TestCase):
             self._run(NEW_BYTES, size=len(NEW_BYTES) + 1)
         self.assertIn("下载不完整", str(ctx.exception))
         self.assertFalse(os.path.exists(self.dest))
+
+    def test_download_resumes_from_part(self):
+        """半成品 + 服务端认 Range：只补剩下的字节，带 Range 头且最终哈希正确。"""
+        head = NEW_BYTES[:10]
+        with open(self.dest + ".part", "wb") as f:
+            f.write(head)
+        seen = {}
+
+        def fake_open(url, timeout=0, headers=None):
+            seen["range"] = (headers or {}).get("Range")
+            rest = NEW_BYTES[len(head):]
+            return _Resp(rest, {"Content-Length": str(len(rest))}, status=206)
+
+        with mock.patch.object(updater, "_open", fake_open):
+            out = updater.download("https://example.invalid/a", self.dest,
+                                   expected=NEW_SHA, size=len(NEW_BYTES))
+        self.assertEqual(seen["range"], "bytes=10-")
+        self.assertEqual(out["sha256"], NEW_SHA)
+        self.assertEqual(open(self.dest, "rb").read(), NEW_BYTES)
+
+    def test_download_ignores_range_when_server_sends_full_body(self):
+        """服务端无视 Range 回 200 时，必须丢掉旧半成品从头写，不能拼出坏文件。"""
+        with open(self.dest + ".part", "wb") as f:
+            f.write(b"garbage")
+        resp = _Resp(NEW_BYTES, {"Content-Length": str(len(NEW_BYTES))})
+        with mock.patch.object(updater, "_open", lambda url, timeout=0, headers=None: resp):
+            out = updater.download("https://example.invalid/a", self.dest,
+                                   expected=NEW_SHA, size=len(NEW_BYTES))
+        self.assertEqual(out["sha256"], NEW_SHA)
+        self.assertEqual(open(self.dest, "rb").read(), NEW_BYTES)
+
+    def test_download_keeps_partial_for_next_attempt(self):
+        """断线重试时已下字节要留着续传，而不是每次都从 0 开始。"""
+        data = b"\x00" * (updater.CHUNK + 64)   # 比一个分块多一点，保证断线时还没下完
+        resp = _DropResp(data, {"Content-Length": str(len(data))})
+        with mock.patch.object(updater, "_open", lambda url, timeout=0, headers=None: resp), \
+                mock.patch.object(updater.time, "sleep", lambda s: None):
+            with self.assertRaises(updater.UpdateError) as ctx:
+                updater.download("https://example.invalid/a", self.dest,
+                                 size=len(data), attempts=2)
+        self.assertIn("下载", str(ctx.exception))
+        self.assertFalse(os.path.exists(self.dest))
+        self.assertTrue(os.path.exists(self.dest + ".part"))
+        self.assertGreater(os.path.getsize(self.dest + ".part"), 0)
 
     def test_net_retry_recovers_from_transient_error(self):
         calls = []

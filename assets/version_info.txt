@@ -14,13 +14,13 @@
       StringTable(
         u'080404b0',
         [StringStruct(u'CompanyName', u'PCInsight'),
-         StringStruct(u'FileDescription', u'电脑智评 PCInsight V2.6.10（外设支持整段粘贴自动识别导入，报告雷达图为内联 SVG）'),
-         StringStruct(u'FileVersion', u'2.6.10.0'),
+         StringStruct(u'FileDescription', u'电脑智评 PCInsight V2.6.12（在线更新：断点续传 + 可选令牌 + 原地热覆盖 exe）'),
+         StringStruct(u'FileVersion', u'2.6.12.0'),
          StringStruct(u'InternalName', u'PCInsight'),
          StringStruct(u'LegalCopyright', u'GPL-3.0 · 开源项目'),
          StringStruct(u'OriginalFilename', u'PCInsight.exe'),
          StringStruct(u'ProductName', u'电脑智评 PCInsight'),
-         StringStruct(u'ProductVersion', u'2.6.10.0')])
+         StringStruct(u'ProductVersion', u'2.6.12.0')])
     ]),
     VarFileInfo([VarStruct(u'Translation', [2052, 1200])])
   ]
