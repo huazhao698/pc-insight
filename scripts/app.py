@@ -586,7 +586,7 @@ except Exception:
     HAS_TK = False
 
 # ================= 视觉主题 =================
-VERSION = "v2.6.12"
+VERSION = "v2.6.13"
 APP_NAME    = "电脑智评"
 APP_NAME_EN = "PCInsight"
 APP_TAGLINE = "配置评测 · 硬件天梯 · 升级方案"
@@ -1032,7 +1032,9 @@ class App:
         self.current = None
 
         root.title(f"{APP_NAME} {APP_NAME_EN} {VERSION}")
-        root.minsize(1040, 680)
+        # 最小宽度按内容实测定：8 页里最宽的一页（行情/数据库）在 125% 缩放下
+        # 需要约 1330px，窗口再窄右侧按钮和表格列会被裁掉、点不到
+        root.minsize(1330, 740)
         # 界面回调异常统一收口：--windowed 打包后没有控制台，不装钩子就等于静默失败
         self._closing = False
         root.report_callback_exception = self._on_ui_error
@@ -1773,15 +1775,17 @@ class App:
     def _page_shell(self, key, title, sub, parent=None):
         page = tk.Frame(parent or self.cont, bg=C_BG)
         head = tk.Frame(page, bg=C_BG)
-        head.pack(fill="x", padx=PAD_PAGE, pady=(24, 16))
+        head.pack(fill="x", padx=PAD_PAGE, pady=(24, 8))
         tbox = tk.Frame(head, bg=C_BG)
-        tbox.pack(side="left")
+        tbox.pack(side="left", fill="x", expand=True)
         tk.Label(tbox, text=title, bg=C_BG, fg=C_TEXT,
                  font=fnt(17, "bold")).pack(anchor="w")
         tk.Label(tbox, text=sub, bg=C_BG, fg=C_MUTED,
                  font=fnt(10)).pack(anchor="w", pady=(4, 0))
-        acts = tk.Frame(head, bg=C_BG)
-        acts.pack(side="right")
+        # 动作按钮单独一行并右对齐：窗口被拖窄时（本机保存过 1078 宽）
+        # 原来和标题挤在同一行会被裁掉，右边的按钮点不到
+        acts = tk.Frame(page, bg=C_BG)
+        acts.pack(anchor="e", padx=PAD_PAGE, pady=(0, 12))
         return page, acts
 
     def _card(self, parent):
@@ -1892,6 +1896,7 @@ class App:
         self.btn_open.pack(side="left", padx=(0, 8))
         mk_button(foot, "复制配置", self.copy_config, kind="ghost").pack(side="left", padx=(0, 8))
         mk_button(foot, "购物清单", self.copy_shopping_list, kind="ghost").pack(side="left", padx=(0, 8))
+        mk_button(foot, "数据目录", self.open_data_dir, kind="ghost").pack(side="left", padx=(0, 8))
         mk_button(foot, "使用说明", self.show_help, kind="soft").pack(side="right")
         return page
 
@@ -1923,6 +1928,36 @@ class App:
                                        font=fnt(9), anchor="w")
         self.lbl_price_meta.pack(fill="x", padx=PAD_CARD, pady=(12, 2))
 
+        # 筛选条：分类 / 只看实时价 / 关键字 + 导出与历史价。
+        # 以前只能整表翻，五百多项很难定位；导出放在这里也避免顶栏按钮挤成一排被裁
+        filterbar = tk.Frame(card, bg=C_CARD)
+        filterbar.pack(fill="x", padx=PAD_CARD, pady=(0, 4))
+        tk.Label(filterbar, text="分类", bg=C_CARD, fg=C_MUTED, font=fnt(9)).pack(side="left")
+        self.price_cat_var = tk.StringVar(value="全部")
+        self.cb_price_cat = ttk.Combobox(filterbar, textvariable=self.price_cat_var,
+                                         width=9, state="readonly", values=["全部"])
+        self.cb_price_cat.pack(side="left", padx=(6, 12))
+        self.cb_price_cat.bind("<<ComboboxSelected>>", lambda e: self._update_prices_tab())
+        self.price_live_only_var = tk.BooleanVar(value=False)
+        tk.Checkbutton(filterbar, text="只看有实时价", variable=self.price_live_only_var,
+                       command=self._update_prices_tab, bg=C_CARD, fg=C_MUTED,
+                       selectcolor=C_CARD2, activebackground=C_CARD,
+                       activeforeground=C_TEXT, font=fnt(9),
+                       highlightthickness=0, bd=0).pack(side="left", padx=(0, 12))
+        self.price_kw_var = tk.StringVar()
+        kw = tk.Entry(filterbar, textvariable=self.price_kw_var, bg=C_CARD2, fg=C_TEXT,
+                      insertbackground=C_TEXT, relief="flat", font=fnt(9), width=16)
+        kw.pack(side="left", ipady=4, padx=(0, 6))
+        self._placeholder(kw, self.price_kw_var, self.PRICE_KW_PH)
+        kw.bind("<KeyRelease>", lambda e: self._update_prices_tab())
+        mk_button(filterbar, "导出 CSV", self.export_prices_csv,
+                  kind="ghost", font_size=9).pack(side="left", padx=(6, 6))
+        mk_button(filterbar, "历史价", self.show_price_history,
+                  kind="ghost", font_size=9).pack(side="left")
+        self.lbl_price_filter = tk.Label(filterbar, text="", bg=C_CARD, fg=C_FAINT,
+                                         font=fnt(8), anchor="e")
+        self.lbl_price_filter.pack(side="right")
+
         cols = ("cat", "name", "cur", "trend", "source")
         self.tree_prices = ttk.Treeview(card, columns=cols, show="headings",
                                         style="Treeview", selectmode="browse")
@@ -1944,6 +1979,8 @@ class App:
                         lambda v: (f"{v[1]} 现价 {v[2]} {v[3]}（{v[4]}）"
                                    if len(v) > 4 and v[1] and v[2] else ""),
                         "行情行")
+        self.tree_prices.bind("<Double-1>", lambda e: self._price_open_selected())
+        self._price_rows = {}
         return page
 
     # ---------------- 页面3：外设 ----------------
@@ -1952,7 +1989,8 @@ class App:
             "periphs", "我的外设", "电源 / 散热 / 机箱 / 显示器等系统检测不到的部件，手动维护")
         mk_button(acts, "批量粘贴导入", self.import_peripherals_by_paste,
                   kind="primary").pack(side="left", padx=(0, 8))
-        mk_button(acts, "编辑外设", self.edit_peripherals, kind="soft").pack(side="left")
+        mk_button(acts, "编辑外设", self.edit_peripherals, kind="soft").pack(side="left", padx=(0, 8))
+        mk_button(acts, "导出 CSV", self.export_periphs_csv, kind="ghost").pack(side="left")
 
         card = self._card(page)
         card.pack(fill="both", expand=True, padx=PAD_PAGE, pady=(0, 20))
@@ -1979,6 +2017,7 @@ class App:
             "plan", "升级方案", "按当前短板与电源约束给出可选方案，并附整机推荐配置单")
         mk_button(acts, "联网刷新报价", self.refresh_plan_prices, kind="soft").pack(side="left", padx=(0, 8))
         mk_button(acts, "复制购物清单", self.copy_shopping_list, kind="ghost").pack(side="left", padx=(0, 8))
+        mk_button(acts, "导出方案", self.export_plan_markdown, kind="ghost").pack(side="left", padx=(0, 8))
         mk_button(acts, "重新生成报告", self.do_all, kind="primary").pack(side="left")
 
         self.lbl_plan_meta = tk.Label(page, text="", bg=C_BG, fg=C_FAINT, font=fnt(8),
@@ -2000,14 +2039,21 @@ class App:
     def _page_status(self):
         page, acts = self._page_shell(
             "status", "装机进度", "每个部件的使用状态与色标，一眼看出还差什么")
+        mk_button(acts, "设置状态", self.set_status_selected, kind="soft").pack(side="left", padx=(0, 8))
+        mk_button(acts, "导出 CSV", self.export_status_csv, kind="ghost").pack(side="left")
         self.status_chips = tk.Frame(page, bg=C_BG)
         self.status_chips.pack(fill="x", padx=PAD_PAGE, pady=(0, GAP_CARD))
         self.chip_labels = {}
+        self.status_filter = None
         for i, k in enumerate(("使用中", "在役", "已装机", "待装机", "已退役", "备用")):
             lb = tk.Label(self.status_chips, text=f"{k} 0", bg=C_CARD2, fg=C_MUTED,
-                          font=fnt(9), padx=16, pady=8)
+                          font=fnt(9), padx=16, pady=8, cursor="hand2")
             lb.pack(side="left", padx=(0, 10))
+            lb.bind("<Button-1>", lambda e, key=k: self._status_chip_click(key))
             self.chip_labels[k] = lb
+        self.lbl_status_hint = tk.Label(self.status_chips, text="点色标可筛选 · 双击行可改外设状态",
+                                        bg=C_BG, fg=C_FAINT, font=fnt(8), anchor="e")
+        self.lbl_status_hint.pack(side="right")
 
         card = self._card(page)
         card.pack(fill="both", expand=True, padx=PAD_PAGE, pady=(0, 20))
@@ -2029,6 +2075,7 @@ class App:
         self._wire_tree(self.tree_status,
                         lambda v: f"{v[0]}：{v[1]}（{v[2]}）" if len(v) > 2 else f"{v[0]}：{v[1]}",
                         "部件行")
+        self.tree_status.bind("<Double-1>", lambda e: self.set_status_selected())
         return page
 
     # ---------------- 页面6：硬件数据库 ----------------
@@ -2085,7 +2132,9 @@ class App:
             "db", "硬件数据库",
             "CPU/GPU 规格与基准成绩分表存储；来源可追溯，暂无数据不代表性能较差")
         mk_button(acts, "匹配本机配置", self._db_match_local, kind="soft").pack(side="left", padx=(0, 8))
-        mk_button(acts, "比较选中成绩", self._db_compare_selected, kind="ghost").pack(side="left")
+        mk_button(acts, "比较选中成绩", self._db_compare_selected, kind="ghost").pack(side="left", padx=(0, 8))
+        mk_button(acts, "复制型号", self.copy_db_models, kind="ghost").pack(side="left", padx=(0, 8))
+        mk_button(acts, "导出 CSV", self.export_db_csv, kind="ghost").pack(side="left")
 
         top = tk.Frame(page, bg=C_BG)
         top.pack(fill="x", padx=PAD_PAGE, pady=(0, 12))
@@ -2225,6 +2274,7 @@ class App:
         cb2.bind("<<ComboboxSelected>>", lambda e: self._update_perf_tab())
         mk_button(acts, "联网刷新基准", self.refresh_bench_online, kind="soft").pack(side="left", padx=(0, 8))
         mk_button(acts, "刷新评估", self._update_perf_tab, kind="soft").pack(side="left", padx=(0, 8))
+        mk_button(acts, "复制结论", self.copy_perf_summary, kind="ghost").pack(side="left", padx=(0, 8))
         mk_button(acts, "去硬件数据库", lambda: self.show_page("db"), kind="ghost").pack(side="left")
 
         card = self._card(page)
@@ -2957,6 +3007,7 @@ class App:
     def _update_prices_tab(self):
         try:
             self.tree_prices.delete(*self.tree_prices.get_children())
+            self._price_rows = {}
             if not isinstance(self.prices, dict):
                 self.lbl_price_meta.configure(text="行情数据缺失或格式异常，本页暂空")
                 self.lbl_live.configure(text="行情：— 类 · — 项", fg=C_MUTED)
@@ -2979,22 +3030,50 @@ class App:
             if login_txt:
                 txt += " ｜ " + login_txt
             self.lbl_price_meta.configure(text=txt)
-            for cat in self.prices.get("categories", []):
-                self.tree_prices.insert("", "end",
-                                        values=(cat.get("name", ""), "", "", "", ""),
-                                        tags=("catrow",))
-                for i, it in enumerate(cat.get("items", [])):
-                    trend = it.get("trend", "")
-                    tag = "up" if "涨" in trend else ("down" if "跌" in trend else "flat")
-                    self.tree_prices.insert("", "end",
-                                            values=("", it.get("name", ""),
-                                                    self._price_cell(it.get("cur")), trend,
-                                                    self._price_source_text(it)),
-                                            tags=(tag, "z1" if i % 2 else "z0"))
-            n = sum(len(c.get("items", [])) for c in self.prices.get("categories", []))
+            import page_actions
+            # 筛选下拉的选项随数据更新（行情库加载完才知道有哪些分类）
+            try:
+                cats = ["全部"] + page_actions.price_categories(self.prices)
+                if list(self.cb_price_cat.cget("values")) != cats:
+                    keep = self.price_cat_var.get()
+                    self.cb_price_cat.configure(values=cats)
+                    if keep not in cats:
+                        self.price_cat_var.set("全部")
+            except Exception:
+                LOG.debug("行情分类下拉更新失败", exc_info=True)
+            cat_sel = self.price_cat_var.get() if hasattr(self, "price_cat_var") else "全部"
+            only_live = bool(self.price_live_only_var.get()) if hasattr(
+                self, "price_live_only_var") else False
+            kw = self._price_kw_value()
+            pairs = page_actions.price_items(self.prices, cat_sel, only_live, kw)
+            shown_cat = ""
+            for i, (cname, it) in enumerate(pairs):
+                if cname != shown_cat:
+                    shown_cat = cname
+                    self.tree_prices.insert("", "end", values=(cname, "", "", "", ""),
+                                            tags=("catrow",))
+                trend = it.get("trend", "")
+                tag = "up" if "涨" in trend else ("down" if "跌" in trend else "flat")
+                iid = self.tree_prices.insert(
+                    "", "end",
+                    values=("", it.get("name", ""), self._price_cell(it.get("cur")), trend,
+                            self._price_source_text(it)),
+                    tags=(tag, "z1" if i % 2 else "z0"))
+                self._price_rows[iid] = (cname, it)
+            n_all = sum(len(c.get("items", [])) for c in self.prices.get("categories", []))
             total_cats = len(self.prices.get("categories", []))
-            self.lbl_live.configure(text=f"行情：{total_cats} 类 · {n} 项 ｜ 基线 {meta.get('updated','')}",
+            self.lbl_live.configure(text=f"行情：{total_cats} 类 · {n_all} 项 ｜ 基线 {meta.get('updated','')}",
                                     fg=C_MUTED)
+            if hasattr(self, "lbl_price_filter"):
+                if len(pairs) != n_all:
+                    live_n = sum(1 for _c, _it in pairs if page_actions.is_live_item(_it))
+                    self.lbl_price_filter.configure(
+                        text="筛选后 %d / %d 项（其中实时价 %d 项）" % (len(pairs), n_all, live_n),
+                        fg=C_ACCENT)
+                else:
+                    live_n = sum(1 for _c, _it in pairs if page_actions.is_live_item(_it))
+                    self.lbl_price_filter.configure(
+                        text="全库 %d 项，其中 %d 项带实时价" % (n_all, live_n), fg=C_FAINT)
             self._sync_login_buttons()
         except Exception:
             LOG.exception("行情表渲染失败")
@@ -3260,11 +3339,31 @@ class App:
     def _update_status_tab(self):
         try:
             import build_report
+            import page_actions
             statuses = build_report.build_parts_status(self.cfg, self.periphs)
+            # 外设条目 → 行映射：系统件（CPU/显卡/主板/内存/硬盘）没有来源索引，状态只读
+            # 同名同型号出现两条时无法判断是哪一条，标成 None，避免改错人
+            pmap, dup = {}, set()
+            for idx, p in enumerate(self.periphs or []):
+                if not isinstance(p, dict):
+                    continue
+                base = str(p.get("part", "")).split("(")[0].strip()
+                label = ("%s %s" % (p.get("model", ""), p.get("spec", ""))).strip()
+                key = (base, label)
+                if key in pmap:
+                    dup.add(key)
+                else:
+                    pmap[key] = idx
+            for key in dup:
+                pmap[key] = None
+            counts = page_actions.status_counts(statuses)
             self.tree_status.delete(*self.tree_status.get_children())
-            counts = {}
+            self._status_rows = {}
+            flt = getattr(self, "status_filter", None)
+            shown = 0
             for i, (part, model, st, _color) in enumerate(statuses):
-                counts[st] = counts.get(st, 0) + 1
+                if flt and st != flt:
+                    continue
                 if st in ("使用中", "已装机", "在役"):
                     tag = "live"
                 elif st == "待装机":
@@ -3273,14 +3372,30 @@ class App:
                     tag = "gone"
                 else:
                     tag = "spare"
-                self.tree_status.insert("", "end", values=(part, model, st),
-                                        tags=(tag, "z1" if i % 2 else "z0"))
+                idx = pmap.get((str(part).split("(")[0].strip(), model))
+                iid = self.tree_status.insert("", "end", values=(part, model, st),
+                                              tags=(tag, "z1" if i % 2 else "z0"))
+                self._status_rows[iid] = (part, model, st, idx)
+                shown += 1
             for k, lb in self.chip_labels.items():
                 c = counts.get(k, 0)
+                active = (flt == k)
                 lb.configure(text=f"{k} {c}",
-                             fg=C_GREEN if k in ("使用中", "在役", "已装机") and c else C_MUTED)
+                             bg=C_ACCENT if active else C_CARD2,
+                             fg=C_BG if active else (
+                                 C_GREEN if k in ("使用中", "在役", "已装机") and c else C_MUTED))
+            if hasattr(self, "lbl_status_hint"):
+                total = len(statuses)
+                txt = "显示 %d / %d 项" % (shown, total) if flt else \
+                    "共 %d 项 · 点色标可筛选 · 双击行可改外设状态" % total
+                self.lbl_status_hint.configure(text=txt)
         except Exception:
             LOG.exception("装机进度渲染失败")
+
+    def _status_chip_click(self, key):
+        """点色标筛选；再点同一个色标取消筛选。"""
+        self.status_filter = None if getattr(self, "status_filter", None) == key else key
+        self._update_status_tab()
 
     # ---------------- 业务逻辑 ----------------
     def _apply_cache_and_autorefresh(self):
@@ -3816,6 +3931,318 @@ CPU: {cpu.get('name','')} ({cpu.get('cores',0)}核{cpu.get('threads',0)}线程)
             self.root.clipboard_append(txt)
             self.set_status("购物清单已复制到剪贴板")
             self.toast("升级方案购物清单已复制", "ok")
+        except Exception as e:
+            self._on_error("复制失败", str(e))
+
+    def open_data_dir(self):
+        """打开本机数据目录（缓存、历史、会话），排障和备份都在这里。"""
+        try:
+            os.makedirs(APP_DATA_DIR, exist_ok=True)
+            if hasattr(os, "startfile"):
+                os.startfile(APP_DATA_DIR)
+            else:
+                webbrowser.open("file:///" + APP_DATA_DIR.replace("\\", "/"))
+            self.set_status("已打开数据目录：%s" % APP_DATA_DIR)
+        except Exception as e:
+            self._on_error("打开数据目录失败", str(e))
+
+    def _price_filtered_pairs(self):
+        import page_actions
+        cat = self.price_cat_var.get() if hasattr(self, "price_cat_var") else "全部"
+        only_live = bool(self.price_live_only_var.get()) if hasattr(
+            self, "price_live_only_var") else False
+        return page_actions.price_items(self.prices, cat, only_live, self._price_kw_value())
+
+    PRICE_KW_PH = "型号 / 定位关键字"
+
+    def _price_kw_value(self):
+        """关键字输入框的真实内容：占位提示不算关键字，否则整表会被过滤成 0 行。"""
+        if not hasattr(self, "price_kw_var"):
+            return ""
+        val = self.price_kw_var.get().strip()
+        return "" if val == self.PRICE_KW_PH else val
+
+    def export_prices_csv(self):
+        import page_actions
+        from tkinter import filedialog
+        try:
+            pairs = self._price_filtered_pairs()
+            if not pairs:
+                self.toast("当前筛选没有可导出的行情行", "warn")
+                return
+            path = filedialog.asksaveasfilename(
+                title="导出行情 CSV", defaultextension=".csv",
+                initialfile="电脑智评-实时行情.csv",
+                filetypes=[("CSV 文件", "*.csv")])
+            if not path:
+                return
+            page_actions.write_csv(path, page_actions.PRICE_HEADERS,
+                                   page_actions.price_rows(pairs))
+            self.set_status("行情已导出 %d 项：%s" % (len(pairs), path))
+            self.toast("行情 CSV 已导出（%d 项，当前筛选范围）" % len(pairs), "ok")
+        except Exception as e:
+            self._on_error("导出失败", str(e))
+
+    def _price_selected_entry(self):
+        sel = self.tree_prices.selection()
+        if not sel:
+            return None
+        return getattr(self, "_price_rows", {}).get(sel[0])
+
+    def _price_open_selected(self):
+        """双击行情行：有链接就去比价页，没有就弹这一条的口径说明。"""
+        entry = self._price_selected_entry()
+        if not entry:
+            return
+        import page_actions
+        cname, it = entry
+        link = page_actions.price_link(it)
+        if link:
+            webbrowser.open(link)
+            self.set_status("已打开比价页：%s" % it.get("name", ""))
+            return
+        self._show_text_window("%s · 行情详情" % it.get("name", ""),
+                              page_actions.price_detail_text(cname, it))
+
+    def show_price_history(self):
+        """选中型号的本机历史价（price_history.jsonl，天梯采集累积的样本）。"""
+        import page_actions
+        entry = self._price_selected_entry()
+        if not entry:
+            self.toast("先在表里选中一个型号", "warn")
+            return
+        cname, it = entry
+        name = it.get("name", "")
+        try:
+            import price_hist
+            recs = price_hist.load(name)
+            agg = price_hist.agg(name)
+        except Exception as e:
+            self._on_error("读取历史价失败", str(e))
+            return
+        rows = [(r.get("at", ""), r.get("price"), r.get("platform") or r.get("source", ""))
+                for r in recs]
+        text = page_actions.price_history_text(name, rows)
+        if agg:
+            text += "\n\n" + price_hist.describe(agg)
+        else:
+            text += "\n\n该型号只有行情库基线价，本机还没有实时采集样本。"
+        text += "\n\n注：历史价只来自本机成功采集的记录；失败不写、不覆盖。"
+        self._show_text_window("%s · 本机历史价" % name, text)
+
+    def _show_text_window(self, title, text):
+        """通用只读文本窗（详情/历史/结论），带「复制全文」。"""
+        win = tk.Toplevel(self.root)
+        win.title(title)
+        win.configure(bg=C_BG)
+        win.geometry("640x460")
+        win.transient(self.root)
+        head = tk.Frame(win, bg=C_BG)
+        head.pack(fill="x", padx=16, pady=(12, 6))
+        tk.Label(head, text=title, bg=C_BG, fg=C_TEXT, font=fnt(11, "bold")).pack(side="left")
+        body = tk.Text(win, bg=C_CARD2, fg=C_TEXT, relief="flat", font=fnt(10),
+                       wrap="char", padx=12, pady=10)
+        body.pack(fill="both", expand=True, padx=16, pady=(0, 8))
+        body.insert("1.0", text)
+        body.configure(state="disabled")
+
+        def _copy():
+            win.clipboard_clear()
+            win.clipboard_append(text)
+            self.toast("已复制到剪贴板", "ok")
+
+        btns = tk.Frame(win, bg=C_BG)
+        btns.pack(fill="x", padx=16, pady=(0, 12))
+        mk_button(btns, "复制全文", _copy, kind="soft", font_size=9).pack(side="left")
+        mk_button(btns, "关闭", win.destroy, kind="ghost", font_size=9).pack(side="right")
+
+    def export_periphs_csv(self):
+        import page_actions
+        from tkinter import filedialog
+        try:
+            if not self.periphs:
+                self.toast("还没有录入外设", "warn")
+                return
+            path = filedialog.asksaveasfilename(
+                title="导出外设 CSV", defaultextension=".csv",
+                initialfile="电脑智评-我的外设.csv",
+                filetypes=[("CSV 文件", "*.csv")])
+            if not path:
+                return
+            rows = [(p.get("part", ""), p.get("model", ""), p.get("spec", ""),
+                     p.get("score", ""), p.get("note", "")) for p in self.periphs]
+            page_actions.write_csv(path, page_actions.PERIPH_HEADERS, rows)
+            self.set_status("外设已导出 %d 项：%s" % (len(rows), path))
+            self.toast("外设 CSV 已导出", "ok")
+        except Exception as e:
+            self._on_error("导出失败", str(e))
+
+    def export_status_csv(self):
+        import page_actions
+        from tkinter import filedialog
+        try:
+            import build_report
+            statuses = build_report.build_parts_status(self.cfg, self.periphs)
+            if not statuses:
+                self.toast("还没有可导出的部件状态，先检测配置", "warn")
+                return
+            path = filedialog.asksaveasfilename(
+                title="导出装机进度 CSV", defaultextension=".csv",
+                initialfile="电脑智评-装机进度.csv",
+                filetypes=[("CSV 文件", "*.csv")])
+            if not path:
+                return
+            page_actions.write_csv(path, page_actions.STATUS_HEADERS,
+                                   page_actions.status_rows(statuses))
+            self.set_status("装机进度已导出：%s" % path)
+            self.toast("装机进度 CSV 已导出", "ok")
+        except Exception as e:
+            self._on_error("导出失败", str(e))
+
+    def set_status_selected(self):
+        """给选中的外设条目改状态（在役/已装机/待装机/已退役/备用）。
+
+        系统检测到的部件（CPU/显卡/主板/内存/硬盘）状态由检测结果决定，不给改；
+        外设条目改的是它的 part 文本，报告与方案页会跟着一起变。
+        """
+        import page_actions
+        entry = getattr(self, "_status_rows", {}).get(
+            self.tree_status.selection()[0]) if self.tree_status.selection() else None
+        if not entry:
+            self.toast("先在表里选中一行", "warn")
+            return
+        part, model, _st, idx = entry
+        if idx is None:
+            self.toast("%s 的状态来自检测结果，不能手改（可在外设里登记实际型号）" % part, "warn")
+            return
+        cur = self.periphs[idx]
+        menu = tk.Menu(self.root, tearoff=0)
+        for state in page_actions.PART_STATES:
+            menu.add_command(
+                label=state,
+                command=lambda s=state, i=idx: self._apply_part_state(i, s))
+        try:
+            menu.tk_popup(self.root.winfo_pointerx(), self.root.winfo_pointery())
+        finally:
+            menu.grab_release()
+
+    def _apply_part_state(self, index, state):
+        import page_actions
+        try:
+            p = self.periphs[index]
+            old = p.get("part", "")
+            p["part"] = page_actions.set_part_state(old, state)
+            path = save_peripheral_doc(self.periphs)
+            self._update_status_tab()
+            self._update_periphs_tab()
+            if self.cfg:
+                self._update_plan_tab()
+            self.set_status("「%s」→「%s」，已写入 %s" % (old, p["part"], path))
+            self.toast("状态已改为「%s」并保存" % state, "ok")
+        except Exception as e:
+            self._on_error("保存状态失败", str(e))
+
+    def export_plan_markdown(self):
+        import page_actions
+        from tkinter import filedialog
+        if not getattr(self, "cfg", None):
+            self.toast("请先检测配置再导出方案", "warn")
+            return
+        try:
+            import build_report
+            psu_watt = build_report.get_max_psu_watt(self.periphs)
+            plan = build_report.gen_upgrade_plan(self.cfg, self.prices, psu_watt,
+                                                 budget=self.budget_var.get(),
+                                                 usage=self.usage_var.get(),
+                                                 periphs=self.periphs)
+            if not plan:
+                self.toast("当前没有可执行的升级方案（整机已成型）", "info")
+                return
+            path = filedialog.asksaveasfilename(
+                title="导出升级方案", defaultextension=".md",
+                initialfile="电脑智评-升级方案.md",
+                filetypes=[("Markdown 文件", "*.md"), ("文本文件", "*.txt")])
+            if not path:
+                return
+            try:
+                meta = build_report.price_freshness(self.prices)
+            except Exception:
+                meta = ""
+            meta = "预算：%s ｜ 用途：%s ｜ %s" % (
+                self.budget_var.get(), self.usage_var.get(), meta)
+            note = "价格为参考价，下单前以电商页面实时价为准；缺价显示「—」，不估算。"
+            with open(path, "w", encoding="utf-8") as f:
+                f.write(page_actions.plan_markdown(plan, meta=meta, note=note))
+            self.set_status("升级方案已导出：%s" % path)
+            self.toast("升级方案 Markdown 已导出", "ok")
+        except Exception as e:
+            self._on_error("导出失败", str(e))
+
+    def copy_db_models(self):
+        sel = list(self.tree_db.selection())
+        if not sel:
+            self.toast("先在结果表选中型号", "warn")
+            return
+        names = []
+        for iid in sel:
+            vals = self.tree_db.item(iid, "values")
+            if vals:
+                names.append(str(vals[0]))
+        text = "、".join(names)
+        self.root.clipboard_clear()
+        self.root.clipboard_append(text)
+        self.set_status("已复制 %d 个型号" % len(names))
+        self.toast("型号已复制，可直接粘贴搜索或发帖", "ok")
+
+    def export_db_csv(self):
+        import page_actions
+        from tkinter import filedialog
+        try:
+            rows = [self.tree_db.item(iid, "values") for iid in self.tree_db.get_children()]
+            if not rows:
+                self.toast("结果表还是空的，先搜索或匹配本机配置", "warn")
+                return
+            path = filedialog.asksaveasfilename(
+                title="导出数据库结果 CSV", defaultextension=".csv",
+                initialfile="电脑智评-硬件数据库结果.csv",
+                filetypes=[("CSV 文件", "*.csv")])
+            if not path:
+                return
+            page_actions.write_csv(path, page_actions.DB_HEADERS,
+                                   page_actions.db_rows_from_tree(rows))
+            self.set_status("数据库结果已导出 %d 条：%s" % (len(rows), path))
+            self.toast("数据库结果 CSV 已导出", "ok")
+        except Exception as e:
+            self._on_error("导出失败", str(e))
+
+    def copy_perf_summary(self):
+        """把性能评测页现有结论拼成文本复制（不改写、不补造数据）。"""
+        import page_actions
+        if not getattr(self, "cfg", None):
+            self.toast("请先检测配置", "warn")
+            return
+        try:
+            items = []
+            for iid in self.tree_perf.get_children():
+                v = self.tree_perf.item(iid, "values")
+                if v and len(v) >= 4:
+                    items.append("%s %s：%s（%s）" % (v[0], v[1], v[2], v[3]))
+            scenes = []
+            for iid in self.tree_perf_scene.get_children():
+                v = self.tree_perf_scene.item(iid, "values")
+                if v and len(v) >= 2:
+                    scenes.append("%s：%s" % (v[0], v[1]))
+            bottle = self.txt_perf_bottle.get("1.0", "end").strip()
+            text = page_actions.perf_summary_text(
+                self.lbl_perf_summary.cget("text"),
+                self.lbl_perf_complete.cget("text"),
+                self.lbl_perf_data.cget("text"),
+                items, [bottle] if bottle else [], scenes)
+            text = text.replace("瓶颈分析：\n  ", "瓶颈分析：\n")
+            self.root.clipboard_clear()
+            self.root.clipboard_append(text)
+            self.set_status("性能评测结论已复制")
+            self.toast("评测结论已复制（含瓶颈与适用场景）", "ok")
         except Exception as e:
             self._on_error("复制失败", str(e))
 
