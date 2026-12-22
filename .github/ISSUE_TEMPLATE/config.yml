@@ -1,0 +1,11 @@
+blank_issues_enabled: true
+contact_links:
+  - name: 使用与安装问题
+    url: https://github.com/huazhao698/pc-insight#快速开始
+    about: 安装、升级、卸载、命令行参数与源码运行
+  - name: 价格口径与缺价原因
+    url: https://github.com/huazhao698/pc-insight/blob/main/docs/price-semantics.md
+    about: 价格三列、性质标签、为什么显示「—」、同名多规格为何不串价
+  - name: 已知边界
+    url: https://github.com/huazhao698/pc-insight#已知边界
+    about: 采集不到、无法识别、未做代码签名等已记录的限制

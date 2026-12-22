@@ -5,10 +5,10 @@
 **Windows 本机硬件检测 · 12 项配置评分 · 六类硬件天梯 · 实时行情 · 离线 HTML 报告**
 
 [![Release](https://img.shields.io/github/v/release/huazhao698/pc-insight?style=flat-square&label=release&color=2f81f7)](https://github.com/huazhao698/pc-insight/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/huazhao698/pc-insight/total?style=flat-square&label=downloads&color=2ea043)](https://github.com/huazhao698/pc-insight/releases)
+[![exe downloads](https://img.shields.io/github/downloads/huazhao698/pc-insight/PCInsight.exe?style=flat-square&label=exe%20downloads&color=2ea043)](https://github.com/huazhao698/pc-insight/releases/latest)
 [![tests](https://github.com/huazhao698/pc-insight/actions/workflows/tests.yml/badge.svg)](https://github.com/huazhao698/pc-insight/actions/workflows/tests.yml)
-[![Stars](https://img.shields.io/github/stars/huazhao698/pc-insight?style=flat-square&color=dbab09)](https://github.com/huazhao698/pc-insight/stargazers)
-[![Last commit](https://img.shields.io/github/last-commit/huazhao698/pc-insight?style=flat-square&color=8957e5)](https://github.com/huazhao698/pc-insight/commits/main)
-[![Platform](https://img.shields.io/badge/platform-Windows%2010%20%2F%2011%20x64-0078d6?style=flat-square&logo=windows&logoColor=white)](https://github.com/huazhao698/pc-insight/releases/latest)
+[![License](https://img.shields.io/badge/license-GPL--3.0-a371f7?style=flat-square&logo=gnu&logoColor=white)](LICENSE)
 
 </div>
 
@@ -16,9 +16,23 @@ Windows 本机硬件检测与配置评测工具：一键读取 CPU / 显卡 / �
 
 > 版本 **v2.6.9** · 许可证 **GPL-3.0** · 平台 **Windows 10 / 11（x64）** · 运行时只用 Python 标准库
 
+## 下载最新版
+
+当前最新版 **v2.6.9**（第 15 次构建 · 2026-12-22）。两个文件任选其一，都是同一个程序：
+
+| 文件 | 适合谁 | 大小 | SHA256（前 16 位） | 下载 |
+| --- | --- | --- | --- | --- |
+| `PCInsight-Setup.exe` | 首次安装，带开始菜单与卸载项 | 21.9 MB | `9b3c64d6be4ecf8c` | **[下载安装包](https://github.com/huazhao698/pc-insight/releases/latest/download/PCInsight-Setup.exe)** |
+| `PCInsight.exe` | 免安装，双击即用，可放任意目录 | 12.3 MB | `271d6ed7160b025e` | **[下载单文件 exe](https://github.com/huazhao698/pc-insight/releases/latest/download/PCInsight.exe)** |
+
+- 上面两个链接始终指向 **最新一次发布**，不必回来看版本号。
+- 想核对完整哈希或看历史版本：[Releases 页面](https://github.com/huazhao698/pc-insight/releases) 每个附件下都公布了 64 位 SHA256。
+- 未做代码签名，首次运行 Windows SmartScreen 可能提示「未知发布者」，选择「更多信息 → 仍要运行」即可；源码在本仓库，可自行核对后从源码运行。
+- 从旧版升级：直接覆盖安装新版，本机数据（缓存、登录态、价格历史）保留在 `%APPDATA%\pc_config_helper`，不会丢失。
+
 ## 目录
 
-- [勋章](#勋章) · [项目数据](#项目数据)
+- [下载最新版](#下载最新版) · [项目数据](#项目数据)
 - [功能](#功能) · [界面预览](#界面预览)
 - [快速开始](#快速开始)：[安装](#安装) / [升级与卸载](#升级与卸载) / [源码运行](#源码运行) / [命令行与无人值守](#命令行与无人值守)
 - [界面与交互](#界面与交互) · [评分口径](#评分口径)
@@ -29,36 +43,19 @@ Windows 本机硬件检测与配置评测工具：一键读取 CPU / 显卡 / �
 - [数据来源与免责](#数据来源与免责) · [隐私](#隐私) · [参与贡献](#参与贡献) · [许可证](#许可证)
 - [文档索引](#文档索引) · [English](#english)
 
-## 勋章
-
-<p align="center">
-  <img src="https://img.shields.io/badge/%E9%A6%96%E4%B8%AA%E5%85%AC%E5%BC%80%E5%8F%91%E8%A1%8C-v2.6.9-2f81f7?style=for-the-badge" alt="首个公开发行版">
-  <img src="https://img.shields.io/badge/%E9%9A%90%E7%A7%81-%E6%9C%AC%E5%9C%B0%E8%BF%90%E8%A1%8C%20%C2%B7%20%E9%9B%B6%E4%B8%8A%E4%BC%A0-1f6feb?style=for-the-badge&logo=shieldcheck&logoColor=white" alt="本地运行零上传">
-  <img src="https://img.shields.io/badge/%E4%BE%9D%E8%B5%96-0%20%E4%B8%AA%E7%AC%AC%E4%B8%89%E6%96%B9%E5%BA%93-2ea043?style=for-the-badge&logo=python&logoColor=white" alt="零第三方依赖">
-  <img src="https://img.shields.io/badge/%E6%8A%A5%E5%91%8A-%E7%A6%BB%E7%BA%BF%20HTML%20%E5%8F%AF%E7%9C%8B-8957e5?style=for-the-badge&logo=googlechrome&logoColor=white" alt="离线报告">
-</p>
-<p align="center">
-  <img src="https://img.shields.io/badge/%E7%A1%AC%E4%BB%B6%E5%A4%A9%E6%A2%AF-6%20%E7%B1%BB%202116%20%E8%A1%8C-d29922?style=for-the-badge&logo=chartdotjs&logoColor=white" alt="六类天梯 2116 行">
-  <img src="https://img.shields.io/badge/%E5%AE%9E%E6%97%B6%E8%A1%8C%E6%83%85-6%20%E7%B1%BB%2024%20%E9%A1%B9-db6d28?style=for-the-badge&logo=cashapp&logoColor=white" alt="六类 24 项实时行情">
-  <img src="https://img.shields.io/badge/%E6%B5%8B%E8%AF%95-565%20%E6%9D%A1%E5%85%A8%E7%BB%BF-3fb950?style=for-the-badge&logo=githubactions&logoColor=white" alt="565 条测试全绿">
-  <img src="https://img.shields.io/badge/%E8%AE%B8%E5%8F%AF%E8%AF%81-GPL--3.0-a371f7?style=for-the-badge&logo=gnu&logoColor=white" alt="GPL-3.0">
-</p>
-
-> 勋章是按当前仓库实际状态打的标签（版本、测试条数、数据行数均由本仓库数据生成），不是奖项背书。
-
 ## 项目数据
 
 | 指标 | 数值 | 说明 |
 | --- | --- | --- |
-| 发行版本 | v2.6.9（首个公开发行版） | 单 EXE + 安装包，未做代码签名 |
+| 发行版本 | v2.6.9（首个公开发行版 · 第 15 次构建 2026-12-22） | 单 EXE + 安装包，未做代码签名；下载入口见 [下载最新版](#下载最新版) |
 | 代码规模 | 86 个 Python 文件 · 19,913 行 | `scripts/` 43 个 + `tests/` 42 个 + 安装器 |
 | 测试 | 565 条用例 + 20 个子测试 · 33 个测试文件 | CI：Windows + Python 3.12，含干净克隆门禁 |
 | 硬件天梯 | 6 类 2116 行 | CPU 509 / 显卡 513 / 主板 406 / 内存 289 / 电源 249 / 散热器 150 |
 | 实时行情 | 6 类 24 项 | 14 项 ZOL 实时价 + 7 项另站对照；登录淘宝 / 京东后可再抓 22 项目标的当日实时零售价（二手两档走闲鱼口径，不抓电商） |
 | 价格快照 | 609 条 | 2026-12-13 采集，页面明确标注「非实时」；展示时并入本机电商实时价与本机行情库（同日电商价优先） |
-| 发行包 | 安装包 21.9 MB · 免安装 12.3 MB | SHA256 随 Release 附件公布 |
+| 发行包 | 安装包 21.9 MB · 免安装 12.3 MB | 64 位 SHA256 随每个 Release 附件公布，下载后可比对 |
 | 运行时依赖 | 0 | 仅 Python 标准库 + 系统自带 PowerShell；比价登录复用系统 Edge |
-| 提交 | 50 次（单作者） | 截至 2026-12-22；`main` 分支保护：必需 CI 检查通过 |
+| 提交 | 52 次（单作者） | 截至 2026-12-22；`main` 分支保护：必需 CI 检查通过 |
 
 ## 功能
 
@@ -90,7 +87,7 @@ Windows 本机硬件检测与配置评测工具：一键读取 CPU / 显卡 / �
 
 ### 安装
 
-1. 从 [Releases](https://github.com/huazhao698/pc-insight/releases/latest) 下载 `PCInsight-Setup.exe`（发行页附 SHA256 可先核对；程序未做代码签名，首次运行可能被 SmartScreen 或安全软件提示）；
+1. 用上节 [下载最新版](#下载最新版) 的安装包链接取 `PCInsight-Setup.exe`（发行页附 SHA256 可先核对；程序未做代码签名，首次运行可能被 SmartScreen 或安全软件提示）；
 2. 选择安装位置，默认 `D:\PCInsight`（没有 D 盘时回退到 `%LOCALAPPDATA%\Programs\PCInsight`）；
 3. 可选创建桌面 / 开始菜单快捷方式，装完可直接启动。
 
@@ -302,6 +299,7 @@ GNU General Public License v3.0，见 [LICENSE](LICENSE)。衍生作品须同样
 
 **PCInsight** is a local Windows hardware inspection and review tool. It detects CPU, GPU, memory, mainboard, storage and display, scores 12 categories, suggests upgrades against your budget and use case, and ships with six hardware tier lists, DIY price snapshots and a full offline HTML report.
 
+- Download the latest build: [PCInsight.exe](https://github.com/huazhao698/pc-insight/releases/latest/download/PCInsight.exe) (single file, 12.3 MB) · [PCInsight-Setup.exe](https://github.com/huazhao698/pc-insight/releases/latest/download/PCInsight-Setup.exe) (installer, 21.9 MB).
 - Install: download `PCInsight-Setup.exe` from [Releases](https://github.com/huazhao698/pc-insight/releases/latest) and pick a directory (default `D:\PCInsight`). Upgrading is a plain overwrite install — local data under `%APPDATA%\pc_config_helper` is kept.
 - From source: `python -m pip install -r requirements.txt`, then `python scripts\app.py` (Windows + Python 3.12).
 - Build: `build.ps1` for the exe, `build_installer.ps1` for the installer (see `BUILD.md`).
