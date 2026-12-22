@@ -1,4 +1,4 @@
-# 构建与恢复说明（V2.6.9 安装版）
+# 构建与恢复说明（V2.6.10 安装版）
 
 ## 环境
 
@@ -22,7 +22,7 @@ powershell -ExecutionPolicy Bypass -File build.ps1 -Python "C:\Python312\python.
 打包必须包含以下资源（缺一即功能降级，检测脚本缺失会直接导致检测失败）：
 
 - `data/`：`prices.json`、`config.json`、`hardware.db`（或首次运行时由种子生成）、`tier_hardware.json`、`tier_prices.json`、`tier_sku_map.json`、`tier_spec_url_map.json`、`tier_vendor_spec_urls.json`、`tier_bench/`；`peripherals.json`、`host_notes.json` 可选（本机外设与备注，不存在时对应模块为空）
-- `scripts/`：`build_report.py`、`core/`、`hardware_db/`、`tier/`
+- `scripts/`：`build_report.py`、`core/`、`hardware_db/`、`tier/`、`updater.py`（在线更新）
 - `assets/`：`app.ico`、`app_icon.png`、`version_info.txt`
 - `detect_config.ps1`：**唯一权威检测脚本**，打包到 exe 根（`_MEIPASS/detect_config.ps1`）
 
@@ -40,7 +40,7 @@ powershell -ExecutionPolicy Bypass -File .\build_installer.ps1
 # 产物：release\<Tag>\PCInsight-Setup.exe
 ```
 
-参数：`-Tag`（默认 `v2.6.9`）决定输出目录，`-Name`（默认 `PCInsight`）决定主程序文件名。
+参数：`-Tag`（默认 `v2.6.10`）决定输出目录，`-Name`（默认 `PCInsight`）决定主程序文件名。
 
 两个构建脚本都必须保存为 **UTF-8 with BOM**：内含中文注释与中文提示，Windows PowerShell 5.1 会把无 BOM 的 UTF-8 当 ANSI（GBK）解码，字符串引号被吃掉后直接报 `The string is missing the terminator`。改用 `pwsh` 时不报错，但只要还有人用 5.1 就得带 BOM。
 
@@ -54,8 +54,8 @@ powershell -ExecutionPolicy Bypass -File .\build.ps1 -Tag repro-check
 
 ## 版本资源
 
-`assets/version_info.txt`：FileVersion / ProductVersion = `2.6.9.0`，ProductName = `电脑智评 PCInsight`，FileDescription = `电脑智评 PCInsight V2.6.9（外设支持整段粘贴自动识别导入，报告雷达图为内联 SVG）`，OriginalFilename = `PCInsight.exe`。
-构建后可用 `(Get-Item .\release\v2.6.9\PCInsight.exe).VersionInfo` 核对。该文件保持无 BOM（PyInstaller 按 UTF-8 解析，加了 BOM 反而可能污染首行）。
+`assets/version_info.txt`：FileVersion / ProductVersion = `2.6.10.0`，ProductName = `电脑智评 PCInsight`，FileDescription = `电脑智评 PCInsight V2.6.10（在线更新：查 GitHub 最新版并原地热覆盖 exe）`，OriginalFilename = `PCInsight.exe`。
+构建后可用 `(Get-Item .\release\v2.6.10\PCInsight.exe).VersionInfo` 核对。该文件保持无 BOM（PyInstaller 按 UTF-8 解析，加了 BOM 反而可能污染首行）。
 
 ## 安装包结构
 
@@ -70,7 +70,7 @@ powershell -ExecutionPolicy Bypass -File .\build.ps1 -Tag repro-check
 静默安装与卸载自检：
 
 ```powershell
-Start-Process -Wait .\release\v2.6.9\PCInsight-Setup.exe -ArgumentList '--silent','--dir','D:\PCInsight','--no-launch'
+Start-Process -Wait .\release\v2.6.10\PCInsight-Setup.exe -ArgumentList '--silent','--dir','D:\PCInsight','--no-launch'
 wscript "D:\PCInsight\uninstall_launcher.vbs" -Silent -KeepData
 ```
 
@@ -79,7 +79,7 @@ wscript "D:\PCInsight\uninstall_launcher.vbs" -Silent -KeepData
 ## 验证
 
 ```powershell
-python -m pytest -q              # 全量 565 passed + 20 subtests
+python -m pytest -q              # 全量 592 passed + 20 subtests
 python tests\run_evidence.py     # 矩阵 + tests\evidence\*.html
 python scripts\refresh_prices.py --stale
 ```

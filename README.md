@@ -14,21 +14,21 @@
 
 Windows 本机硬件检测与配置评测工具：一键读取 CPU / 显卡 / 内存 / 主板 / 硬盘 / 显示器，给出 12 项分项评分与升级建议，内置六类硬件天梯、DIY 行情与价格快照，可导出完整 HTML 报告。全部在本机运行、不上传数据；淘宝 / 京东比价是可选的本地登录，凭据只留在本机。
 
-> 版本 **v2.6.9** · 许可证 **GPL-3.0** · 平台 **Windows 10 / 11（x64）** · 运行时只用 Python 标准库
+> 版本 **v2.6.10** · 许可证 **GPL-3.0** · 平台 **Windows 10 / 11（x64）** · 运行时只用 Python 标准库
 
 ## 下载最新版
 
-当前最新版 **v2.6.9**（第 15 次构建 · 2026-12-22）。两个文件任选其一，都是同一个程序：
+当前最新版 **v2.6.10**（第 16 次构建 · 2026-12-22，内置在线更新）。两个文件任选其一，都是同一个程序：
 
 | 文件 | 适合谁 | 大小 | SHA256（前 16 位） | 下载 |
 | --- | --- | --- | --- | --- |
-| `PCInsight-Setup.exe` | 首次安装，带开始菜单与卸载项 | 21.9 MB | `9b3c64d6be4ecf8c` | **[下载安装包](https://github.com/huazhao698/pc-insight/releases/latest/download/PCInsight-Setup.exe)** |
-| `PCInsight.exe` | 免安装，双击即用，可放任意目录 | 12.3 MB | `271d6ed7160b025e` | **[下载单文件 exe](https://github.com/huazhao698/pc-insight/releases/latest/download/PCInsight.exe)** |
+| `PCInsight-Setup.exe` | 首次安装，带开始菜单与卸载项 | 22.0 MB | `1e49868b9dc6ab10` | **[下载安装包](https://github.com/huazhao698/pc-insight/releases/latest/download/PCInsight-Setup.exe)** |
+| `PCInsight.exe` | 免安装，双击即用，可放任意目录 | 12.3 MB | `26bf41bd404dc962` | **[下载单文件 exe](https://github.com/huazhao698/pc-insight/releases/latest/download/PCInsight.exe)** |
 
 - 上面两个链接始终指向 **最新一次发布**，不必回来看版本号。
 - 想核对完整哈希或看历史版本：[Releases 页面](https://github.com/huazhao698/pc-insight/releases) 每个附件下都公布了 64 位 SHA256。
 - 未做代码签名，首次运行 Windows SmartScreen 可能提示「未知发布者」，选择「更多信息 → 仍要运行」即可；源码在本仓库，可自行核对后从源码运行。
-- 从旧版升级：直接覆盖安装新版，本机数据（缓存、登录态、价格历史）保留在 `%APPDATA%\pc_config_helper`，不会丢失。
+- 从旧版升级：装了 v2.6.9 及以上可直接用程序内「检查更新」原地升级；也可以直接覆盖安装新版。本机数据（缓存、登录态、价格历史）保留在 `%APPDATA%\pc_config_helper`，不会丢失。
 
 ## 目录
 
@@ -47,15 +47,15 @@ Windows 本机硬件检测与配置评测工具：一键读取 CPU / 显卡 / �
 
 | 指标 | 数值 | 说明 |
 | --- | --- | --- |
-| 发行版本 | v2.6.9（首个公开发行版 · 第 15 次构建 2026-12-22） | 单 EXE + 安装包，未做代码签名；下载入口见 [下载最新版](#下载最新版) |
-| 代码规模 | 86 个 Python 文件 · 19,913 行 | `scripts/` 43 个 + `tests/` 42 个 + 安装器 |
-| 测试 | 565 条用例 + 20 个子测试 · 33 个测试文件 | CI：Windows + Python 3.12，含干净克隆门禁 |
+| 发行版本 | v2.6.10（内置在线更新 · 第 16 次构建 2026-12-22） | 单 EXE + 安装包，未做代码签名；下载入口见 [下载最新版](#下载最新版) |
+| 代码规模 | 88 个 Python 文件 · 24,118 行 | `scripts/` 44 个 15,309 行 + `tests/` 43 个 8,439 行 + 安装器 |
+| 测试 | 592 条用例 + 20 个子测试 · 34 个测试文件 | CI：Windows + Python 3.12，含干净克隆门禁 |
 | 硬件天梯 | 6 类 2116 行 | CPU 509 / 显卡 513 / 主板 406 / 内存 289 / 电源 249 / 散热器 150 |
 | 实时行情 | 6 类 24 项 | 14 项 ZOL 实时价 + 7 项另站对照；登录淘宝 / 京东后可再抓 22 项目标的当日实时零售价（二手两档走闲鱼口径，不抓电商） |
 | 价格快照 | 609 条 | 2026-12-13 采集，页面明确标注「非实时」；展示时并入本机电商实时价与本机行情库（同日电商价优先） |
-| 发行包 | 安装包 21.9 MB · 免安装 12.3 MB | 64 位 SHA256 随每个 Release 附件公布，下载后可比对 |
+| 发行包 | 安装包 22.0 MB · 免安装 12.3 MB | 64 位 SHA256 随每个 Release 附件公布，下载后可比对 |
 | 运行时依赖 | 0 | 仅 Python 标准库 + 系统自带 PowerShell；比价登录复用系统 Edge |
-| 提交 | 52 次（单作者） | 截至 2026-12-22；`main` 分支保护：必需 CI 检查通过 |
+| 提交 | 53 次（单作者） | 截至 2026-12-22；`main` 分支保护：必需 CI 检查通过 |
 
 ## 功能
 
@@ -95,7 +95,13 @@ Windows 本机硬件检测与配置评测工具：一键读取 CPU / 显卡 / �
 
 ### 升级与卸载
 
-**升级**：直接覆盖安装新版即可。程序目录会被更新，本机数据（`%APPDATA%\pc_config_helper` 里的硬件库、外设清单、设置、价格历史）原样保留。
+**在线升级（推荐）**：顶栏「⇩ 检查更新」或 `Ctrl+U` → 查到新版后按钮变成「⇩ 更新到 vX」→ 再点一次确认 → 自动下载、校验、原地替换当前 exe，完成后可选择立即重启。启动 2.5 秒后还会静默检查一次，有新版才提示。
+
+- 只从本仓库 Releases 的最新正式版取文件，不走第三方镜像；下载先落到 `%TEMP%\pcinsight_update` 的 `.part` 文件；
+- **哈希或大小不符直接丢弃临时文件，现有 exe 不动**；替换失败自动回滚，旧的 `PCInsight.exe.old` 下次启动自动清理；
+- 需要程序目录可写（装在 `D:\PCInsight` 或任意非系统目录即可）；系统盘 `Program Files` 下无写权限时会明确提示改用安装包。
+
+**覆盖安装**：也可以直接覆盖安装新版。程序目录会被更新，本机数据（`%APPDATA%\pc_config_helper` 里的硬件库、外设清单、设置、价格历史）原样保留。
 
 **卸载**：开始菜单「电脑智评 PCInsight → 卸载」、安装目录下的 `卸载电脑智评.bat`，或 Windows 设置 → 应用。卸载时会询问是否一并删除本机数据（默认保留），全程不出现控制台窗口。
 
@@ -126,10 +132,17 @@ python scripts\app.py
 # 打包版：后台静默采价，无控制台、不弹黑框，可挂计划任务
 PCInsight.exe --collect-prices --limit 20
 
+# 检查更新 / 直接更新（可在计划任务里做「开机自动升级」）
+PCInsight.exe --check-update --json D:\temp\update.json   # 0 已最新 / 3 有新版 / 1 检查失败
+PCInsight.exe --update --yes --no-restart                # 下载并原地替换当前 exe，不自动重启
+PCInsight.exe --version                                  # 打印版本号
+
 # 开发态
 python scripts\app.py --collect-prices --limit 20 --cat cpu
 python scripts\app.py --selftest
 ```
+
+`--windowed` 打包版没有控制台，退出码就是唯一可靠的结果通道：从 PowerShell 调用请用 `Start-Process -Wait -PassThru` 读 `ExitCode`，或加 `--json <文件>` 落盘。
 
 无图形环境（缺少 tkinter）时自动退化为命令行模式：刷新行情 → 检测配置 → 生成报告并打印路径。
 
@@ -138,7 +151,7 @@ python scripts\app.py --selftest
 - 深色（黑底白字）/ 浅色（白底黑字）一键切换：顶栏按钮或 `Ctrl+T`，选择记入本机设置；整窗、表格、滚动条与弹窗同源换色，不残留系统白底。
 - 浅色主题说明文字按 WCAG AA 校准（白底对比度 ≥ 4.5），天梯状态行、页副标题、详情字段名均可读。
 - 字号按整窗倍率统一放大（1.18×），表格行高、表头内边距、列宽与默认窗口（1330×830）联动。
-- 快捷键：`F5` 刷行情 · `Ctrl+R` 出报告 · `Ctrl+1~8` 切页 · `Ctrl+T` 换主题 · `F1` 帮助。
+- 快捷键：`F5` 刷行情 · `Ctrl+R` 出报告 · `Ctrl+1~8` 切页 · `Ctrl+T` 换主题 · `Ctrl+U` 检查更新 · `F1` 帮助。
 - 检测、采价、卸载等后台动作全部隐藏运行（隐藏窗口 + `CREATE_NO_WINDOW`），只有界面本体可见。
 
 ## 评分口径
@@ -177,6 +190,7 @@ python scripts\app.py --selftest
 - **退出干净**：关窗先停后台刷新、取消定时检测与气泡任务再销毁窗口，不出现 Tcl `invalid command name`。
 - **采集写入更稳**：价格历史整批写入并对文件占用退避重试，多入口同时采集也不会写出半行 JSON。
 - **报告离线可看**：不依赖 CDN 与脚本。
+- **更新不动坏程序**：下载后先校验大小与 SHA256，任一不符就丢弃 `.part`、保留原 exe；替换阶段用「备份 → 换入 → 失败回滚」三步，中途断电最多留下一个 `.old` 备用文件，下次启动自动清理。
 
 ## 数据文件
 
@@ -204,7 +218,7 @@ scripts/report/         HTML 报告引擎（按职责拆分）
 installer/              安装与卸载脚本（打包时内嵌主程序）
 data/                   榜单、行情、价格快照、来源映射与基准样本
 docs/                   价格口径、报告引擎、数据字典、基准定义与界面截图
-tests/                  回归测试（pytest，33 个 test_*.py）
+tests/                  回归测试（pytest，34 个 test_*.py）
 assets/                 图标与版本资源
 .github/workflows/      CI：Windows + Python 3.12 跑 pytest，并检查工作区未被污染
 detect_config.ps1       硬件检测脚本

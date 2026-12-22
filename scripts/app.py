@@ -144,6 +144,14 @@ except Exception as _tier_exc:  # 模块异常不阻断主程序，页面会如�
     _TierPage = None
     TIER_IMPORT_ERROR = "%s: %s" % (type(_tier_exc).__name__, _tier_exc)
 
+# 在线更新：查本仓库最新 Release、校验后原地热覆盖 exe
+UPDATE_IMPORT_ERROR = ""
+try:
+    import updater
+except Exception as _upd_exc:  # 更新模块缺失只影响「检查更新」，不阻断主程序
+    updater = None
+    UPDATE_IMPORT_ERROR = "%s: %s" % (type(_upd_exc).__name__, _upd_exc)
+
 # ================= 内置资源读取 =================
 def resource_path(rel):
     """PyInstaller 打包后从 _MEIPASS 读取内置资源; 源码模式从项目目录读"""
@@ -578,7 +586,7 @@ except Exception:
     HAS_TK = False
 
 # ================= 视觉主题 =================
-VERSION = "v2.6.9"
+VERSION = "v2.6.10"
 APP_NAME    = "电脑智评"
 APP_NAME_EN = "PCInsight"
 APP_TAGLINE = "配置评测 · 硬件天梯 · 升级方案"
@@ -1072,6 +1080,9 @@ class App:
         self.root.protocol("WM_DELETE_WINDOW", self._on_close)
         self._prefill_last_result()
         self._auto_job = self.root.after(600, self._auto_detect)
+        # 启动清理上次热更新的 .old/.new（正被占用则跳过），随后静默查一次新版
+        self._cleanup_update_leftovers()
+        self._update_job = self.root.after(2500, lambda: self.check_update(interactive=False))
         self._theme_ready = True
 
     # ---------------- 窗口记忆 / 快捷键 / 轻提示 ----------------
@@ -1199,7 +1210,7 @@ class App:
                 self._refresh_stop.set()
         except Exception:
             pass
-        for attr in ("_auto_job", "_toast_job", "_pump_job"):
+        for attr in ("_auto_job", "_toast_job", "_pump_job", "_update_job"):
             try:
                 job = getattr(self, attr, None)
                 if job:
@@ -1219,8 +1230,193 @@ class App:
         self.root.bind_all("<Control-r>", lambda e: self.do_all(True))
         self.root.bind_all("<F1>", lambda e: self.show_help())
         self.root.bind_all("<Control-t>", lambda e: self.toggle_theme())
+        self.root.bind_all("<Control-u>", lambda e: self.check_update())
         for i, k in enumerate(pages, 1):
             self.root.bind_all(f"<Control-Key-{i}>", lambda e, key=k: self.show_page(key))
+
+    # ---------------- 在线更新（GitHub Releases → 原地热覆盖 exe） ----------------
+    def _update_state(self):
+        if not hasattr(self, "_upd"):
+            self._upd = {"checking": False, "busy": False, "result": None, "last": ""}
+        return self._upd
+
+    def _set_update_label(self, text):
+        try:
+            self.lbl_update.configure(text=text or "")
+        except Exception:
+            pass
+
+    def _set_update_button(self, text=None, state=None):
+        try:
+            if text is not None:
+                self.btn_update.configure(text=text)
+            if state is not None:
+                self.btn_update.configure(state=state)
+        except Exception:
+            pass
+
+    def _cleanup_update_leftovers(self):
+        """上次热更新留下的 PCInsight.exe.old / .new：启动时尽力清掉，占用中则下次再清。"""
+        if updater is None:
+            return
+        exe = updater.current_exe()
+        if not exe:
+            return
+        try:
+            removed = updater.cleanup_old(exe)
+        except Exception:
+            removed = []
+        if removed:
+            LOG.info("已清理上次更新残留 %d 个", len(removed))
+
+    def check_update(self, interactive=True):
+        """第一次点：查有没有新版；已查到新版时再点：下载并替换当前 exe。"""
+        st = self._update_state()
+        if st["busy"]:
+            self.toast("正在下载安装更新，请稍候…", "info")
+            return
+        if st["checking"]:
+            self.toast("正在检查更新…", "info")
+            return
+        if updater is None:
+            self._set_update_label("更新模块不可用")
+            if interactive:
+                self.toast("更新模块不可用：%s" % (UPDATE_IMPORT_ERROR or "未随包打入"), "warn", 5000)
+            return
+        res = st.get("result")
+        if res and res.get("newer"):
+            self._start_update()
+            return
+        st["checking"] = True
+        self._set_update_button("检查中…", "disabled")
+        if interactive:
+            self.set_status("正在向 GitHub 查询最新版本…")
+        threading.Thread(target=self._update_check_worker, args=(interactive,), daemon=True).start()
+
+    def _update_check_worker(self, interactive):
+        try:
+            res = updater.check(VERSION)
+        except Exception as e:      # check 内部已兜底，这里只防意外
+            res = {"ok": False, "current": VERSION, "newer": False,
+                   "message": "%s: %s" % (type(e).__name__, e),
+                   "checked_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S")}
+        self.push_ui(self._on_update_checked, res, interactive)
+
+    def _on_update_checked(self, res, interactive):
+        st = self._update_state()
+        st["checking"] = False
+        st["result"] = res
+        st["last"] = res.get("checked_at") or ""
+        checked = (st["last"] or "")[11:16]
+        if not res.get("ok"):
+            self._set_update_button("⇩ 检查更新", "normal")
+            self._set_update_label("更新检查失败")
+            self.set_status("检查更新失败：%s" % res.get("message"))
+            if interactive:
+                self.toast("检查更新失败：%s" % res.get("message"), "warn", 6000)
+            return
+        if res.get("newer"):
+            v = res.get("latest")
+            size = ((res.get("asset") or {}).get("size") or 0) / 1048576.0
+            self._set_update_button("⇩ 更新到 %s" % v, "normal")
+            self._set_update_label("发现 %s（当前 %s）" % (v, VERSION))
+            self.set_status("发现新版本 %s（%.1f MB，%s）· 点右上角按钮下载并替换当前 exe" % (
+                v, size, checked or "刚刚"))
+            self.toast("发现新版本 %s，再点一次右上角按钮即可更新" % v, "info", 6000)
+            return
+        self._set_update_button("⇩ 检查更新", "normal")
+        self._set_update_label("已是最新 %s" % VERSION)
+        self.set_status("已是最新版本 %s（检查于 %s）" % (VERSION, checked or "刚刚"))
+        if interactive:
+            self.toast("已是最新版本 %s" % VERSION, "ok")
+
+    def _start_update(self):
+        st = self._update_state()
+        res = st.get("result") or {}
+        if not res.get("newer"):
+            return
+        exe = updater.current_exe()
+        if not exe:
+            messagebox.showinfo(
+                "无法热更新",
+                "当前是源码运行，没有可覆盖的 exe。\n\n"
+                "请用安装版 / 免安装单文件运行后再更新，或命令行：\n"
+                "PCInsight.exe --update --dir <安装目录>")
+            return
+        asset = res.get("asset") or {}
+        src = {"asset.digest": "GitHub 资产摘要（sha256）",
+               "release.body": "Release 说明公布的 sha256"}.get(res.get("hash_source") or "", "无可信哈希（只校验大小）")
+        ask = ("当前版本：%s\n最新版本：%s\n文件：%s（%.1f MB）\n校验：%s\n\n"
+               "更新会直接覆盖：\n%s\n\n"
+               "本机数据、设置、价格缓存都在 %%APPDATA%%\\pc_config_helper，不受影响。"
+               "现在下载并更新吗？" % (
+                   VERSION, res.get("latest"), asset.get("name") or "PCInsight.exe",
+                   (asset.get("size") or 0) / 1048576.0, src, exe))
+        if not messagebox.askyesno("更新电脑智评", ask):
+            return
+        st["busy"] = True
+        self._set_update_button("下载中 0%", "disabled")
+        try:
+            self._progress_show(indeterminate=False, text="正在下载 %s…" % res.get("latest"))
+        except Exception:
+            pass
+        threading.Thread(target=self._update_worker, daemon=True).start()
+
+    def _update_worker(self):
+        try:
+            res = updater.update(
+                VERSION, updater.current_exe(),
+                progress=lambda d, t: self.push_ui(self._on_update_progress, d, t))
+        except Exception as e:
+            self.push_ui(self._on_update_failed, str(e))
+            return
+        self.push_ui(self._on_update_done, res)
+
+    def _on_update_progress(self, done, total):
+        try:
+            if total:
+                pct = max(0, min(100, int(done * 100 / total)))
+                self.progress.configure(mode="determinate", maximum=100, value=pct)
+                self._set_update_button("下载中 %d%%" % pct, "disabled")
+                self.set_status("正在下载新版本：%d%%（%.1f / %.1f MB）" % (
+                    pct, done / 1048576.0, total / 1048576.0))
+        except Exception:
+            pass
+
+    def _on_update_failed(self, msg):
+        st = self._update_state()
+        st["busy"] = False
+        self._progress_hide()
+        self._set_update_button("⇩ 检查更新", "normal")
+        self._set_update_label("更新失败，原程序未改动")
+        self.set_status("更新失败：%s" % msg)
+        self.toast("更新失败：%s（当前程序未被改动）" % msg, "err", 7000)
+
+    def _on_update_done(self, res):
+        st = self._update_state()
+        st["busy"] = False
+        st["checking"] = False
+        st["result"] = None
+        self._progress_hide()
+        if not res.get("updated"):
+            self._set_update_button("⇩ 检查更新", "normal")
+            self._set_update_label(res.get("message") or "")
+            self.toast(res.get("message") or "已是最新", "ok")
+            return
+        self._set_update_button("⇩ 检查更新", "normal")
+        self._set_update_label("已更新到 %s（重启生效）" % res.get("to"))
+        self.set_status("已更新到 %s：%s（%d 字节，%s）· 重启生效" % (
+            res.get("to"), res.get("exe"), res.get("bytes") or 0,
+            (res.get("sha256") or "")[:16]))
+        self.toast("已更新到 %s，重启后生效" % res.get("to"), "ok", 5000)
+        if messagebox.askyesno(
+                "更新完成",
+                "已把 %s 覆盖到：\n%s\n\n本机数据与设置已保留。现在重启程序生效吗？" % (
+                    res.get("to"), res.get("exe"))):
+            if updater.restart(res.get("exe") or ""):
+                self._on_close()
+            else:
+                messagebox.showinfo("请手动重启", "自动重启失败，请关闭本程序后重新打开。")
 
     def toast(self, msg, kind="ok", ms=2600):
         if getattr(self, "_closing", False):
@@ -1491,6 +1687,9 @@ class App:
         self.lbl_live.pack(anchor="e")
         tk.Label(right, text="ZOL 各平台商家实时报价", bg=C_HEADER, fg=C_SUBTLE,
                  font=fnt(9)).pack(anchor="e", pady=(6, 0))
+        self.lbl_update = tk.Label(right, text="", bg=C_HEADER, fg=C_SUBTLE,
+                                   font=fnt(9), anchor="e")
+        self.lbl_update.pack(anchor="e", pady=(2, 0))
 
         tools = tk.Frame(inner, bg=C_HEADER)
         tools.pack(side="right", padx=(16, 20))
@@ -1498,6 +1697,9 @@ class App:
                                    padx=14, pady=7, font_size=9)
         self.btn_theme.pack()
         self._sync_theme_button()
+        self.btn_update = mk_button(tools, "⇩ 检查更新", self.check_update, kind="ghost",
+                                    padx=14, pady=7, font_size=9)
+        self.btn_update.pack(pady=(6, 0))
 
         tk.Frame(hdr, bg=C_BORDER, height=1).pack(fill="x")
 
@@ -1528,9 +1730,11 @@ class App:
 
         tk.Label(nav, text="F5 刷行情 · Ctrl+R 出报告", bg=C_PANEL, fg=C_HINT,
                  font=fnt(9)).pack(anchor="w", padx=16, pady=(0, 3))
-        tk.Label(nav, text="Ctrl+1~8 切页 · F1 帮助", bg=C_PANEL, fg=C_HINT,
+        tk.Label(nav, text="Ctrl+1~8 切页 · Ctrl+U 更新", bg=C_PANEL, fg=C_HINT,
+                 font=fnt(9)).pack(anchor="w", padx=16, pady=(0, 3))
+        tk.Label(nav, text="F1 帮助 · 单文件运行", bg=C_PANEL, fg=C_HINT,
                  font=fnt(9)).pack(anchor="w", padx=16, pady=(0, 7))
-        tk.Label(nav, text="单文件运行 · 不写入程序目录", bg=C_PANEL, fg=C_FAINT2,
+        tk.Label(nav, text="不写入程序目录 · 更新只换 exe", bg=C_PANEL, fg=C_FAINT2,
                  font=fnt(9)).pack(anchor="w", padx=16, pady=(0, 16))
 
     # ---------------- 页面容器 ----------------
@@ -4044,6 +4248,17 @@ def _run_collect_cli(argv):
 def main():
     # 先装异常出口：连"启动阶段就崩"也要能在 app.log 里看到
     _install_excepthooks()
+    if "--version" in sys.argv:
+        print(VERSION)
+        return 0
+    if "--check-update" in sys.argv or "--update" in sys.argv:
+        # 更新只走命令行：不建窗口、不读行情库，--windowed 打包后也不会闪界面
+        if updater is None:
+            print("更新模块不可用：%s" % (UPDATE_IMPORT_ERROR or "未随包打入"))
+            return 1
+        if "--check-update" in sys.argv:
+            return updater.cli_check(sys.argv, VERSION)
+        return updater.cli_update(sys.argv, VERSION)
     if "--selftest" in sys.argv:
         return run_selftest(sys.argv)
     if "--collect-prices" in sys.argv:

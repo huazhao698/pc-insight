@@ -1,4 +1,62 @@
-## 未发布（方案与评测：联网时效 + 平台兼容校验）- 2026-12-22
+## v2.6.10（在线更新系统 + 细节完善）- 2026-12-22
+
+### 起因
+
+「增加获取 GitHub 仓库最新版的 exe 更新系统，保证能获取源仓库最新版本，支持热更新覆盖」：
+此前的升级路径只有「去 Releases 页手动下载覆盖安装」，程序自己不知道有没有新版。
+用户装的版本一旦落后，手册里的新功能、修过的价格口径都拿不到。
+
+### 改动
+
+- 新增 `scripts/updater.py`（纯标准库，约 470 行）：
+  - `parse_version / version_text / is_newer`：版本号固定解析成 4 元组（`v2.6.10 → (2,6,10,0)`），
+    **只有严格更高才算新版**，任一侧解析不出数字就返回 False（宁可不更新，也不错更新/降级）；
+  - `fetch_latest`：读 `api.github.com/repos/…/releases/latest`，归一化成「tag / 名称 / 发布时间 / 资产列表 / 说明正文」；
+    404（还没发布 Release）、403/429（限流，带 `X-RateLimit-Reset`）、URLError（断网/代理）各给一句人话；
+  - `select_asset`：优先取 `PCInsight.exe`（免安装单文件就是热覆盖目标），没有就退到安装包；
+  - 哈希来源三级：GitHub 资产的 `digest`（`sha256:…`）> Release 说明下载表里的 64 位十六进制（`parse_body_hashes`，
+    只认同行同时出现文件名与 64 hex）> 无（只校验大小并在确认框里写明「仅校验大小」）；
+  - `download`：先写 `.part`，下载完比对大小与 SHA256，任一不符**删掉 `.part` 并报错**，绝不动现有 exe；
+  - `apply_hot_update`：Windows 允许重命名正在运行的 exe 但禁止删除/覆盖，所以按
+    「复制到 exe 同目录的 `.new`（顺带解决下载目录在 C:、程序在 D: 的跨盘问题）→ `os.replace(exe, .old)`
+    → `os.replace(.new, exe)`」执行，第二步失败自动把 `.old` 换回去回滚；
+    旧的 `.old` 删不掉（上次还在运行）就退让成 `.old.<时间戳>`；
+  - `cleanup_old`：启动时清 `.old` / `.old.<ts>` / `.new`，占用中的跳过；
+  - `check` / `update` / `cli_check` / `cli_update`：命令行与界面共用的两条主流程，所有网络出口集中在 `_open()`，
+    单测里替换它即可完全离线跑。
+- 新增 `tests/test_updater.py`（27 条，全离线）：版本解析与比较、正文哈希解析、digest 优先、资产选择、
+  `fetch_latest` 归一化与 404/限流、下载成功、哈希不符与大小不符（断言 `dest` 与 `.part` 都不残留）、
+  热覆盖成功（新文件放另一个临时目录，模拟跨盘）、`cleanup_old` 只清 3 类残留不误删 exe、
+  目标缺失/空文件报错、`check` 三种结果、`update` 端到端、`cli_check` 写 JSON 并返回 3/0、`cli_update` 无 `--yes` 只检查。
+- `scripts/app.py`：
+  - 顶栏新增更新按钮（`⇩ 检查更新`）与右侧状态小字；查到新版后按钮变 `⇩ 更新到 vX`，
+    再点一次才进确认框（版本 / 大小 / 哈希来源 / 目标路径），确认后下载并把进度写进按钮与状态栏，
+    完成后询问「现在重启？」；
+  - 启动 2.5 秒后静默检查一次（失败只写状态栏，不改按钮文案，不弹窗）；`Ctrl+U` 等同手动检查；
+  - 源码运行（非 frozen）点更新只提示改用 `--update --dir`，不尝试热覆盖；
+  - 启动时 `cleanup_old()` 清残留；左侧导航提示补全为三行（含 `Ctrl+U 更新`）；
+  - `main()` 新增 `--version` / `--check-update` / `--update` 三个分支，`--json` 落盘结果，
+    退出码 0 已最新 / 3 有新版 / 1 失败。
+- 版本号全仓统一 2.6.10：`scripts/app.py`、`installer/installer.py`、`assets/version_info*.txt`、
+  `build.ps1`、`build_installer.ps1` 的默认 `-Tag`；主程序 FileDescription 改为「…（在线更新：查 GitHub 最新版并原地热覆盖 exe）」。
+
+### 实测（本机，2026-12-22）
+
+- 源码态：`python scripts\app.py --version` → `v2.6.10`；`--check-update --json` 联网成功，
+  落盘 `latest=v2.6.9 / newer=false / 已是最新 v2.6.10`。
+- 打包态：第 16 次构建 `PCInsight.exe` 12,890,915 B / SHA256 `26BF41BD…AA0E`；
+  `Start-Process -Wait` 跑 `--check-update --json` → 退出码 0、JSON 字段齐全（说明 `updater` 随 `--add-data scripts` 正常可导入）；
+  `--selftest` 自检 `ok=True`，报告 57,547 字符。
+- 界面态（`Tk` 无头探针，直接驱动 `push_ui` 队列）：初始按钮 `⇩ 检查更新`、已布局；
+  喂「有新版 v9.9.9」→ 按钮 `⇩ 更新到 v9.9.9`、标签「发现 v9.9.9（当前 v2.6.10）」、
+  状态栏「发现新版本 v9.9.9（12.0 MB，19:00）· 点右上角按钮下载并替换当前 exe」；
+  喂「已是最新」→ 恢复 `⇩ 检查更新` + 「已是最新 v2.6.10」；喂「失败」→ 标签「更新检查失败」；
+  源码模式点更新只弹提示（未发起下载）；`Ctrl+U` 绑定有效。
+- 真实热更新 E2E：把第 15 次构建（v2.6.9）的 exe 副本放进独立目录，用 `--update --dir … --yes --no-restart`
+  从线上 v2.6.10 Release 下载并覆盖自身，覆盖后哈希等于 `26BF41BD…AA0E`（见 Release 说明与本轮报告）。
+- 回归：`pytest tests -q` **592 passed / 20 subtests**（565 + 27）。
+
+## v2.6.10（方案与评测：联网时效 + 平台兼容校验）- 2026-12-22
 
 ### 起因
 
