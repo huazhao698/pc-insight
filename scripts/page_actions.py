@@ -59,7 +59,52 @@ def is_live_item(item):
     return False
 
 
-def price_items(prices, category="全部", only_live=False, keyword=""):
+# 行情页排序方式；「默认」保持行情库本身的分类与排列顺序
+PRICE_SORTS = ("默认", "价格低→高", "价格高→低", "名称")
+
+
+def price_value(item):
+    """条目现价的数值；没有价或不是数字时返回 None（排序时一律排在有价之后）。"""
+    if not isinstance(item, dict):
+        return None
+    val = item.get("cur")
+    if isinstance(val, bool) or val is None or val == "":
+        return None
+    if isinstance(val, (int, float)):
+        return float(val) if val else None
+    txt = str(val).replace(",", "").replace("¥", "").replace("元", "").strip()
+    try:
+        num = float(txt)
+    except (TypeError, ValueError):
+        return None
+    return num if num > 0 else None
+
+
+def sort_pairs(pairs, sort="默认"):
+    """在每个分类内部排序，保证分类小标题仍然成段；缺价的排在本分类末尾。"""
+    pairs = list(pairs or [])
+    if sort not in ("价格低→高", "价格高→低", "名称"):
+        return pairs
+    order = []
+    groups = {}
+    for cname, it in pairs:
+        if cname not in groups:
+            groups[cname] = []
+            order.append(cname)
+        groups[cname].append((cname, it))
+    for cname in order:
+        group = groups[cname]
+        if sort == "名称":
+            group.sort(key=lambda pair: str(pair[1].get("name") or ""))
+        else:
+            priced = [pair for pair in group if price_value(pair[1]) is not None]
+            unpriced = [pair for pair in group if price_value(pair[1]) is None]
+            priced.sort(key=lambda pair: price_value(pair[1]), reverse=(sort == "价格高→低"))
+            groups[cname] = priced + unpriced
+    return [pair for cname in order for pair in groups[cname]]
+
+
+def price_items(prices, category="全部", only_live=False, keyword="", sort="默认"):
     """按分类 / 是否实时 / 关键字筛出行情条目，返回 [(分类名, item), ...]。"""
     kw = str(keyword or "").strip().lower()
     out = []
@@ -79,7 +124,7 @@ def price_items(prices, category="全部", only_live=False, keyword=""):
                 if kw not in hay.lower():
                     continue
             out.append((cname, item))
-    return out
+    return sort_pairs(out, sort)
 
 
 def price_categories(prices):

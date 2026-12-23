@@ -14,7 +14,7 @@ body:
     attributes:
       label: 程序版本
       description: 概览页右下角或安装目录 VERSION 资源里的版本号
-      placeholder: v2.6.13
+      placeholder: v2.6.14
     validations:
       required: true
 

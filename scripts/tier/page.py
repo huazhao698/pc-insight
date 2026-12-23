@@ -20,6 +20,11 @@ from . import data as tier_data
 from . import store as tier_store
 
 try:
+    import page_actions
+except Exception:      # 单独跑本模块时没有页面纯逻辑层，导出/复制按钮降级
+    page_actions = None
+
+try:
     import price_hist
 except Exception:  # 打包环境缺模块时降级为「未接入采集」
     price_hist = None
@@ -194,7 +199,9 @@ class TierPage(object):
 
         self.btn(acts, "刷新列表", self.refresh, kind="soft").pack(side="left", padx=(0, 8))
         self.btn_collect = self.btn(acts, "抓最新价", self._collect_prices, kind="soft")
-        self.btn_collect.pack(side="left")
+        self.btn_collect.pack(side="left", padx=(0, 8))
+        self.btn(acts, "导出榜单", self.export_csv, kind="ghost").pack(side="left", padx=(0, 8))
+        self.btn(acts, "复制型号", self.copy_model, kind="ghost").pack(side="left")
 
         # 搜索条
         bar = tk.Frame(page, bg=self.C_BG)
@@ -253,6 +260,8 @@ class TierPage(object):
                           before=self.tree)
         self.tree.configure(xscrollcommand=_xscroll)
         self.tree.bind("<<TreeviewSelect>>", lambda e: self._show_selected())
+        # 双击行直接跳行情页比价：榜单看到价格想核对现价，不必自己回去改关键字
+        self.tree.bind("<Double-1>", self._open_in_prices)
         self.tree.bind("<Configure>", lambda e: self._autosize_name(), add="+")
 
         right = tk.Frame(body, bg=self.C_BG, width=300, height=200)
@@ -538,8 +547,9 @@ class TierPage(object):
         tip += " · 已接入实时采集 %d 款 / 全库 %d 款" % (len(self._urls), self._total_models())
         if self._aggs:
             tip += " · 本机价格样本 %d 条" % sum((v or {}).get("samples", 0) for v in self._aggs.values())
-        tip += " · 价格列：参考=媒体参考价 / 店铺=店铺挂牌价 / 成交=成交记录价 / 待核=来源待核实"
-        tip += " · 带 * 表示离线快照超 30 天"
+        # 这行是单行状态提示，太长会被窗口右边缘裁掉：只留标签与最要紧的一句
+        tip += " · 价格列：参考 / 店铺 / 成交 / 待核"
+        tip += " · 带 * = 快照超 30 天"
         if self._collect_msg:
             tip += " · " + self._collect_msg
         self.lbl_status.configure(text=self._status_text(tip))
@@ -703,6 +713,79 @@ class TierPage(object):
         if len(parts) < 2:
             return None
         return self.data.find(parts[0], parts[1])
+
+    # ---------------- 导出 / 复制 / 跳行情 ----------------
+    def _csv_snapshot(self):
+        """把当前榜单按界面列快照成 (表头, 行)；型号列用全名，不用被截断的显示名。"""
+        cols = tuple(self.tree["columns"])
+        headers = []
+        for c in cols:
+            try:
+                headers.append(str(self.tree.heading(c).get("text") or c))
+            except Exception:
+                headers.append(c)
+        name_idx = cols.index("name") if "name" in cols else None
+        rows = []
+        for iid in self.tree.get_children():
+            vals = list(self.tree.item(iid, "values"))
+            if name_idx is not None:
+                parts = str(iid).split("|")
+                full = self.data.find(parts[0], parts[1]) if len(parts) >= 2 else None
+                if full and full.get("name"):
+                    vals[name_idx] = full["name"]
+            rows.append(tuple(vals))
+        return headers, rows
+
+    def export_csv(self):
+        """导出当前筛选后的榜单（CSV，UTF-8 BOM，Excel 直接打开不乱码）。"""
+        if page_actions is None:
+            self.app.toast("导出模块缺失，无法导出", "warn")
+            return
+        headers, rows = self._csv_snapshot()
+        if not rows:
+            self.app.toast("当前榜单没有可导出的行", "warn")
+            return
+        from tkinter import filedialog
+        default = "电脑智评-天梯-%s.csv" % str(self.cat_var.get() or "榜单")
+        try:
+            path = filedialog.asksaveasfilename(title="导出天梯榜单", defaultextension=".csv",
+                                                initialfile=default,
+                                                filetypes=[("CSV 文件", "*.csv")])
+            if not path:
+                return
+            page_actions.write_csv(path, headers, rows)
+            self.app.set_status("天梯榜单已导出 %d 行：%s" % (len(rows), path))
+            self.app.toast("已导出 %d 行（当前分类与筛选）" % len(rows), "ok")
+        except Exception as e:
+            self.app._on_error("导出榜单失败", str(e))
+
+    def copy_model(self):
+        """复制选中型号全名（显示名可能被列宽截断，这里给完整型号）。"""
+        r = self._selected()
+        if not r:
+            self.app.toast("先在左侧选一个型号", "warn")
+            return
+        name = str(r.get("name") or "")
+        try:
+            self.app.root.clipboard_clear()
+            self.app.root.clipboard_append(name)
+            self.app.set_status("已复制型号：%s" % name)
+            self.app.toast("已复制：%s" % name, "ok")
+        except Exception as e:
+            self.app._on_error("复制型号失败", str(e))
+
+    def _open_in_prices(self, event=None):
+        """双击榜单行：切到行情页，用这个型号当关键字筛出可比价的条目。"""
+        r = self._selected()
+        if not r:
+            return
+        name = str(r.get("name") or "")
+        show = getattr(self.app, "show_price_for", None)
+        if not callable(show):
+            self.app.toast("当前版本没有行情联动入口", "warn")
+            return
+        show(name)
+        return "break"
 
     def _show_selected(self):
         r = self._selected()

@@ -216,3 +216,47 @@ class TestDbPerf:
         text = pa.perf_summary_text("只有结论", "", "", [], [], [])
         assert "瓶颈分析" not in text
         assert text.startswith("【性能评测结论】")
+
+# ---------------------------------------------------------------- 行情排序
+class TestPriceSort:
+    def test_default_keeps_library_order(self):
+        pairs = pa.price_items(_prices(), sort="默认")
+        assert [p[1]["name"] for p in pairs] == ["RTX 5070 Ti 16G", "RTX 5060 8G", "i5-14600KF"]
+
+    def test_price_asc_within_category(self):
+        pairs = pa.price_items(_prices(), sort="价格低→高")
+        assert [p[1]["name"] for p in pairs] == ["RTX 5060 8G", "RTX 5070 Ti 16G", "i5-14600KF"]
+
+    def test_price_desc_within_category(self):
+        pairs = pa.price_items(_prices(), sort="价格高→低")
+        assert [p[1]["name"] for p in pairs] == ["RTX 5070 Ti 16G", "RTX 5060 8G", "i5-14600KF"]
+
+    def test_categories_stay_grouped(self):
+        pairs = pa.price_items(_prices(), sort="价格低→高")
+        assert [c for c, _ in pairs] == ["显卡", "显卡", "CPU"]
+
+    def test_name_sort(self):
+        pairs = pa.price_items(_prices(), sort="名称")
+        assert [p[1]["name"] for p in pairs] == ["RTX 5060 8G", "RTX 5070 Ti 16G", "i5-14600KF"]
+
+    def test_unpriced_items_go_last(self):
+        prices = {"categories": [{"name": "显卡", "items": [
+            _item(name="没有价", cur=None), _item(name="有价", cur=3000)]}]}
+        pairs = pa.price_items(prices, sort="价格低→高")
+        assert [p[1]["name"] for p in pairs] == ["有价", "没有价"]
+
+    @pytest.mark.parametrize("raw, want", [
+        (6999, 6999.0), ("6,999 元", 6999.0), ("", None), (None, None), ("—", None), (0, None)])
+    def test_price_value_parsing(self, raw, want):
+        assert pa.price_value({"cur": raw}) == want
+
+    def test_unknown_sort_falls_back_to_default(self):
+        pairs = pa.price_items(_prices(), sort="随便")
+        assert [p[1]["name"] for p in pairs] == ["RTX 5070 Ti 16G", "RTX 5060 8G", "i5-14600KF"]
+
+    def test_sort_choices_exposed_for_ui(self):
+        assert pa.PRICE_SORTS[0] == "默认" and "价格低→高" in pa.PRICE_SORTS
+
+    def test_sort_with_filter_keeps_filter(self):
+        pairs = pa.price_items(_prices(), "显卡", False, "5070", "价格低→高")
+        assert [p[1]["name"] for p in pairs] == ["RTX 5070 Ti 16G"]

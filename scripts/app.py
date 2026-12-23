@@ -586,7 +586,7 @@ except Exception:
     HAS_TK = False
 
 # ================= 视觉主题 =================
-VERSION = "v2.6.13"
+VERSION = "v2.6.14"
 APP_NAME    = "电脑智评"
 APP_NAME_EN = "PCInsight"
 APP_TAGLINE = "配置评测 · 硬件天梯 · 升级方案"
@@ -1950,6 +1950,13 @@ class App:
         kw.pack(side="left", ipady=4, padx=(0, 6))
         self._placeholder(kw, self.price_kw_var, self.PRICE_KW_PH)
         kw.bind("<KeyRelease>", lambda e: self._update_prices_tab())
+        tk.Label(filterbar, text="排序", bg=C_CARD, fg=C_MUTED, font=fnt(9)).pack(side="left", padx=(0, 4))
+        import page_actions
+        self.price_sort_var = tk.StringVar(value="默认")
+        cb_sort = ttk.Combobox(filterbar, textvariable=self.price_sort_var, width=9,
+                               state="readonly", values=list(page_actions.PRICE_SORTS))
+        cb_sort.pack(side="left", padx=(0, 8))
+        cb_sort.bind("<<ComboboxSelected>>", lambda e: self._update_prices_tab())
         mk_button(filterbar, "导出 CSV", self.export_prices_csv,
                   kind="ghost", font_size=9).pack(side="left", padx=(6, 6))
         mk_button(filterbar, "历史价", self.show_price_history,
@@ -3045,7 +3052,8 @@ class App:
             only_live = bool(self.price_live_only_var.get()) if hasattr(
                 self, "price_live_only_var") else False
             kw = self._price_kw_value()
-            pairs = page_actions.price_items(self.prices, cat_sel, only_live, kw)
+            sort_sel = self.price_sort_var.get() if hasattr(self, "price_sort_var") else "默认"
+            pairs = page_actions.price_items(self.prices, cat_sel, only_live, kw, sort_sel)
             shown_cat = ""
             for i, (cname, it) in enumerate(pairs):
                 if cname != shown_cat:
@@ -3951,7 +3959,9 @@ CPU: {cpu.get('name','')} ({cpu.get('cores',0)}核{cpu.get('threads',0)}线程)
         cat = self.price_cat_var.get() if hasattr(self, "price_cat_var") else "全部"
         only_live = bool(self.price_live_only_var.get()) if hasattr(
             self, "price_live_only_var") else False
-        return page_actions.price_items(self.prices, cat, only_live, self._price_kw_value())
+        sort_sel = self.price_sort_var.get() if hasattr(self, "price_sort_var") else "默认"
+        return page_actions.price_items(self.prices, cat, only_live,
+                                        self._price_kw_value(), sort_sel)
 
     PRICE_KW_PH = "型号 / 定位关键字"
 
@@ -4003,6 +4013,57 @@ CPU: {cpu.get('name','')} ({cpu.get('cores',0)}核{cpu.get('threads',0)}线程)
             return
         self._show_text_window("%s · 行情详情" % it.get("name", ""),
                               page_actions.price_detail_text(cname, it))
+
+    def show_price_for(self, name):
+        """从别的页面（硬件天梯）跳过来比价：切页 + 用型号当关键字筛行情。"""
+        name = str(name or "").strip()
+        try:
+            self.show_page("prices")
+        except Exception:
+            LOG.debug("切到行情页失败", exc_info=True)
+            return
+        if not name:
+            return
+        try:
+            if hasattr(self, "price_cat_var"):
+                self.price_cat_var.set("全部")
+            if hasattr(self, "price_live_only_var"):
+                self.price_live_only_var.set(False)
+            if hasattr(self, "price_sort_var"):
+                self.price_sort_var.set("默认")
+            if hasattr(self, "price_kw_var"):
+                self.price_kw_var.set(name)
+            self._update_prices_tab()
+            hit = len(self._price_rows)
+            if hit:
+                self.set_status("已按「%s」在行情页筛出 %d 项" % (name, hit))
+                self.toast("行情页：%s 命中 %d 项" % (name, hit), "ok")
+                return
+            # 天梯用的是全名（GeForce / NVIDIA 前缀），行情库多为短名：去掉厂商前缀再试一次
+            short = name
+            for prefix in ("GeForce ", "NVIDIA ", "AMD ", "Intel ", "Core ", "Radeon "):
+                if short.startswith(prefix):
+                    short = short[len(prefix):].strip()
+            if short and short != name and hasattr(self, "price_kw_var"):
+                self.price_kw_var.set(short)
+                self._update_prices_tab()
+                hit = len(self._price_rows)
+                if hit:
+                    self.set_status("已按「%s」筛出 %d 项（原型号前缀是厂商名，按短名匹配）"
+                                    % (short, hit))
+                    self.toast("行情页：%s 命中 %d 项" % (short, hit), "ok")
+                    return
+            # 两边都没有：清空关键字回到全库，别把用户留在空表前面
+            n_all = sum(len(c.get("items") or [])
+                        for c in (self.prices or {}).get("categories") or [])
+            if hasattr(self, "price_kw_var"):
+                self.price_kw_var.set("")
+            self._update_prices_tab()
+            self.set_status("行情库里没有「%s」，已回到全库 %d 项（天梯型号与 DIY 行情清单不完全重合）"
+                            % (name, n_all))
+            self.toast("行情库里没有「%s」，已显示全库 %d 项" % (name, n_all), "warn")
+        except Exception as e:
+            self._on_error("跳转行情失败", str(e))
 
     def show_price_history(self):
         """选中型号的本机历史价（price_history.jsonl，天梯采集累积的样本）。"""
