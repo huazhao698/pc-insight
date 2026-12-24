@@ -14,13 +14,13 @@
       StringTable(
         u'080404b0',
         [StringStruct(u'CompanyName', u'PCInsight'),
-    StringStruct(u'FileDescription', u'电脑智评 PCInsight V2.6.14（行情排序与天梯导出联动：排序/导出榜单/复制型号/双击比价）'),
-         StringStruct(u'FileVersion', u'2.6.14.0'),
+    StringStruct(u'FileDescription', u'电脑智评 PCInsight V2.6.15（行情扩容：新增电源板块，显卡/CPU/内存补更多档位，实时刷新目标同步扩容）'),
+         StringStruct(u'FileVersion', u'2.6.15.0'),
          StringStruct(u'InternalName', u'PCInsight'),
          StringStruct(u'LegalCopyright', u'GPL-3.0 · 开源项目'),
          StringStruct(u'OriginalFilename', u'PCInsight.exe'),
          StringStruct(u'ProductName', u'电脑智评 PCInsight'),
-         StringStruct(u'ProductVersion', u'2.6.14.0')])
+         StringStruct(u'ProductVersion', u'2.6.15.0')])
     ]),
     VarFileInfo([VarStruct(u'Translation', [2052, 1200])])
   ]

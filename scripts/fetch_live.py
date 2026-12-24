@@ -52,9 +52,29 @@ TARGETS = {
     "i7-14700KF 盒装": ("", "/cpu/", "14700KF"),
     "AMD 7500F 盒装": ("/cpu/index1796349.shtml", "/cpu/", "7500F"),
     "AMD 9800X3D 盒装": ("", "/cpu/", "9800X3D"),
-    "DDR4 16G 单条": ("/memory/index1403967.shtml", "/memory/", "银爵"),
+    # 1403967 是金百达银爵 16GB(2×8GB) DDR4 3200 套条，不是单条 16G：
+    # 之前挂在这里会把套条价写到「DDR4 16G 单条」上（串仓），故不再给单条挂详情页。
     "DDR5 16G x2 (32G) 套条": ("/memory/index1440043.shtml", "/memory/", "银爵 32GB"),
     # SSD 列表页持续限流，暂回退内置行情（报告会标注"实时源暂缺"）
+
+    # ---- v2.6.15 扩容：以下详情页均于 2026-12-24 逐页核对过 SKU 标题 ----
+    "RTX 5090 32G": ("/vga/index2118113.shtml", "", ""),
+    "RTX 5080 16G": ("/vga/index2118117.shtml", "", ""),
+    "Arc B580 12G": ("/vga/index2116592.shtml", "", ""),
+    "i5-12400F 盒装": ("/cpu/index1338644.shtml", "", ""),
+    "i5-13400F 盒装": ("/cpu/index1440555.shtml", "", ""),
+    "i7-13700KF 盒装": ("/cpu/index1429329.shtml", "", ""),
+    "AMD 7800X3D 盒装": ("/cpu/index1440585.shtml", "", ""),
+    "AMD 9700X 盒装": ("/cpu/index2018966.shtml", "", ""),
+    "Ultra 9 285K 盒装": ("/cpu/index2110066.shtml", "", ""),
+    "Ultra 5 250K Plus 盒装": ("/cpu/index2162061.shtml", "", ""),
+    "DDR4 3200 16G (8G×2) 套条": ("/memory/index1403967.shtml", "", ""),
+    "DDR5 6400 16G x2 (32G) 套条": ("/memory/index1447494.shtml", "", ""),
+    "航嘉 WD650K 650W 金牌": ("/power/index1319776.shtml", "", ""),
+    "利民 TG650 650W 金牌": ("/power/index1913301.shtml", "", ""),
+    "海韵 FOCUS GX-750 750W 金牌": ("/power/index1379618.shtml", "", ""),
+    "微星 MPG A850GS 850W 金牌": ("/power/index2124581.shtml", "", ""),
+    "利民 TG850 850W 金牌": ("/power/index1913264.shtml", "", ""),
 }
 
 _lock = threading.Lock()
@@ -95,7 +115,7 @@ def _decode(data):
 def _list_detail_urls(list_path, keyword):
     """抓系列列表页，按关键词返回第一个匹配的详情页路径"""
     html = _decode(_http_get(ZOL_BASE + list_path))
-    for m in re.finditer(r'href="(/(?:vga|cpu|memory|ssd)/index\d+\.shtml)"[^>]*title="([^"]{2,80})"', html):
+    for m in re.finditer(r'href="(/(?:vga|cpu|memory|ssd|power)/index\d+\.shtml)"[^>]*title="([^"]{2,80})"', html):
         title, path = m.group(2), m.group(1)
         if keyword.lower() in title.lower():
             return path

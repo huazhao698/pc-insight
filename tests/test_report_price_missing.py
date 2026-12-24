@@ -78,14 +78,16 @@ def no_yen_zero(html):
 
 # ---------------------------------------------------------------- 数据契约
 def test_data_contract_prices_are_positive_numbers():
-    """真实行情库里没有 0：cur/low/high 全为正数，0 不可能是合法报价。"""
+    """真实行情库里没有 0：cur 必须是正整数；low/high 允许为 null（新增条目没有历史样本）。"""
     n = 0
     for cat in PRICES["categories"]:
         for it in cat["items"]:
             n += 1
-            for k in ("cur", "low", "high"):
-                assert isinstance(it[k], int) and it[k] > 0, (cat["name"], it["name"], k)
-    assert n == 24
+            assert isinstance(it["cur"], int) and it["cur"] > 0, (cat["name"], it["name"], "cur")
+            for k in ("low", "high"):
+                assert it[k] is None or (isinstance(it[k], int) and it[k] > 0), (
+                    cat["name"], it["name"], k)
+    assert n == 41
 
 
 # ---------------------------------------------------------------- 缺价 → —
@@ -203,6 +205,9 @@ def test_real_prices_all_rendered_unchanged():
     for cat in PRICES["categories"]:
         for it in cat["items"]:
             for k in ("cur", "low", "high"):
+                if it.get(k) is None:
+                    # v2.6.15 起新增条目没有历史样本，low/high 允许为空（渲染成 —）
+                    continue
                 assert "¥%s" % format(it[k], ",") in html, (it["name"], k)
     assert no_yen_zero(html)
 

@@ -84,6 +84,15 @@ def print_stale(prices, stale, max_days):
         print(f"  [{s['category']}] {s['name']:<24} 日期 {s['date']:<12} {days}")
 
 
+def _fmt(val):
+    """缺价/无历史样本统一显示 —（新增条目 low/high 可能为 null）。"""
+    if val in (None, ""):
+        return "—"
+    if isinstance(val, (int, float)):
+        return f"{int(val):,}"
+    return str(val)
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(add_help=True, description="行情校验/新鲜度检查（不联网）")
     parser.add_argument("--stale", action="store_true", help="只显示超过阈值未更新的条目")
@@ -109,10 +118,11 @@ def main(argv=None):
         return 0
 
     for cat in prices.get("categories") or []:
-        print(f"\n=== {cat['name']} ===")
+        print(f"\n=== {cat.get('name', '')} ===")
         for it in cat.get("items") or []:
-            print(f"  {it['name']:<22} 现价¥{it['cur']:<8} 最低¥{it['low']:<8}"
-                  f" 最高¥{it['high']:<8} 涨跌:{it['trend']}")
+            print(f"  {it.get('name', ''):<24} 现价¥{_fmt(it.get('cur')):<8} "
+                  f"最低¥{_fmt(it.get('low')):<8} 最高¥{_fmt(it.get('high')):<8} "
+                  f"涨跌:{_fmt(it.get('trend'))}")
     print("\n提示: 如需刷新行情, 请让豆包更新 prices.json (推荐), 或手动编辑该文件。")
     return 0
 

@@ -49,7 +49,8 @@ UA = {
 }
 
 # 天梯分类 -> ZOL 详情页路径段；不确定的留空表示不限制
-CAT_PATH = {"cpu": "cpu", "gpu": "vga", "mbo": "motherboard", "mem": "memory"}
+CAT_PATH = {"cpu": "cpu", "gpu": "vga", "mbo": "motherboard", "mem": "memory",
+            "psu": "power", "ssd": "ssd", "cooler": "cooler"}
 
 GAP = 4.0
 TIMEOUT = 12

@@ -184,6 +184,6 @@
 | `scripts/bench_live.py` | 性能评测的在线基准：PassMark 单型号页 / 显卡全表匹配、标题校验、`%APPDATA%\pc_config_helper\bench_live.json` 缓存 |
 | `scripts/report/model.py` | `price_num()` 判定有无可靠价格，`nature_of()` 判定价格性质 |
 | `scripts/report/sections_price.py` | 行情卡片：来源口径、经销商区间、另站对照行 |
-| `data/prices.json` | 6 类 24 条行情；每条带 `price_basis`、`zol_ref`、`dealer`，7 条带 `cross`；`meta` 记录抓取时间与来源 |
+| `data/prices.json` | 7 类 41 条行情（含「电源」板块 5 条）；每条带 `price_basis`、`zol_ref`、`dealer`，30 条带可刷新的 `live_url`，7 条带 `cross`；新增条目无历史样本时 `low`/`high` 为空，界面显示 —；`meta` 记录抓取时间与来源 |
 
 返回 [README](../README.md)

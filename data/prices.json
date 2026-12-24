@@ -2,11 +2,11 @@
   "meta": {
     "name": "电脑硬件价格数据库",
     "mode": "借鉴芝士华莱士显卡日报模式 · 分板块 + 平台/店铺出处 + 历史最低/最高价 + 涨跌",
-    "updated": "2026-12-19",
+    "updated": "2026-12-24",
     "disclaimer": "价格来自公开行情日报与电商实时报价，随市场波动，仅供参考。购物前请以电商页面实时价为最低价依据。",
-    "categories_note": "各板块 items 均含: name / cur 当前参考价 / low 历史最低 / high 历史最高 / trend 涨跌 / status 定位 / source 平台+店铺出处 / link 电商比价链接；风冷散热器板块为内置参考价（不参与实时抓取）",
-    "live_note": "行情分三档口径，页面上的数不一样：①电商在售挂价（京东/天猫等，用户实际能下单的价）；②ZOL 参考报价（页面头部媒体参考价）；③商家报价区间的经销商挂单（批量价/无货挂单，常低一截）。本库 cur 取 ①，没有 ① 时取 ②；③ 只记录在 dealer 字段里供参考，不当市价——原实现取经销商最低价，系统性低估（5070 Ti 取到 7,054，页面参考报价 8,499）。固态（ZOL 列表页限流）、二手（闲鱼无公开接口）、风冷（本就参考价）仍为内置基线。trend 与本文件上一版比对，12-19 两次刷新之间的差异含口径修正成分，不等于当日涨跌。",
-    "live_fetched_at": "2026-12-19 17:45",
+    "categories_note": "各板块 items 均含: name / cur 当前参考价 / low 历史最低 / high 历史最高 / trend 涨跌 / status 定位 / source 平台+店铺出处 / link 电商比价链接；风冷散热器板块为内置参考价（不参与实时抓取）；新增条目暂无历史样本，low/high 留空，界面显示为 —",
+    "live_note": "行情分三档口径，页面上的数不一样：①电商在售挂价（京东/天猫等，用户实际能下单的价）；②ZOL 参考报价（页面头部媒体参考价）；③商家报价区间的经销商挂单（批量价/无货挂单，常低一截）。本库 cur 取 ①，没有 ① 时取 ②；③ 只记录在 dealer 字段里供参考，不当市价——原实现取经销商最低价，系统性低估（5070 Ti 取到 7,054，页面参考报价 8,499）。固态（ZOL 列表页限流）、二手（闲鱼无公开接口）、风冷（本就参考价）仍为内置基线。trend 与本文件上一版比对，12-19 两次刷新之间的差异含口径修正成分，不等于当日涨跌。 2026-12-24 扩容（v2.6.15）：新增「电源」板块（5 条）与显卡 3 条、CPU 7 条、内存 2 条，共 7 板块 41 条；新增条目价格均为当次逐页核对 SKU 标题后的 ZOL 参考报价，带 live_url 的条目参与后台实时刷新，ZOL 无挂价时保留原值、不硬刷。",
+    "live_fetched_at": "2026-12-24 18:19",
     "cross_fetched_at": "2026-12-19 18:38",
     "cross_ok": 7,
     "cross_source": "太平洋电脑网产品报价"
@@ -172,6 +172,48 @@
             1
           ],
           "live_url": "https://detail.zol.com.cn/vga/index2141540.shtml"
+        },
+        {
+          "name": "RTX 5090 32G",
+          "cur": 24399,
+          "low": null,
+          "high": null,
+          "trend": "新",
+          "status": "4K 顶配 · 旗舰",
+          "source": "ZOL参考报价",
+          "link": "https://search.jd.com/Search?keyword=RTX%205090%2032G",
+          "live_fetched_at": "2026-12-24 18:19",
+          "price_basis": "ZOL参考报价",
+          "zol_ref": 24399,
+          "live_url": "https://detail.zol.com.cn/vga/index2118113.shtml"
+        },
+        {
+          "name": "RTX 5080 16G",
+          "cur": 8299,
+          "low": null,
+          "high": null,
+          "trend": "新",
+          "status": "4K 高刷 · 次旗舰",
+          "source": "ZOL参考报价",
+          "link": "https://search.jd.com/Search?keyword=RTX%205080%2016G",
+          "live_fetched_at": "2026-12-24 18:19",
+          "price_basis": "ZOL参考报价",
+          "zol_ref": 8299,
+          "live_url": "https://detail.zol.com.cn/vga/index2118117.shtml"
+        },
+        {
+          "name": "Arc B580 12G",
+          "cur": 2049,
+          "low": null,
+          "high": null,
+          "trend": "新",
+          "status": "2K 入门 · 视频/光追",
+          "source": "ZOL参考报价",
+          "link": "https://search.jd.com/Search?keyword=Arc%20B580%2012G",
+          "live_fetched_at": "2026-12-24 18:19",
+          "price_basis": "ZOL参考报价",
+          "zol_ref": 2049,
+          "live_url": "https://detail.zol.com.cn/vga/index2116592.shtml"
         }
       ]
     },
@@ -268,6 +310,104 @@
             "source": "太平洋电脑网",
             "fetched_at": "2026-12-19 18:38"
           }
+        },
+        {
+          "name": "i5-12400F 盒装",
+          "cur": 1169,
+          "low": null,
+          "high": null,
+          "trend": "新",
+          "status": "主流 · 6核12线程",
+          "source": "ZOL参考报价",
+          "link": "https://search.jd.com/Search?keyword=i5-12400F%20%E7%9B%92%E8%A3%85",
+          "live_fetched_at": "2026-12-24 18:19",
+          "price_basis": "ZOL参考报价",
+          "zol_ref": 1169,
+          "live_url": "https://detail.zol.com.cn/cpu/index1338644.shtml"
+        },
+        {
+          "name": "i5-13400F 盒装",
+          "cur": 1699,
+          "low": null,
+          "high": null,
+          "trend": "新",
+          "status": "主流 · 10核16线程",
+          "source": "ZOL参考报价",
+          "link": "https://search.jd.com/Search?keyword=i5-13400F%20%E7%9B%92%E8%A3%85",
+          "live_fetched_at": "2026-12-24 18:19",
+          "price_basis": "ZOL参考报价",
+          "zol_ref": 1699,
+          "live_url": "https://detail.zol.com.cn/cpu/index1440555.shtml"
+        },
+        {
+          "name": "i7-13700KF 盒装",
+          "cur": 3700,
+          "low": null,
+          "high": null,
+          "trend": "新",
+          "status": "高端 · 16核24线程",
+          "source": "ZOL参考报价",
+          "link": "https://search.jd.com/Search?keyword=i7-13700KF%20%E7%9B%92%E8%A3%85",
+          "live_fetched_at": "2026-12-24 18:19",
+          "price_basis": "ZOL参考报价",
+          "zol_ref": 3700,
+          "live_url": "https://detail.zol.com.cn/cpu/index1429329.shtml"
+        },
+        {
+          "name": "AMD 7800X3D 盒装",
+          "cur": 3099,
+          "low": null,
+          "high": null,
+          "trend": "新",
+          "status": "游戏强 · 8核16线程 X3D",
+          "source": "ZOL参考报价",
+          "link": "https://search.jd.com/Search?keyword=AMD%207800X3D%20%E7%9B%92%E8%A3%85",
+          "live_fetched_at": "2026-12-24 18:19",
+          "price_basis": "ZOL参考报价",
+          "zol_ref": 3099,
+          "live_url": "https://detail.zol.com.cn/cpu/index1440585.shtml"
+        },
+        {
+          "name": "AMD 9700X 盒装",
+          "cur": 2849,
+          "low": null,
+          "high": null,
+          "trend": "新",
+          "status": "主流 · 8核16线程 新平台",
+          "source": "ZOL参考报价",
+          "link": "https://search.jd.com/Search?keyword=AMD%209700X%20%E7%9B%92%E8%A3%85",
+          "live_fetched_at": "2026-12-24 18:19",
+          "price_basis": "ZOL参考报价",
+          "zol_ref": 2849,
+          "live_url": "https://detail.zol.com.cn/cpu/index2018966.shtml"
+        },
+        {
+          "name": "Ultra 9 285K 盒装",
+          "cur": 4699,
+          "low": null,
+          "high": null,
+          "trend": "新",
+          "status": "旗舰 · 24核 新平台",
+          "source": "ZOL参考报价",
+          "link": "https://search.jd.com/Search?keyword=Ultra%209%20285K%20%E7%9B%92%E8%A3%85",
+          "live_fetched_at": "2026-12-24 18:19",
+          "price_basis": "ZOL参考报价",
+          "zol_ref": 4699,
+          "live_url": "https://detail.zol.com.cn/cpu/index2110066.shtml"
+        },
+        {
+          "name": "Ultra 5 250K Plus 盒装",
+          "cur": 1699,
+          "low": null,
+          "high": null,
+          "trend": "新",
+          "status": "主流 · 新平台",
+          "source": "ZOL参考报价",
+          "link": "https://search.jd.com/Search?keyword=Ultra%205%20250K%20Plus%20%E7%9B%92%E8%A3%85",
+          "live_fetched_at": "2026-12-24 18:19",
+          "price_basis": "ZOL参考报价",
+          "zol_ref": 1699,
+          "live_url": "https://detail.zol.com.cn/cpu/index2162061.shtml"
         }
       ]
     },
@@ -280,18 +420,9 @@
           "low": 100,
           "high": 1089,
           "trend": "涨",
-          "status": "涨价周期回落 · B760D4适用",
-          "source": "京东",
-          "link": "https://search.jd.com/Search?keyword=DDR4%2016G",
-          "live_fetched_at": "2026-12-19 17:47",
-          "price_basis": "电商挂价",
-          "zol_ref": 359,
-          "dealer": [
-            229,
-            229,
-            1
-          ],
-          "live_url": "https://detail.zol.com.cn/memory/index1403967.shtml"
+          "status": "涨价周期 · B760D4适用（基线价，未取得可核实的单条 ZOL 页）",
+          "source": "京东·基线",
+          "link": "https://search.jd.com/Search?keyword=DDR4%2016G"
         },
         {
           "name": "DDR4 3200 8G 单条",
@@ -328,6 +459,34 @@
             "source": "太平洋电脑网",
             "fetched_at": "2026-12-19 18:38"
           }
+        },
+        {
+          "name": "DDR4 3200 16G (8G×2) 套条",
+          "cur": 359,
+          "low": null,
+          "high": null,
+          "trend": "新",
+          "status": "主流 DDR4 套条",
+          "source": "ZOL参考报价",
+          "link": "https://search.jd.com/Search?keyword=DDR4%203200%2016G%20%288G%C3%972%29%20%E5%A5%97%E6%9D%A1",
+          "live_fetched_at": "2026-12-24 18:19",
+          "price_basis": "ZOL参考报价",
+          "zol_ref": 359,
+          "live_url": "https://detail.zol.com.cn/memory/index1403967.shtml"
+        },
+        {
+          "name": "DDR5 6400 16G x2 (32G) 套条",
+          "cur": 999,
+          "low": null,
+          "high": null,
+          "trend": "新",
+          "status": "高频 DDR5 套条",
+          "source": "ZOL参考报价",
+          "link": "https://search.jd.com/Search?keyword=DDR5%206400%2016G%20x2%20%2832G%29%20%E5%A5%97%E6%9D%A1",
+          "live_fetched_at": "2026-12-24 18:19",
+          "price_basis": "ZOL参考报价",
+          "zol_ref": 999,
+          "live_url": "https://detail.zol.com.cn/memory/index1447494.shtml"
         }
       ]
     },
@@ -363,6 +522,81 @@
           "status": "游戏仓 · 性价比高",
           "source": "京东·致态TiPlus7100",
           "link": "https://search.jd.com/Search?keyword=2TB%20NVMe%20SSD"
+        }
+      ]
+    },
+    {
+      "name": "电源",
+      "items": [
+        {
+          "name": "航嘉 WD650K 650W 金牌",
+          "cur": 499,
+          "low": null,
+          "high": null,
+          "trend": "新",
+          "status": "650W 金牌 · 主流装机",
+          "source": "ZOL参考报价",
+          "link": "https://search.jd.com/Search?keyword=%E8%88%AA%E5%98%89%20WD650K%20650W%20%E9%87%91%E7%89%8C",
+          "live_fetched_at": "2026-12-24 18:19",
+          "price_basis": "ZOL参考报价",
+          "zol_ref": 499,
+          "live_url": "https://detail.zol.com.cn/power/index1319776.shtml"
+        },
+        {
+          "name": "利民 TG650 650W 金牌",
+          "cur": 399,
+          "low": null,
+          "high": null,
+          "trend": "新",
+          "status": "650W 金牌 · 高性价比",
+          "source": "ZOL参考报价",
+          "link": "https://search.jd.com/Search?keyword=%E5%88%A9%E6%B0%91%20TG650%20650W%20%E9%87%91%E7%89%8C",
+          "live_fetched_at": "2026-12-24 18:19",
+          "price_basis": "ZOL参考报价",
+          "zol_ref": 399,
+          "live_url": "https://detail.zol.com.cn/power/index1913301.shtml"
+        },
+        {
+          "name": "海韵 FOCUS GX-750 750W 金牌",
+          "cur": 999,
+          "low": null,
+          "high": null,
+          "trend": "新",
+          "status": "750W 金牌全模 · 静音",
+          "source": "ZOL参考报价",
+          "link": "https://search.jd.com/Search?keyword=%E6%B5%B7%E9%9F%B5%20FOCUS%20GX-750%20750W%20%E9%87%91%E7%89%8C",
+          "live_fetched_at": "2026-12-24 18:19",
+          "price_basis": "ZOL参考报价",
+          "zol_ref": 999,
+          "live_url": "https://detail.zol.com.cn/power/index1379618.shtml"
+        },
+        {
+          "name": "微星 MPG A850GS 850W 金牌",
+          "cur": 649,
+          "low": null,
+          "high": null,
+          "trend": "新",
+          "status": "850W 金牌全模 · ATX3.1",
+          "source": "ZOL参考报价",
+          "link": "https://search.jd.com/Search?keyword=%E5%BE%AE%E6%98%9F%20MPG%20A850GS%20850W%20%E9%87%91%E7%89%8C",
+          "live_fetched_at": "2026-12-24 18:19",
+          "price_basis": "ZOL参考报价",
+          "zol_ref": 649,
+          "live_url": "https://detail.zol.com.cn/power/index2124581.shtml"
+        },
+        {
+          "name": "利民 TG850 850W 金牌",
+          "cur": 559,
+          "low": null,
+          "high": null,
+          "trend": "新",
+          "status": "850W 金牌 · 高性价比",
+          "source": "ZOL参考报价",
+          "link": "https://search.jd.com/Search?keyword=%E5%88%A9%E6%B0%91%20TG850%20850W%20%E9%87%91%E7%89%8C",
+          "live_fetched_at": "2026-12-24 18:19",
+          "price_basis": "ZOL参考报价",
+          "zol_ref": 559,
+          "live_url": "https://detail.zol.com.cn/power/index1913264.shtml"
         }
       ]
     },

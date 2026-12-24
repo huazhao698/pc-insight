@@ -14,13 +14,13 @@
       StringTable(
         u'080404b0',
         [StringStruct(u'CompanyName', u'PCInsight'),
-         StringStruct(u'FileDescription', u'电脑智评 PCInsight v2.6.14 安装程序'),
-         StringStruct(u'FileVersion', u'2.6.14.0'),
+         StringStruct(u'FileDescription', u'电脑智评 PCInsight v2.6.15 安装程序'),
+         StringStruct(u'FileVersion', u'2.6.15.0'),
          StringStruct(u'InternalName', u'PCInsight-Setup'),
          StringStruct(u'LegalCopyright', u'GPL-3.0 · 开源项目'),
          StringStruct(u'OriginalFilename', u'PCInsight-Setup.exe'),
          StringStruct(u'ProductName', u'电脑智评 PCInsight'),
-         StringStruct(u'ProductVersion', u'2.6.14.0')])
+         StringStruct(u'ProductVersion', u'2.6.15.0')])
     ]),
     VarFileInfo([VarStruct(u'Translation', [2052, 1200])])
   ]

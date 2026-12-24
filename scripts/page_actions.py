@@ -136,12 +136,17 @@ def price_categories(prices):
     return names
 
 
+def _csv_cell(val):
+    """空值统一成空串：新增条目没有历史样本时 low/high 为 None，不能导出成 "None"。"""
+    return "" if val is None else val
+
+
 def price_rows(pairs):
     """把 [(分类, item)] 转成 CSV 行。"""
     rows = []
     for cname, it in pairs:
-        rows.append((cname, it.get("name", ""), it.get("cur", ""),
-                     it.get("low", ""), it.get("high", ""), it.get("trend", ""),
+        rows.append((cname, it.get("name", ""), _csv_cell(it.get("cur")),
+                     _csv_cell(it.get("low")), _csv_cell(it.get("high")), _csv_cell(it.get("trend")),
                      it.get("status", ""), it.get("source", ""),
                      it.get("live_fetched_at", ""), it.get("link", "")))
     return rows

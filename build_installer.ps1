@@ -1,9 +1,9 @@
-﻿# v2.6.14 安装包构建脚本
-# 前置：先运行 build.ps1 生成 release\v2.6.14\PCInsight.exe
-# 产物：release\v2.6.14\PCInsight-Setup.exe（单文件安装程序，内含主程序与卸载组件）
+﻿# v2.6.15 安装包构建脚本
+# 前置：先运行 build.ps1 生成 release\v2.6.15\PCInsight.exe
+# 产物：release\v2.6.15\PCInsight-Setup.exe（单文件安装程序，内含主程序与卸载组件）
 param(
   [string]$Python = "",
-  [string]$Tag = "v2.6.14"
+  [string]$Tag = "v2.6.15"
 )
 
 $ErrorActionPreference = 'Stop'

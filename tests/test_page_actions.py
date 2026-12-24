@@ -103,6 +103,18 @@ class TestPriceRows:
         assert rows[0][:3] == ("CPU", "i5-14600KF", 1899)
         assert len(rows[0]) == len(pa.PRICE_HEADERS)
 
+    def test_rows_blank_instead_of_none(self):
+        """新增条目没有历史样本时 low/high 是 None，导出不能变成字符串 "None"。"""
+        it = {"name": "RTX 5090 32G", "cur": 24399, "low": None, "high": None,
+              "trend": "新", "source": "ZOL参考报价"}
+        rows = pa.price_rows([("显卡", it)])
+        assert rows[0][3] == "" and rows[0][4] == ""
+        assert all("None" not in str(cell) for cell in rows[0])
+
+    def test_rows_blank_cur(self):
+        rows = pa.price_rows([("电源", {"name": "某电源", "cur": None})])
+        assert rows[0][2] == ""
+
     def test_detail_text_keeps_basis_and_warning(self):
         text = pa.price_detail_text("显卡", _item(price_basis="ZOL参考报价",
                                                 live_fetched_at="2026-12-22 10:00"))

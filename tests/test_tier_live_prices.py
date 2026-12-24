@@ -13,6 +13,7 @@ import json
 import os
 import sys
 import tempfile
+from datetime import date
 
 import pytest
 
@@ -21,8 +22,13 @@ sys.path.insert(0, os.path.join(ROOT, "scripts"))
 
 from tier.data import TierData  # noqa: E402
 
+# 用「今天」而不是写死日期：行情库的现价日会随版本更新（meta.updated），
+# 写死 2026-12-22 会让「同一天电商价压过媒体价」变成跨日比较而失效。
+TODAY = date.today().isoformat()
 
-def _shop(tmp, items, ended="2026-12-22"):
+
+def _shop(tmp, items, ended=None):
+    ended = ended or TODAY
     d = {"ended_at": ended + " 01:28", "ok": len(items), "items": items}
     with open(os.path.join(tmp, "shop_cache.json"), "w", encoding="utf-8") as f:
         json.dump(d, f, ensure_ascii=False)
@@ -46,7 +52,7 @@ def tmp_dir():
 def test_retail_beats_media_same_day(tmp_dir):
     _shop(tmp_dir, {"RTX 5070 Ti 16G": {"taobao": _rec(9800)}})
     _hist(tmp_dir, [{"name": "RTX 5070 Ti 16G", "price": 8499, "cat": "gpu",
-                     "at": "2026-12-22 00:40:13"}])
+                     "at": TODAY + " 00:40:13"}])
     d = TierData(ROOT, user_dir=tmp_dir)
     p = d.price_of("GeForce RTX 5070 Ti")
     assert p and p["price"] == 9800
@@ -81,4 +87,4 @@ def test_snapshot_text_mentions_merged_date(tmp_dir):
     _shop(tmp_dir, {"RTX 5070 Ti 16G": {"taobao": _rec(9800)}})
     d = TierData(ROOT, user_dir=tmp_dir)
     txt = d.price_snapshot_text()
-    assert "2026-12-22" in txt and "本机价并至" in txt
+    assert TODAY in txt and "本机价并至" in txt

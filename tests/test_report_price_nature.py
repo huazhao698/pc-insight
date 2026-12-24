@@ -256,10 +256,13 @@ def test_real_prices_unchanged_and_all_unlabeled():
     cfg, per = cfg_a()
     html = build(cfg, PRICES, per)
     rows = rows_of(html)
-    assert len(rows) == 24
+    assert len(rows) == 41
     for r in rows:
         assert r[7].endswith("性质未标注"), r[0]
     for cat in PRICES["categories"]:
         for it in cat["items"]:
             for k in ("cur", "low", "high"):
+                if it.get(k) is None:
+                    # 新增条目没有历史样本，low/high 为空、渲染成 —
+                    continue
                 assert "¥%s" % format(it[k], ",") in html, (it["name"], k)
