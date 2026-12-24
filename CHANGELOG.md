@@ -1,3 +1,31 @@
+## v2.6.16（界面质感重构：暖色低对比主题 + 真圆角药丸按钮 + 卡片浮层阴影）- 2026-12-24
+
+### 起因
+
+用户反馈现有界面「不够软糯、缺质感」，要求真圆角、药丸按钮、卡片浮层阴影，整体界面有质感。
+本轮只做前端视觉与交互收口，行情取价口径、电商登录、在线更新、数据模型均未改动。
+
+### 改动
+
+- 配色：深色/浅色两套调色板整体改为暖色低对比（深色暖炭灰、浅色暖米白，强调色降饱和），间距与行高联动放宽，降低长时间查看的对比度疲劳
+- 自绘共享组件（集中在 `scripts/app.py`）：
+  - `RButton` 药丸按钮：primary/ghost/soft/danger 四种角色，含悬停/按下/禁用态，禁用时箭头光标；接口兼容旧 `tk.Button` 用法，旧调用点无需改动
+  - `RoundedCard` 圆角卡片：外层 Frame 可 pack，内容挂 `inner`，两层假阴影叠出浮层
+  - `NavButton` 左侧导航圆角 chip；`RChip` 圆角药丸标签/筛选 chip
+- 交互：主题切换时 SlimScroll/RButton/RoundedCard/NavButton/RChip 就地 `refresh()` 重绘；Treeview tag 按新主题逐条换算；顶部行情标签、状态标签与筛选 chip 圆角统一
+- 缺陷修复：
+  - 自绘控件 `redraw()` 内部回 `configure()`、`configure()` 又回调 `redraw()` 的相互递归，导致 GUI 启动/测试挂起；`redraw` 内尺寸/光标只走原生 `super().configure()`，外部显式 `configure` 才走自绘重绘
+  - 浅色主题 chips 画布底色未跟随父级/主题，圆角药丸四周露出深色方形残边；`RChip` 新增 `_parent_bg()`，构造与 `refresh` 时先取父级底色再 `redraw`
+- 测试兼容：`tests/gui_harness.py` 把 `RButton` 视同 `tk.Button`；`tests/test_gui_plan_price.py` 方案标题查找递归适配新卡片嵌套
+- 版本号 2.6.16 同步 `scripts/app.py`、`installer/installer.py`、两份 `assets/version_info*.txt`、`build.ps1`/`build_installer.ps1`、`.github/ISSUE_TEMPLATE/bug_report.yml`、README、CHANGELOG、BUILD.md、启动问题说明
+
+### 实测（本机 2026-12-24）
+
+- 全量单测 **665 passed + 20 subtests passed**（约 68s）；GUI 四文件 70 项全过
+- 双构建：`PCInsight.exe` 12,954,081 B；`PCInsight-Setup.exe` 23,086,443 B；装机版 `--version` 打印 `v2.6.16`，`--selftest` exit=0，报告 78,248 B
+- 深浅两套主题、八个目录页截图核验：药丸按钮/圆角卡片/导航 chip 圆角干净，浅色 chips 四角无残边；探针先沙箱 APPDATA 并停掉启动即检测/联网动作，不碰本机外设库与真实行情缓存
+- 已知 Tk 边界：窗口最外圈是系统原生标题栏；ttk Combobox/Entry/Treeview/Notebook 内部无法圆角，只能落在圆角卡片内；阴影为分层矩形模拟，非高斯模糊；无渐变
+
 ## v2.6.15（行情扩容：电源板块 + 17 条新档位，实时刷新覆盖到位）- 2026-12-24
 
 ### 起因

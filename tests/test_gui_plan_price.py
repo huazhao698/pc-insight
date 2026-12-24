@@ -67,16 +67,24 @@ def texts_of(widget, acc):
 
 
 def plan_titles(g):
-    """方案卡标题：每张卡 inner 里第一个子 Frame 是 head，head 里第一个 Label 是标题。"""
+    """方案卡标题：每张卡内第一个含 ≥2 个 Label 的子 Frame（head）里第一个 Label。"""
     out = []
     for card in g.app.plan_host.winfo_children():
-        for inner in card.winfo_children():
-            frames = [w for w in inner.winfo_children() if isinstance(w, tk.Frame)]
-            if not frames:
-                continue
-            labels = [w for w in frames[0].winfo_children() if isinstance(w, tk.Label)]
-            if len(labels) >= 2:
-                out.append(labels[0].cget("text"))
+        found = []
+
+        def walk(w):
+            for c in w.winfo_children():
+                if not isinstance(c, tk.Frame):
+                    walk(c) if c.winfo_children() else None
+                    continue
+                labs = [x for x in c.winfo_children() if isinstance(x, tk.Label)]
+                if len(labs) >= 2:
+                    found.append(labs[0].cget("text"))
+                    return
+                walk(c)
+
+        walk(card)
+        out.extend(found)
     return out
 
 

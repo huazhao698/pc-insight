@@ -43,12 +43,12 @@ except Exception:      # 单独跑本模块时也能拿到一个可用日志器
 LOG = get_logger()
 
 DEFAULTS = {
-    "FONT": "Microsoft YaHei UI", "C_BG": "#0b1018", "C_PANEL": "#101724",
-    "C_CARD": "#151d2c", "C_CARD2": "#1b2536", "C_BORDER": "#26314a",
-    "C_TEXT": "#e9effb", "C_MUTED": "#8a94a8", "C_ACCENT": "#6f9cff",
-    "C_ACCENT2": "#ffb45c", "C_GREEN": "#4dd6b6", "C_RED": "#ff6b6b",
-    "C_ROW_ALT": "#19222f", "C_ACCENT_HOV": "#5c88ea", "C_ON_ACCENT": "#0a1020",
-    "C_DETAIL_KEY": "#93a4c0", "C_TEXT_SOFT": "#c9d3e5", "C_CAT_ROW": "#1c2537",
+    "FONT": "Microsoft YaHei UI", "C_BG": "#191a1d", "C_PANEL": "#1f2024",
+    "C_CARD": "#25262b", "C_CARD2": "#2c2d33", "C_BORDER": "#3a3b42",
+    "C_TEXT": "#ece9ee", "C_MUTED": "#aeaeb6", "C_ACCENT": "#93a6f2",
+    "C_ACCENT2": "#f0bf86", "C_GREEN": "#7fd6b8", "C_RED": "#ec8b8b",
+    "C_ROW_ALT": "#282930", "C_ACCENT_HOV": "#a7b6f6", "C_ON_ACCENT": "#1b1d28",
+    "C_DETAIL_KEY": "#9a99a3", "C_TEXT_SOFT": "#d1cfd8", "C_CAT_ROW": "#2e2f36",
 }
 
 

@@ -586,7 +586,7 @@ except Exception:
     HAS_TK = False
 
 # ================= 视觉主题 =================
-VERSION = "v2.6.15"
+VERSION = "v2.6.16"
 APP_NAME    = "电脑智评"
 APP_NAME_EN = "PCInsight"
 APP_TAGLINE = "配置评测 · 硬件天梯 · 升级方案"
@@ -615,41 +615,48 @@ def fnt(size, style=None):
 # 取值写回 C_* 全局名，所以新建控件永远拿当前主题的颜色；已存在的控件由
 # _recolor_widgets() 按“旧色→新色”映射就地重着色。
 PALETTES = {
+    # 软糯质感：暖调中性灰、低对比细边、柔色 pastel 强调色，留白放宽。
     "dark": {
-        "BG": "#0b1018", "PANEL": "#101724", "CARD": "#151d2c", "CARD2": "#1b2536",
-        "BORDER": "#26314a", "TEXT": "#eef2fb", "MUTED": "#a7b3c8", "SUBTLE": "#7f8ba1",
-        "ACCENT": "#6f9cff", "ACCENT2": "#ffb45c", "GREEN": "#4dd6b6", "RED": "#ff6b6b",
-        "HEADER": "#121a2b", "BAR": "#0d131f", "ROW_ALT": "#19222f",
-        "HEADER_TITLE": "#ffffff", "ON_ACCENT": "#0a1020",
-        "ACCENT_HOV": "#5c88ea", "GHOST_BG": "#1b2536", "GHOST_HOV": "#24314a",
-        "SOFT_BG": "#1a2740", "SOFT_HOV": "#22324f",
-        "DANGER_BG": "#3a1f24", "DANGER_HOV": "#4a262c",
-        "SEL_BG": "#2f4470", "SEL_FG": "#ffffff",
-        "TH_BG": "#1b2536", "TH_FG": "#cbd6ea", "TH_HOV": "#22304a",
-        "TAB_BG": "#1b2536", "TAB_SEL": "#23314c", "TAB_HOV": "#28395a",
-        "CAT_ROW": "#1c2537", "FLAT": "#c3cbdb", "MID": "#8fb3ff",
-        "FAINT": "#5f6a80", "FAINT2": "#5a6579", "HINT": "#6b768c",
-        "TIP_BG": "#1f2a3d", "TOAST_BG": "#16202f", "NAVBOX_BORDER": "#232d42",
-        "TEXT_SOFT": "#c9d3e5", "NOTE": "#9aa5bd", "DETAIL_KEY": "#93a4c0",
-        "LIST_SEL": "#2a3c62", "DISABLED_FG": "#828da3",
+        "BG": "#191a1d", "PANEL": "#1f2024", "CARD": "#25262b", "CARD2": "#2c2d33",
+        "BORDER": "#3a3b42", "TEXT": "#ece9ee", "MUTED": "#aeaeb6", "SUBTLE": "#86868f",
+        "ACCENT": "#93a6f2", "ACCENT2": "#f0bf86", "GREEN": "#7fd6b8", "RED": "#ec8b8b",
+        "HEADER": "#1f2024", "BAR": "#1b1c1f", "ROW_ALT": "#282930",
+        "HEADER_TITLE": "#f4f2f6", "ON_ACCENT": "#1b1d28",
+        "ACCENT_HOV": "#a7b6f6", "GHOST_BG": "#2c2d33", "GHOST_HOV": "#35363d",
+        "SOFT_BG": "#2d324a", "SOFT_HOV": "#363c57",
+        "DANGER_BG": "#3a2729", "DANGER_HOV": "#483034",
+        "SEL_BG": "#3b4263", "SEL_FG": "#ffffff",
+        "TH_BG": "#2c2d33", "TH_FG": "#c2c0ca", "TH_HOV": "#35363d",
+        "TAB_BG": "#2c2d33", "TAB_SEL": "#25262b", "TAB_HOV": "#35363d",
+        "CAT_ROW": "#2e2f36", "FLAT": "#c8c6cf", "MID": "#a8b8f4",
+        "FAINT": "#6c6c75", "FAINT2": "#63636c", "HINT": "#72727b",
+        "TIP_BG": "#2e2f35", "TOAST_BG": "#2c2d33", "NAVBOX_BORDER": "#35363d",
+        "TEXT_SOFT": "#d1cfd8", "NOTE": "#a09fa9", "DETAIL_KEY": "#9a99a3",
+        "LIST_SEL": "#363d5c", "DISABLED_FG": "#84848d",
+        "NAV_HOV": "#26272d", "NAV_ACT": "#313449", "NAV_ACT_BAR": "#93a6f2",
+        "CARD_HOV": "#2c2d33", "ROW_HOV": "#2e2f36", "LINE": "#303138",
+        "HEAD_LINE": "#3a3b42", "SHADOW": "#0c0d10",
     },
     "light": {
-        "BG": "#ffffff", "PANEL": "#f5f7fc", "CARD": "#fbfcfe", "CARD2": "#edf1f8",
-        "BORDER": "#d8dfeb", "TEXT": "#0f172a", "MUTED": "#3f4c63", "SUBTLE": "#5a6679",
-        "ACCENT": "#1f5fd6", "ACCENT2": "#b45309", "GREEN": "#0b7a5e", "RED": "#c9291d",
-        "HEADER": "#f7f9fd", "BAR": "#f2f5fa", "ROW_ALT": "#f4f7fc",
-        "HEADER_TITLE": "#0f172a", "ON_ACCENT": "#ffffff",
-        "ACCENT_HOV": "#1a4fb8", "GHOST_BG": "#edf1f8", "GHOST_HOV": "#e1e7f2",
-        "SOFT_BG": "#e8f0ff", "SOFT_HOV": "#d8e5ff",
-        "DANGER_BG": "#fdecea", "DANGER_HOV": "#fadad7",
-        "SEL_BG": "#d7e4ff", "SEL_FG": "#0f172a",
-        "TH_BG": "#edf1f8", "TH_FG": "#3c465a", "TH_HOV": "#e2e8f4",
-        "TAB_BG": "#edf1f8", "TAB_SEL": "#ffffff", "TAB_HOV": "#e7edf9",
-        "CAT_ROW": "#eaf0f9", "FLAT": "#41506a", "MID": "#2a6ae0",
-        "FAINT": "#6a7484", "FAINT2": "#626c7b", "HINT": "#66707f",
-        "TIP_BG": "#ffffff", "TOAST_BG": "#ffffff", "NAVBOX_BORDER": "#e1e7f2",
-        "TEXT_SOFT": "#22304a", "NOTE": "#4b576b", "DETAIL_KEY": "#4b5870",
-        "LIST_SEL": "#cfe0ff", "DISABLED_FG": "#7c8697",
+        "BG": "#f5f3f0", "PANEL": "#f0eeea", "CARD": "#fffdfb", "CARD2": "#f1eee9",
+        "BORDER": "#e4ddd3", "TEXT": "#2c2823", "MUTED": "#5d564d", "SUBTLE": "#7c7367",
+        "ACCENT": "#6882d4", "ACCENT2": "#b87a2c", "GREEN": "#2f896a", "RED": "#c0473d",
+        "HEADER": "#f0eeea", "BAR": "#f4f1ec", "ROW_ALT": "#f7f4ef",
+        "HEADER_TITLE": "#2c2823", "ON_ACCENT": "#ffffff",
+        "ACCENT_HOV": "#5872c7", "GHOST_BG": "#f1eee9", "GHOST_HOV": "#e9e3da",
+        "SOFT_BG": "#e8eefb", "SOFT_HOV": "#dae3f7",
+        "DANGER_BG": "#fbeae7", "DANGER_HOV": "#f6d8d3",
+        "SEL_BG": "#d9e2f6", "SEL_FG": "#2c2823",
+        "TH_BG": "#f1eee9", "TH_FG": "#5d564d", "TH_HOV": "#e9e3da",
+        "TAB_BG": "#f1eee9", "TAB_SEL": "#fffdfb", "TAB_HOV": "#e9e3da",
+        "CAT_ROW": "#efebe3", "FLAT": "#564f45", "MID": "#4a6bc2",
+        "FAINT": "#867d71", "FAINT2": "#7d7468", "HINT": "#80776a",
+        "TIP_BG": "#fffdfb", "TOAST_BG": "#fffdfb", "NAVBOX_BORDER": "#e9e3da",
+        "TEXT_SOFT": "#3e3831", "NOTE": "#675f55", "DETAIL_KEY": "#6c6357",
+        "LIST_SEL": "#d3def5", "DISABLED_FG": "#8d8477",
+        "NAV_HOV": "#f1eee9", "NAV_ACT": "#e8edfa", "NAV_ACT_BAR": "#6882d4",
+        "CARD_HOV": "#f7f4ef", "ROW_HOV": "#f0f3fa", "LINE": "#e6e0d5",
+        "HEAD_LINE": "#e4ddd3", "SHADOW": "#e2dccf",
     },
 }
 
@@ -705,12 +712,22 @@ def _map_color(v, mapping):
 
 
 def _retag_tree(tree, bg_map, fg_map):
-    """Treeview 的 tag 颜色是独立于控件选项存的，切换主题要逐条换算"""
+    """Treeview 的 tag 颜色是独立于控件选项存的，切换主题要逐条换算。
+
+    注意：`tree.tag_configure()` 不接受空参（Tk 会抛 missing tagname），
+    不能靠它枚举标签；标签集合来自两行：已插入行的 tags，以及代码里静态配置的语义标签。
+    """
+    tags = set()
     try:
-        tags = tree.tag_configure()
+        for row in tree.get_children():
+            tags.update(tree.item(row, "tags") or ())
     except Exception:
         return
+    tags |= {"z0", "z1", "catrow", "good", "mid", "warn", "bad", "muted",
+             "up", "down", "flat", "live", "wait", "gone", "spare", "fav"}
     for tag in tags:
+        if not tag:
+            continue
         try:
             cfg = tree.tag_configure(tag) or {}
         except Exception:
@@ -751,6 +768,8 @@ def _recolor_widgets(widget, bg_map, fg_map):
                 _retag_tree(w, bg_map, fg_map)
             if isinstance(w, SlimScroll):
                 w.refresh()
+            elif isinstance(w, (RButton, RoundedCard, NavButton, RChip)):
+                w.refresh()
             stack.extend(w.winfo_children())
         except Exception:
             pass
@@ -758,10 +777,10 @@ def _recolor_widgets(widget, bg_map, fg_map):
 
 _apply_palette("dark")
 
-# 间距基线（4px 网格）：页面留白 28 / 卡片间距 14 / 卡片内边距 16 / 表格内缩 12
-PAD_PAGE  = 28
-GAP_CARD  = 14
-PAD_CARD  = 16
+# 间距基线（4px 网格）：页面留白 30 / 卡片间距 16 / 卡片内边距 18 / 表格内缩 12
+PAD_PAGE  = 30
+GAP_CARD  = 16
+PAD_CARD  = 18
 PAD_TABLE = 12
 
 
@@ -905,11 +924,11 @@ def f_measure(text, size=10):
     return f.measure(text)
 
 
-_BUTTON_ROLES = {
-    "primary": ("ACCENT", "ON_ACCENT", "ACCENT_HOV"),
-    "ghost":   ("GHOST_BG", "TEXT", "GHOST_HOV"),
-    "soft":    ("SOFT_BG", "ACCENT", "SOFT_HOV"),
-    "danger":  ("DANGER_BG", "RED", "DANGER_HOV"),
+_RBUTTON_ROLES = {
+    "primary": ("ACCENT", "ON_ACCENT", "ACCENT_HOV", None, True),
+    "ghost":   ("GHOST_BG", "TEXT", "GHOST_HOV", "BORDER", False),
+    "soft":    ("SOFT_BG", "ACCENT", "SOFT_HOV", None, False),
+    "danger":  ("DANGER_BG", "RED", "DANGER_HOV", None, False),
 }
 
 
@@ -918,61 +937,356 @@ def _c(role):
     return globals().get("C_" + role, "#000000")
 
 
-def mk_button(parent, text, command, kind="ghost", padx=16, pady=8, font_size=10, width=None):
-    """统一风格扁平按钮：颜色按角色取，悬停/离开在事件触发时才解析，跟随主题"""
-    bg_role, fg_role, hov_role = _BUTTON_ROLES.get(kind, _BUTTON_ROLES["ghost"])
-    bg, fg, hov = _c(bg_role), _c(fg_role), _c(hov_role)
-    b = tk.Button(parent, text=text, command=command,
-                  font=fnt(font_size, "bold" if kind == "primary" else "normal"),
-                  bg=bg, fg=fg, activebackground=hov, activeforeground=fg,
-                  disabledforeground=_c("DISABLED_FG"), relief="flat", bd=0,
-                  padx=padx, pady=pady, cursor="hand2", highlightthickness=0)
-    if width:
-        b.configure(width=width)
+def _round_poly(canvas, x, y, w, h, r, **kw):
+    """在 Canvas 上画一个圆角矩形（平滑多边形近似），返回图形 id"""
+    r = max(0, min(r, w / 2, h / 2))
+    pts = [x + r, y, x + w - r, y, x + w, y, x + w, y + r,
+           x + w, y + h - r, x + w, y + h, x + w - r, y + h, x + r, y + h,
+           x, y + h, x, y + h - r, x, y + r, x, y]
+    return canvas.create_polygon(pts, smooth=True, **kw)
 
-    def _paint(role, state_check=False):
+
+class RoundedCard(tk.Frame):
+    """圆角卡片：Canvas 在底层画圆角卡面 + 两层浅投影，内容挂在 self.inner 上。
+
+    外层 Frame 可直接 pack；子控件请父级挂到 .inner。inner 用普通 pack 留边距，
+    自身方形角落落在圆角内部，卡片四周露出圆角卡面。
+    """
+
+    def __init__(self, parent, radius=16, inset=12, shadow=True):
+        super().__init__(parent, bg=C_BG)
+        self.radius = radius
+        self.inset = inset
+        self.shadow = shadow
+        self.canvas = tk.Canvas(self, bg=C_BG, highlightthickness=0, bd=0)
+        self.canvas.place(x=0, y=0, relwidth=1, relheight=1)
+        self.inner = tk.Frame(self, bg=C_CARD)
+        self.inner.pack(fill="both", expand=True, padx=inset, pady=inset)
+        self.bind("<Configure>", self._draw)
+
+    def refresh(self):
+        self.configure(bg=C_BG)
+        self.canvas.configure(bg=C_BG)
+        self.inner.configure(bg=C_CARD)
+        self._draw()
+
+    def _draw(self, _e=None):
         try:
-            if state_check and str(b["state"]) == "disabled":
+            W, H = self.winfo_width(), self.winfo_height()
+            if W <= 4 or H <= 4:
                 return
-            b.config(bg=_c(role))
+            self.canvas.configure(width=W, height=H)
+            self.canvas.delete("shape")
+            if self.shadow:
+                _round_poly(self.canvas, 2, 4, W - 4, H - 7, self.radius,
+                            fill=C_SHADOW, outline=C_SHADOW, tags="shape")
+                _round_poly(self.canvas, 1, 2, W - 2, H - 4, self.radius,
+                            fill=C_BORDER, outline=C_BORDER, tags="shape")
+            _round_poly(self.canvas, 0, 0, W, H, self.radius,
+                        fill=C_CARD, outline=C_BORDER, width=1, tags="shape")
         except Exception:
             pass
 
-    b.bind("<Enter>", lambda e: _paint(hov_role, True))
-    b.bind("<Leave>", lambda e: _paint(bg_role, True))
-    return b
+
+class RButton(tk.Canvas):
+    """自绘圆角药丸按钮：Canvas 画圆角矩形 + 居中文字，悬停提亮、禁用置灰。
+
+    对外兼容原 tk.Button 的常用用法：pack / configure(text=,state=,command=) / config。
+    """
+
+    def __init__(self, parent, text, command, kind="ghost", padx=18, pady=10,
+                 font_size=10, width=None):
+        self._text = str(text)
+        self._command = command
+        self._kind = kind
+        self._padx = padx
+        self._pady = pady
+        self._font_size = font_size
+        self._state = "normal"
+        self._hover = False
+        self._pressed = False
+        super().__init__(parent, bg=self._parent_bg(parent),
+                         highlightthickness=0, bd=0)
+        self.bind("<Button-1>", self._on_click)
+        self.bind("<ButtonRelease-1>", self._on_release)
+        self.bind("<Enter>", self._on_enter)
+        self.bind("<Leave>", self._on_leave)
+        self.bind("<Configure>", lambda e: self.redraw())
+        self.redraw()
+
+    @staticmethod
+    def _parent_bg(parent):
+        try:
+            return parent.cget("bg")
+        except Exception:
+            return C_CARD
+
+    # ---- 对外契约（兼容 tk.Button）----
+    def configure(self, **kw):
+        if "text" in kw:
+            self._text = str(kw.pop("text"))
+        if "command" in kw:
+            self._command = kw.pop("command")
+        if "state" in kw:
+            self._state = str(kw.pop("state")).lower()
+        if "kind" in kw:
+            self._kind = kw.pop("kind")
+        if "padx" in kw:
+            self._padx = kw.pop("padx")
+        if "pady" in kw:
+            self._pady = kw.pop("pady")
+        if kw:
+            try:
+                super().configure(**kw)
+            except Exception:
+                pass
+        self.redraw()
+
+    config = configure
+
+    def cget(self, opt):
+        if opt == "text":
+            return self._text
+        if opt == "state":
+            return self._state
+        return None
+
+    def __getitem__(self, key):
+        return self.cget(key)
+
+    def __setitem__(self, key, val):
+        self.configure(**{key: val})
+
+    def invoke(self):
+        if self._state != "disabled" and self._command:
+            try:
+                self._command()
+            except Exception:
+                LOG.exception("按钮回调失败")
+
+    def refresh(self):
+        self.configure(bg=self._parent_bg(self.master))
+        self.redraw()
+
+    # ---- 交互 ----
+    def _on_click(self, _e):
+        if self._state == "disabled":
+            return
+        self._pressed = True
+        self.redraw()
+        if self._command:
+            try:
+                self._command()
+            except Exception:
+                LOG.exception("按钮回调失败")
+
+    def _on_release(self, _e=None):
+        if self._pressed:
+            self._pressed = False
+            self.redraw()
+
+    def _on_enter(self, _e):
+        if self._state == "disabled":
+            return
+        self._hover = True
+        self.redraw()
+
+    def _on_leave(self, _e):
+        self._hover = False
+        self._pressed = False
+        self.redraw()
+
+    # ---- 绘制 ----
+    def redraw(self):
+        try:
+            bg_role, fg_role, hov_role, line_role, bold = _RBUTTON_ROLES.get(
+                self._kind, _RBUTTON_ROLES["ghost"])
+            if self._state == "disabled":
+                fill, fg = C_CARD2, C_DISABLED_FG
+                line = None
+                cursor = "arrow"
+            else:
+                fill = _c(hov_role) if (self._hover or self._pressed) else _c(bg_role)
+                fg = _c(fg_role)
+                line = _c(line_role) if line_role else None
+                cursor = "hand2"
+            try:
+                super().configure(cursor=cursor)
+            except Exception:
+                pass
+            font = tkfont.Font(font=fnt(self._font_size, "bold" if bold else "normal"))
+            tw = font.measure(self._text or "")
+            th = font.metrics("linespace")
+            w = int(tw + self._padx * 2)
+            h = max(int(th + self._pady * 2), 34)
+            cur_w, cur_h = self.winfo_width(), self.winfo_height()
+            if cur_w != w or cur_h != h:
+                try:
+                    super().configure(width=w, height=h)
+                except Exception:
+                    pass
+            self.delete("all")
+            _round_poly(self, 0, 0, w, h, h / 2, fill=fill, outline=line or fill, width=1)
+            self.create_text(w / 2, h / 2, text=self._text, fill=fg,
+                             font=font, anchor="center")
+        except Exception:
+            pass
 
 
-class NavButton(tk.Frame):
-    """左侧导航项：左侧高亮条 + 悬停效果"""
-    def __init__(self, parent, text, command):
-        super().__init__(parent, bg=C_PANEL, cursor="hand2")
+def mk_button(parent, text, command, kind="ghost", padx=18, pady=10, font_size=10, width=None):
+    """统一风格圆角药丸按钮：颜色按角色取，悬停/离开在事件触发时解析，跟随主题"""
+    return RButton(parent, text, command, kind=kind, padx=padx, pady=pady,
+                   font_size=font_size, width=width)
+
+
+class RChip(tk.Canvas):
+    """圆角药丸标签/可点筛选 chip：背景与前景由外部刷新直接指定，自绘圆角 + 居中文字。
+
+    兼容旧 Label 的 configure(text=/bg=/fg=) 与 cget("text"/"state") 用法。
+    """
+
+    def __init__(self, parent, text, on_click=None, padx=16, pady=9, font_size=9):
+        self._text = str(text)
+        self._on_click = on_click
+        self._padx = padx
+        self._pady = pady
+        self._font_size = font_size
+        self._bg = C_CARD2
+        self._fg = C_MUTED
+        self._hover = False
+        super().__init__(parent, bg=self._parent_bg(parent),
+                         highlightthickness=0, bd=0, relief="flat")
+        self.bind("<Button-1>", self._click)
+        self.bind("<Enter>", self._enter)
+        self.bind("<Leave>", self._leave)
+        self.bind("<Configure>", lambda e: self.redraw())
+        self.redraw()
+
+    @staticmethod
+    def _parent_bg(parent):
+        try:
+            return parent.cget("bg")
+        except Exception:
+            return C_BG
+
+    def configure(self, **kw):
+        if "text" in kw:
+            self._text = str(kw.pop("text"))
+        if "bg" in kw or "background" in kw:
+            self._bg = kw.pop("bg", kw.pop("background", self._bg))
+        if "fg" in kw or "foreground" in kw:
+            self._fg = kw.pop("fg", kw.pop("foreground", self._fg))
+        if "state" in kw:
+            kw.pop("state")
+        if kw:
+            try:
+                super().configure(**kw)
+            except Exception:
+                pass
+        self.redraw()
+
+    config = configure
+
+    def cget(self, opt):
+        if opt in ("text",):
+            return self._text
+        if opt in ("state",):
+            return "normal"
+        if opt in ("background", "bg"):
+            return self._bg
+        if opt in ("foreground", "fg"):
+            return self._fg
+        return None
+
+    def refresh(self):
+        try:
+            super().configure(bg=self._parent_bg(self.master))
+        except Exception:
+            pass
+        self.redraw()
+
+    def _click(self, _e):
+        if self._on_click:
+            try:
+                self._on_click()
+            except Exception:
+                LOG.exception("chip 回调失败")
+
+    def _enter(self, _e):
+        self._hover = True
+        self.redraw()
+
+    def _leave(self, _e):
+        self._hover = False
+        self.redraw()
+
+    def redraw(self):
+        try:
+            font = tkfont.Font(font=fnt(self._font_size))
+            tw = font.measure(self._text or "")
+            th = font.metrics("linespace")
+            w = int(tw + self._padx * 2)
+            h = max(int(th + self._pady * 2), 30)
+            cur_w, cur_h = self.winfo_width(), self.winfo_height()
+            if cur_w != w or cur_h != h:
+                try:
+                    super().configure(width=w, height=h)
+                except Exception:
+                    pass
+            self.delete("all")
+            _round_poly(self, 0, 0, w, h, h / 2, fill=self._bg, outline=self._bg, width=1)
+            self.create_text(w / 2, h / 2, text=self._text, fill=self._fg,
+                             font=font, anchor="center")
+        except Exception:
+            pass
+
+
+class NavButton(tk.Canvas):
+    """左侧导航项：自绘圆角 chip，选中态浅底高亮 + 左侧强调条，悬停提亮。"""
+    def __init__(self, parent, text, command, icon=""):
         self.command = command
         self.active = False
-        self.ind = tk.Frame(self, width=3, bg=C_PANEL)
-        self.ind.pack(side="left", fill="y")
-        self.lbl = tk.Label(self, text=text, bg=C_PANEL, fg=C_MUTED,
-                            font=fnt(11), anchor="w", padx=18, pady=12)
-        self.lbl.pack(side="left", fill="both", expand=True)
-        for w in (self, self.lbl, self.ind):
-            w.bind("<Button-1>", lambda e: self.command())
-            w.bind("<Enter>", lambda e: self._hover(True))
-            w.bind("<Leave>", lambda e: self._hover(False))
-
-    def _hover(self, on):
-        if self.active:
-            return
-        bg = C_CARD if on else C_PANEL
-        self.configure(bg=bg)
-        self.lbl.configure(bg=bg, fg=C_TEXT if on else C_MUTED)
+        self.icon = icon
+        self.text = text
+        self._hover = False
+        super().__init__(parent, bg=C_PANEL, highlightthickness=0, bd=0,
+                         cursor="hand2", height=44)
+        self.bind("<Button-1>", lambda e: self.command())
+        self.bind("<Enter>", lambda e: (setattr(self, "_hover", True), self.redraw()))
+        self.bind("<Leave>", lambda e: (setattr(self, "_hover", False), self.redraw()))
+        self.bind("<Configure>", lambda e: self.redraw())
+        self.redraw()
 
     def set_active(self, on):
         self.active = on
-        bg = C_CARD2 if on else C_PANEL
-        self.configure(bg=bg)
-        self.lbl.configure(bg=bg, fg=C_TEXT if on else C_MUTED,
-                           font=fnt(11, "bold" if on else "normal"))
-        self.ind.configure(bg=C_ACCENT if on else C_PANEL)
+        self.redraw()
+
+    def refresh(self):
+        self.configure(bg=C_PANEL)
+        self.redraw()
+
+    def redraw(self):
+        try:
+            self.delete("all")
+            W = self.winfo_width() or 194
+            H = 44
+            x, w = 10, W - 20
+            if self.active:
+                fill, iconfg, labfg, bold = C_NAV_ACT, C_NAV_ACT_BAR, C_TEXT, True
+                _round_poly(self, x, 3, w, H - 6, 14, fill=fill, outline=fill)
+                self.create_rectangle(x + 7, 14, x + 10, H - 14,
+                                      fill=C_NAV_ACT_BAR, outline="")
+            elif self._hover:
+                fill, iconfg, labfg, bold = C_NAV_HOV, C_TEXT, C_TEXT, False
+                _round_poly(self, x, 3, w, H - 6, 14, fill=fill, outline=fill)
+            else:
+                fill, iconfg, labfg, bold = None, C_SUBTLE, C_MUTED, False
+            self.create_text(28, H / 2, text=self.icon, fill=iconfg,
+                             font=fnt(11), anchor="center")
+            self.create_text(46, H / 2, text=self.text, fill=labfg,
+                             font=fnt(11, "bold" if bold else "normal"), anchor="w")
+        except Exception:
+            pass
 
 
 class ScrollFrame(tk.Frame):
@@ -1669,10 +1983,10 @@ class App:
         inner = tk.Frame(hdr, bg=C_HEADER)
         inner.pack(fill="x", padx=PAD_PAGE, pady=18)
 
-        logo = tk.Frame(inner, bg=C_ACCENT, width=48, height=48)
+        logo = tk.Frame(inner, bg=C_SOFT_BG, width=48, height=48)
         logo.pack(side="left")
         logo.pack_propagate(False)
-        tk.Label(logo, text="PC", bg=C_ACCENT, fg=C_ON_ACCENT,
+        tk.Label(logo, text="PC", bg=C_SOFT_BG, fg=C_ACCENT,
                  font=fnt(14, "bold")).pack(expand=True)
 
         left = tk.Frame(inner, bg=C_HEADER)
@@ -1682,10 +1996,19 @@ class App:
         tk.Label(left, text=f"{VERSION} · {APP_TAGLINE}",
                  bg=C_HEADER, fg=C_MUTED, font=fnt(10)).pack(anchor="w", pady=(4, 0))
 
+        tools = tk.Frame(inner, bg=C_HEADER)
+        tools.pack(side="right")
+        self.btn_theme = mk_button(tools, "◐ 主题", self.toggle_theme, kind="ghost",
+                                   padx=14, pady=8, font_size=9)
+        self.btn_theme.pack(side="left", padx=(0, 8))
+        self._sync_theme_button()
+        self.btn_update = mk_button(tools, "⇩ 检查更新", self.check_update, kind="ghost",
+                                    padx=14, pady=8, font_size=9)
+        self.btn_update.pack(side="left")
+
         right = tk.Frame(inner, bg=C_HEADER)
-        right.pack(side="right")
-        self.lbl_live = tk.Label(right, text="行情状态：读取中", bg=C_CARD2, fg=C_MUTED,
-                                 font=fnt(10), padx=16, pady=8)
+        right.pack(side="right", padx=(0, 18))
+        self.lbl_live = RChip(right, "行情状态：读取中", font_size=10)
         self.lbl_live.pack(anchor="e")
         tk.Label(right, text="ZOL 各平台商家实时报价", bg=C_HEADER, fg=C_SUBTLE,
                  font=fnt(9)).pack(anchor="e", pady=(6, 0))
@@ -1693,41 +2016,31 @@ class App:
                                    font=fnt(9), anchor="e")
         self.lbl_update.pack(anchor="e", pady=(2, 0))
 
-        tools = tk.Frame(inner, bg=C_HEADER)
-        tools.pack(side="right", padx=(16, 20))
-        self.btn_theme = mk_button(tools, "主题", self.toggle_theme, kind="ghost",
-                                   padx=14, pady=7, font_size=9)
-        self.btn_theme.pack()
-        self._sync_theme_button()
-        self.btn_update = mk_button(tools, "⇩ 检查更新", self.check_update, kind="ghost",
-                                    padx=14, pady=7, font_size=9)
-        self.btn_update.pack(pady=(6, 0))
-
-        tk.Frame(hdr, bg=C_BORDER, height=1).pack(fill="x")
+        tk.Frame(hdr, bg=C_HEAD_LINE, height=1).pack(fill="x")
 
     # ---------------- 左侧导航 ----------------
     def _build_nav(self, body):
-        nav = tk.Frame(body, bg=C_PANEL, width=204)
+        nav = tk.Frame(body, bg=C_PANEL, width=214)
         nav.pack(side="left", fill="y")
         nav.pack_propagate(False)
-        tk.Frame(nav, bg=C_PANEL, height=14).pack()
+        tk.Frame(nav, bg=C_PANEL, height=16).pack()
 
-        items = [("overview", "概览与评测"), ("prices", "实时行情"),
-                 ("periphs", "我的外设"), ("plan", "升级方案"),
-                 ("status", "装机进度"), ("db", "硬件数据库"),
-                 ("tier", "硬件天梯"), ("perf", "性能评测")]
-        for key, label in items:
-            b = NavButton(nav, label, lambda k=key: self.show_page(k))
-            b.pack(fill="x")
+        items = [("overview", "概览与评测", "◉"), ("prices", "实时行情", "▤"),
+                 ("periphs", "我的外设", "▢"), ("plan", "升级方案", "✦"),
+                 ("status", "装机进度", "◍"), ("db", "硬件数据库", "▦"),
+                 ("tier", "硬件天梯", "▲"), ("perf", "性能评测", "◫")]
+        for key, label, icon in items:
+            b = NavButton(nav, label, lambda k=key: self.show_page(k), icon=icon)
+            b.pack(fill="x", padx=10, pady=2)
             self.nav[key] = b
 
         spacer = tk.Frame(nav, bg=C_PANEL)
         spacer.pack(fill="both", expand=True)
 
-        box = tk.Frame(nav, bg=C_PANEL, highlightbackground=C_NAVBOX_BORDER, highlightthickness=1)
-        box.pack(fill="x", padx=14, pady=(0, 14))
-        self.lbl_last = tk.Label(box, text="尚未检测本机配置", bg=C_PANEL, fg=C_MUTED,
-                                 font=fnt(9), wraplength=156, justify="left", anchor="w")
+        box = tk.Frame(nav, bg=C_CARD2, highlightbackground=C_NAVBOX_BORDER, highlightthickness=1)
+        box.pack(fill="x", padx=12, pady=(0, 12))
+        self.lbl_last = tk.Label(box, text="尚未检测本机配置", bg=C_CARD2, fg=C_MUTED,
+                                 font=fnt(9), wraplength=158, justify="left", anchor="w")
         self.lbl_last.pack(anchor="w", padx=12, pady=(10, 11))
 
         tk.Label(nav, text="F5 刷行情 · Ctrl+R 出报告", bg=C_PANEL, fg=C_HINT,
@@ -1789,18 +2102,19 @@ class App:
         return page, acts
 
     def _card(self, parent):
-        return tk.Frame(parent, bg=C_CARD, highlightbackground=C_BORDER, highlightthickness=1)
+        return RoundedCard(parent)
 
-    def _stat(self, parent, label):
-        c = tk.Frame(parent, bg=C_CARD, highlightbackground=C_BORDER, highlightthickness=1,
-                     height=92)
-        c.pack_propagate(False)
-        c.grid_propagate(False)
-        v = tk.Label(c, text="—", bg=C_CARD, fg=C_TEXT, font=fnt(19, "bold"), anchor="w")
-        v.pack(anchor="w", padx=18, pady=(16, 0))
-        tk.Label(c, text=label, bg=C_CARD, fg=C_MUTED, font=fnt(9), anchor="w").pack(
-            anchor="w", padx=18, pady=(3, 14))
-        return c, v
+    def _stat(self, parent, label, bar=None):
+        bar = bar or C_SUBTLE
+        rc = RoundedCard(parent)
+        inner = rc.inner
+        v = tk.Label(inner, text="—", bg=C_CARD, fg=C_TEXT, font=fnt(19, "bold"), anchor="w")
+        v.pack(anchor="w", padx=18, pady=(18, 0))
+        lab = tk.Frame(inner, bg=C_CARD)
+        lab.pack(anchor="w", padx=18, pady=(6, 16))
+        tk.Frame(lab, bg=bar, width=8, height=8).pack(side="left", padx=(0, 8), pady=2)
+        tk.Label(lab, text=label, bg=C_CARD, fg=C_MUTED, font=fnt(9), anchor="w").pack(side="left")
+        return rc, v
 
     # ---------------- 页面1：概览 ----------------
     def _page_overview(self):
@@ -1826,18 +2140,18 @@ class App:
         stats.pack(fill="x", padx=PAD_PAGE, pady=(0, GAP_CARD))
         for i in range(4):
             stats.columnconfigure(i, weight=1, uniform="s")
-        self.stat_bottleneck = self._stat(stats, "最大短板")
+        self.stat_bottleneck = self._stat(stats, "最大短板", bar=C_ACCENT2)
         self.stat_bottleneck[0].grid(row=0, column=0, sticky="nsew", padx=(0, 12))
-        self.stat_score = self._stat(stats, "核心平均评分")
+        self.stat_score = self._stat(stats, "核心平均评分", bar=C_MID)
         self.stat_score[0].grid(row=0, column=1, sticky="nsew", padx=(0, 12))
-        self.stat_gpu = self._stat(stats, "显卡显存")
+        self.stat_gpu = self._stat(stats, "显卡显存", bar=C_SUBTLE)
         self.stat_gpu[0].grid(row=0, column=2, sticky="nsew", padx=(0, 12))
-        self.stat_psu = self._stat(stats, "电源上限")
+        self.stat_psu = self._stat(stats, "电源上限", bar=C_SUBTLE)
         self.stat_psu[0].grid(row=0, column=3, sticky="nsew")
 
         syscard = self._card(page)
         syscard.pack(fill="x", padx=PAD_PAGE, pady=(0, GAP_CARD))
-        sysrow = tk.Frame(syscard, bg=C_CARD)
+        sysrow = tk.Frame(syscard.inner, bg=C_CARD)
         sysrow.pack(fill="x", padx=PAD_CARD, pady=(11, 11))
         self.lbl_sysinfo = tk.Label(sysrow, text="系统与驱动信息读取中…", bg=C_CARD,
                                     fg=C_MUTED, font=fnt(9), anchor="w", justify="left")
@@ -1850,7 +2164,7 @@ class App:
 
         card = self._card(page)
         card.pack(fill="both", expand=True, padx=PAD_PAGE, pady=(0, GAP_CARD))
-        bar = tk.Frame(card, bg=C_CARD)
+        bar = tk.Frame(card.inner, bg=C_CARD)
         bar.pack(fill="x", padx=4, pady=(10, 0))
         tk.Label(bar, text="硬件分项评测", bg=C_CARD, fg=C_TEXT,
                  font=fnt(11, "bold")).pack(side="left", padx=12, pady=4)
@@ -1861,7 +2175,7 @@ class App:
                                        font=fnt(9), anchor="e")
         self.lbl_db_hint_ov.pack(side="right", padx=10)
 
-        self.hw_area = tk.Frame(card, bg=C_CARD)
+        self.hw_area = tk.Frame(card.inner, bg=C_CARD)
         self.hw_area.pack(fill="both", expand=True, padx=PAD_TABLE, pady=(6, 14))
         cols = ("part", "model", "score", "note")
         self.tree_hw = ttk.Treeview(self.hw_area, columns=cols, show="headings",
@@ -1924,13 +2238,13 @@ class App:
 
         card = self._card(page)
         card.pack(fill="both", expand=True, padx=PAD_PAGE, pady=(0, 20))
-        self.lbl_price_meta = tk.Label(card, text="行情加载中…", bg=C_CARD, fg=C_MUTED,
+        self.lbl_price_meta = tk.Label(card.inner, text="行情加载中…", bg=C_CARD, fg=C_MUTED,
                                        font=fnt(9), anchor="w")
         self.lbl_price_meta.pack(fill="x", padx=PAD_CARD, pady=(12, 2))
 
         # 筛选条：分类 / 只看实时价 / 关键字 + 导出与历史价。
         # 以前只能整表翻，五百多项很难定位；导出放在这里也避免顶栏按钮挤成一排被裁
-        filterbar = tk.Frame(card, bg=C_CARD)
+        filterbar = tk.Frame(card.inner, bg=C_CARD)
         filterbar.pack(fill="x", padx=PAD_CARD, pady=(0, 4))
         tk.Label(filterbar, text="分类", bg=C_CARD, fg=C_MUTED, font=fnt(9)).pack(side="left")
         self.price_cat_var = tk.StringVar(value="全部")
@@ -1966,7 +2280,7 @@ class App:
         self.lbl_price_filter.pack(side="right")
 
         cols = ("cat", "name", "cur", "trend", "source")
-        self.tree_prices = ttk.Treeview(card, columns=cols, show="headings",
+        self.tree_prices = ttk.Treeview(card.inner, columns=cols, show="headings",
                                         style="Treeview", selectmode="browse")
         self._fit_columns(self.tree_prices, [
             ("cat", "分类", 64, 0, "w"),
@@ -2002,7 +2316,7 @@ class App:
         card = self._card(page)
         card.pack(fill="both", expand=True, padx=PAD_PAGE, pady=(0, 20))
         cols = ("part", "model", "spec", "score", "note")
-        self.tree_pe = ttk.Treeview(card, columns=cols, show="headings",
+        self.tree_pe = ttk.Treeview(card.inner, columns=cols, show="headings",
                                     style="Treeview", selectmode="browse")
         self._fit_columns(self.tree_pe, [
             ("part", "部件", 104, 0, "w"),
@@ -2053,10 +2367,9 @@ class App:
         self.chip_labels = {}
         self.status_filter = None
         for i, k in enumerate(("使用中", "在役", "已装机", "待装机", "已退役", "备用")):
-            lb = tk.Label(self.status_chips, text=f"{k} 0", bg=C_CARD2, fg=C_MUTED,
-                          font=fnt(9), padx=16, pady=8, cursor="hand2")
+            lb = RChip(self.status_chips, f"{k} 0",
+                       on_click=lambda key=k: self._status_chip_click(key))
             lb.pack(side="left", padx=(0, 10))
-            lb.bind("<Button-1>", lambda e, key=k: self._status_chip_click(key))
             self.chip_labels[k] = lb
         self.lbl_status_hint = tk.Label(self.status_chips, text="点色标可筛选 · 双击行可改外设状态",
                                         bg=C_BG, fg=C_FAINT, font=fnt(8), anchor="e")
@@ -2065,7 +2378,7 @@ class App:
         card = self._card(page)
         card.pack(fill="both", expand=True, padx=PAD_PAGE, pady=(0, 20))
         cols = ("part", "model", "status")
-        self.tree_status = ttk.Treeview(card, columns=cols, show="headings",
+        self.tree_status = ttk.Treeview(card.inner, columns=cols, show="headings",
                                         style="Treeview", selectmode="browse")
         self._fit_columns(self.tree_status, [
             ("part", "部件", 120, 0, "w"),
@@ -2163,12 +2476,12 @@ class App:
 
         card = self._card(page)
         card.pack(fill="both", expand=True, padx=PAD_PAGE, pady=(0, 20))
-        self.lbl_db_match = tk.Label(card, text="", bg=C_CARD, fg=C_MUTED, font=fnt(9),
+        self.lbl_db_match = tk.Label(card.inner, text="", bg=C_CARD, fg=C_MUTED, font=fnt(9),
                                      anchor="w", justify="left", wraplength=900)
         self.lbl_db_match.pack(fill="x", padx=PAD_CARD, pady=(12, 6))
 
         cols = ("model", "vendor", "cat", "status", "hid")
-        self.tree_db = ttk.Treeview(card, columns=cols, show="headings", height=5,
+        self.tree_db = ttk.Treeview(card.inner, columns=cols, show="headings", height=5,
                                     style="Treeview", selectmode="extended")
         self._fit_columns(self.tree_db, [
             ("model", "型号", 210, 1.4, "w"), ("vendor", "厂商", 80, 0.2, "w"),
@@ -2176,7 +2489,7 @@ class App:
             ("hid", "数据库 ID", 260, 1.2, "w"),
         ])
         self.tree_db.pack(fill="x", padx=PAD_TABLE, pady=(2, 8))
-        self.db_empty = tk.Label(card, text="还没有载入数据：输入型号搜索，或点右上角「匹配本机配置」",
+        self.db_empty = tk.Label(card.inner, text="还没有载入数据：输入型号搜索，或点右上角「匹配本机配置」",
                                  bg=C_CARD, fg=C_MUTED, font=fnt(10))
         self.db_empty.place(in_=self.tree_db, relx=0.5, rely=0.5, anchor="center")
         self.tree_db.bind("<<TreeviewSelect>>", lambda e: self._db_show_selected())
@@ -2287,22 +2600,22 @@ class App:
         card = self._card(page)
         card.pack(fill="x", padx=PAD_PAGE, pady=(0, GAP_CARD))
         self.lbl_perf_summary = tk.Label(
-            card, text="尚未检测本机配置。请先在「概览与评测」页点击检测。",
+            card.inner, text="尚未检测本机配置。请先在「概览与评测」页点击检测。",
             bg=C_CARD, fg=C_MUTED, font=fnt(10), anchor="w", justify="left",
             wraplength=880)
         self.lbl_perf_summary.pack(fill="x", padx=PAD_CARD, pady=(12, 4))
         self.lbl_perf_complete = tk.Label(
-            card, text="", bg=C_CARD, fg=C_MUTED, font=fnt(9), anchor="w", justify="left")
+            card.inner, text="", bg=C_CARD, fg=C_MUTED, font=fnt(9), anchor="w", justify="left")
         self.lbl_perf_complete.pack(fill="x", padx=PAD_CARD, pady=(0, 4))
         self.lbl_perf_data = tk.Label(
-            card, text="基准数据：尚未读取", bg=C_CARD, fg=C_FAINT, font=fnt(8),
+            card.inner, text="基准数据：尚未读取", bg=C_CARD, fg=C_FAINT, font=fnt(8),
             anchor="w", justify="left", wraplength=880)
         self.lbl_perf_data.pack(fill="x", padx=PAD_CARD, pady=(0, 10))
-        tk.Frame(card, bg=C_BORDER, height=1).pack(fill="x", padx=PAD_TABLE, pady=(0, 6))
-        tk.Label(card, text="分项目成绩与相对位置（同 benchmark + 同版本内比较）",
+        tk.Frame(card.inner, bg=C_BORDER, height=1).pack(fill="x", padx=PAD_TABLE, pady=(0, 6))
+        tk.Label(card.inner, text="分项目成绩与相对位置（同 benchmark + 同版本内比较）",
                  bg=C_CARD, fg=C_TEXT, font=fnt(10, "bold")).pack(anchor="w", padx=PAD_CARD, pady=(4, 4))
         cols = ("cat", "item", "score", "pos")
-        self.tree_perf = ttk.Treeview(card, columns=cols, show="headings", height=4,
+        self.tree_perf = ttk.Treeview(card.inner, columns=cols, show="headings", height=4,
                                       style="Treeview", selectmode="browse")
         self._fit_columns(self.tree_perf, [
             ("cat", "类别", 45, 0, "center"), ("item", "项目", 110, 0.6, "w"),
@@ -2314,11 +2627,11 @@ class App:
         self.tree_perf.tag_configure("z1", background=C_ROW_ALT)
         self.tree_perf.tag_configure("unknown", foreground=C_ACCENT2)
 
-        tk.Label(card, text="基准来源与测试口径（只列本次实际使用的项目）",
+        tk.Label(card.inner, text="基准来源与测试口径（只列本次实际使用的项目）",
                  bg=C_CARD, fg=C_TEXT, font=fnt(10, "bold")).pack(anchor="w", padx=PAD_CARD, pady=(4, 4))
-        self.txt_perf_source = tk.Text(card, height=2, width=1, bg=C_CARD2, fg=C_MUTED, relief="flat",
+        self.txt_perf_source = tk.Text(card.inner, height=2, width=1, bg=C_CARD2, fg=C_MUTED, relief="flat",
                                        font=fnt(9), wrap="char", padx=10, pady=6)
-        sb2 = slim_scroll(card, "vertical", self.txt_perf_source.yview)
+        sb2 = slim_scroll(card.inner, "vertical", self.txt_perf_source.yview)
         self.txt_perf_source.configure(yscrollcommand=sb2.set)
         sb2.pack(side="right", fill="y", padx=(0, PAD_TABLE), pady=(0, 10))
         self.txt_perf_source.pack(fill="x", padx=PAD_TABLE, pady=(2, 10))
@@ -2332,11 +2645,11 @@ class App:
 
         left = self._card(split)
         left.grid(row=0, column=0, sticky="nsew", padx=(0, 12))
-        tk.Label(left, text="瓶颈分析（结论 / 依据 / 来源 / 可信度 / 误判条件）",
+        tk.Label(left.inner, text="瓶颈分析（结论 / 依据 / 来源 / 可信度 / 误判条件）",
                  bg=C_CARD, fg=C_TEXT, font=fnt(10, "bold")).pack(anchor="w", padx=PAD_CARD, pady=(12, 4))
-        self.txt_perf_bottle = tk.Text(left, height=8, width=1, bg=C_CARD2, fg=C_TEXT, relief="flat",
+        self.txt_perf_bottle = tk.Text(left.inner, height=8, width=1, bg=C_CARD2, fg=C_TEXT, relief="flat",
                                        font=fnt(9), wrap="char", padx=10, pady=8)
-        sb1 = slim_scroll(left, "vertical", self.txt_perf_bottle.yview)
+        sb1 = slim_scroll(left.inner, "vertical", self.txt_perf_bottle.yview)
         self.txt_perf_bottle.configure(yscrollcommand=sb1.set)
         sb1.pack(side="right", fill="y", padx=(0, PAD_TABLE), pady=(0, 12))
         self.txt_perf_bottle.pack(fill="both", expand=True, padx=PAD_TABLE, pady=(2, 12))
@@ -2349,10 +2662,10 @@ class App:
 
         scard = self._card(right)
         scard.grid(row=0, column=0, sticky="nsew")
-        tk.Label(scard, text="适用场景（初步参考，不能证明具体软件体验）", bg=C_CARD,
+        tk.Label(scard.inner, text="适用场景（初步参考，不能证明具体软件体验）", bg=C_CARD,
                  fg=C_TEXT, font=fnt(9, "bold")).pack(anchor="w", padx=PAD_CARD, pady=(12, 4))
         cols2 = ("name", "fit")
-        self.tree_perf_scene = ttk.Treeview(scard, columns=cols2, show="headings", height=4,
+        self.tree_perf_scene = ttk.Treeview(scard.inner, columns=cols2, show="headings", height=4,
                                             style="Treeview", selectmode="browse")
         self._fit_columns(self.tree_perf_scene, [
             ("name", "场景", 100, 0, "w"), ("fit", "判断", 220, 1.0, "w"),
@@ -2361,7 +2674,7 @@ class App:
         self.tree_perf_scene.tag_configure("z0", background=C_CARD)
         self.tree_perf_scene.tag_configure("z1", background=C_ROW_ALT)
         self.tree_perf_scene.bind("<<TreeviewSelect>>", lambda e: self._perf_scene_detail())
-        self.lbl_perf_scene_detail = tk.Label(scard, text="", bg=C_CARD, fg=C_MUTED,
+        self.lbl_perf_scene_detail = tk.Label(scard.inner, text="", bg=C_CARD, fg=C_MUTED,
                                               font=fnt(9), anchor="w", justify="left",
                                               wraplength=340)
         self.lbl_perf_scene_detail.pack(fill="x", padx=PAD_TABLE, pady=(0, 10))
@@ -3304,20 +3617,20 @@ class App:
         self.set_status("方案报价刷新失败：%s（原价不变）" % msg)
 
     def _plan_card(self, parent, p, accent=C_ACCENT2):
-        card = tk.Frame(parent, bg=C_CARD, highlightbackground=C_BORDER, highlightthickness=1)
-        card.pack(fill="x", pady=(0, 12))
-        tk.Frame(card, bg=accent, height=3).pack(fill="x")
-        inner = tk.Frame(card, bg=C_CARD)
-        inner.pack(fill="x", padx=18, pady=(12, 14))
+        rc = RoundedCard(parent)
+        rc.pack(fill="x", pady=(0, 12))
+        inner = rc.inner
+        body = tk.Frame(inner, bg=C_CARD)
+        body.pack(fill="x", padx=18, pady=(12, 14))
 
-        head = tk.Frame(inner, bg=C_CARD)
+        head = tk.Frame(body, bg=C_CARD)
         head.pack(fill="x")
         tk.Label(head, text=p.get("title", ""), bg=C_CARD, fg=accent,
                  font=fnt(12, "bold")).pack(side="left")
         tk.Label(head, text=p.get("budget", ""), bg=C_CARD2, fg=accent,
                  font=fnt(10, "bold"), padx=12, pady=4).pack(side="right")
 
-        grid = tk.Frame(inner, bg=C_CARD)
+        grid = tk.Frame(body, bg=C_CARD)
         grid.pack(fill="x", pady=(10, 0))
         grid.columnconfigure(0, minsize=84)
         grid.columnconfigure(1, weight=1)
@@ -3338,10 +3651,10 @@ class App:
                 link.bind("<Button-1>", lambda e, u=it["link"]: webbrowser.open(u))
 
         if p.get("note"):
-            note = tk.Label(inner, text=p["note"], bg=C_CARD, fg=C_NOTE, font=fnt(9),
+            note = tk.Label(body, text=p["note"], bg=C_CARD, fg=C_NOTE, font=fnt(9),
                             anchor="w", justify="left", wraplength=760)
             note.pack(fill="x", pady=(8, 0))
-            inner.bind("<Configure>",
+            body.bind("<Configure>",
                        lambda e, l=note: l.configure(wraplength=max(320, e.width - 36)), add="+")
 
     def _update_status_tab(self):

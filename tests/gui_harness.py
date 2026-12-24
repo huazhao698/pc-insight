@@ -25,6 +25,7 @@ import tempfile
 import time
 
 import pytest
+import tkinter as tk
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 for _p in (os.path.join(ROOT, "scripts"), os.path.join(ROOT, "tests")):
@@ -66,10 +67,21 @@ def walk(widget):
             yield x
 
 
+def _cls_match(w, cls):
+    if cls is None:
+        return True
+    if isinstance(w, cls):
+        return True
+    # 自绘圆角按钮 RButton 兼容旧测试按 tk.Button 查找/invoke 的口径
+    if cls is tk.Button and isinstance(w, A.RButton):
+        return True
+    return False
+
+
 def by_text(parent, needle, cls=None):
     """按控件文字找控件（包含匹配），可选限定类型"""
     for w in walk(parent):
-        if cls is not None and not isinstance(w, cls):
+        if not _cls_match(w, cls):
             continue
         try:
             t = w.cget("text")
@@ -81,7 +93,7 @@ def by_text(parent, needle, cls=None):
 
 
 def of_type(parent, cls):
-    return [w for w in walk(parent) if isinstance(w, cls)]
+    return [w for w in walk(parent) if _cls_match(w, cls)]
 
 
 def toplevel(root, title=None):
