@@ -15,7 +15,9 @@
 ### 实测（本机 2026-12-25）
 
 - 全量单测 **676 passed + 20 subtests passed**（约 71s，0 跳过）；本轮无新增用例。
-- 双构建与装机自检见下方「产物与发版」回填。
+- 双构建：`PCInsight.exe` 12,953,329 B / SHA256 `50F246FAF0D8F44C129A4CF012DF6EC538CFA0C7F81F2A50088C7403C3EBBDB9`；`PCInsight-Setup.exe` 23,085,647 B / SHA256 `F42C072862714BA1687272EBDBC974F823AA453FDDA4E385B3DA13C1571B8DA1`；FileVersion 2.6.20.0。
+- 装机版 `--version` 打印 `v2.6.20`，`--selftest` exit=0，`ok=true`，报告 68,743 字符，硬件库 34 记录；装机件与发布件逐字节一致，桌面快捷方式指向 `D:\PCInsight\PCInsight.exe`，备份保留两代（第二十七次 v2.6.19、第二十八次 v2.6.20），第二十六次 v2.6.18 已删。
+- 提交 `fffd0ac`（11 文件，+57 / −38），SSH 推送 main 成功（`2c61c9d..fffd0ac`），CI run `51746277583` `completed / success`；Release v2.6.20 已发布并成为 latest，远端 digest 与本地逐字节一致。
 
 ### 已知边界
 
