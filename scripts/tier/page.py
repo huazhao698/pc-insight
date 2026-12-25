@@ -13,7 +13,7 @@ import os
 import sys
 import threading
 import tkinter as tk
-from tkinter import ttk, simpledialog, messagebox
+from tkinter import ttk, simpledialog
 import tkinter.font as tkfont
 
 from . import data as tier_data

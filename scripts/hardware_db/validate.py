@@ -1,7 +1,6 @@
 # -*- coding: utf-8 -*-
 """硬件记录校验：不依赖第三方 jsonschema，规则与 docs/hardware_schema.md 对应。"""
 import re
-from datetime import datetime
 
 CATEGORIES = {"cpu", "gpu", "motherboard", "ram", "storage", "psu", "cooler", "case"}
 CONFIDENCE = {"high", "medium", "low"}

@@ -7,13 +7,13 @@
   - 识别不到就显示"未检测到/未提供"，不猜成某个具体型号；
   - 开发者本机经验隔离在 data/host_notes.json，条件不匹配时不出现。
 """
-import json, os, html, datetime, webbrowser, sys, re, tempfile
+import json, os, html, webbrowser, sys, re, tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from core.contract import (
     normalize_config, pick_gpu, gpu_name, gpu_profile, gpu_short,
     cpu_profile, cpu_power_estimate, ram_profile, ram_type_name, ram_speed,
-    platform_mature, host_notes, set_host_notes_path, get_logger, vram_gb,
+    host_notes, set_host_notes_path, get_logger, vram_gb,
 )
 from core.budget import budget_limit, plan_total, filter_plans, money
 from report import ReportServices, render_report
@@ -406,8 +406,6 @@ def gen_upgrade_plan(cfg, prices, psu_watt, budget="不设限", usage="纯游戏
     g5060 = _mk("显卡", "RTX 5060 8G", *_price_of(prices, "显卡", "RTX 5060 8G"))
     g5060ti = _mk("显卡", "RTX 5060 Ti 8G", *_price_of(prices, "显卡", "RTX 5060 Ti 8G"))
     g5060ti16 = _mk("显卡", "RTX 5060 Ti 16G", *_price_of(prices, "显卡", "RTX 5060 Ti 16G"))
-    g5070 = _mk("显卡", "RTX 5070 12G", *_price_of(prices, "显卡", "RTX 5070 12G"))
-    g9070 = _mk("显卡", "RX 9070 16G", *_price_of(prices, "显卡", "RX 9070 16G"))
 
     def add(title, items, note):
         if not items:

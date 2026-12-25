@@ -12,7 +12,6 @@ import gzip
 import html as html_mod
 import io
 import re
-import json
 import threading
 import time
 from datetime import datetime

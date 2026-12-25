@@ -21,6 +21,8 @@ import urllib.request
 from urllib.parse import quote
 from datetime import datetime
 
+from core.contract import log_exception
+
 CPU_BASE = "https://www.cpubenchmark.net/cpu.php?cpu=%s"
 GPU_BASE = "https://www.videocardbenchmark.net/gpu.php?gpu=%s"
 GPU_LIST = "https://www.videocardbenchmark.net/gpu_list.php"
@@ -271,6 +273,7 @@ def save(cache, directory=None):
         os.replace(tmp, path)
         return path
     except Exception:
+        log_exception("基准在线缓存写入失败：%s" % path)
         return None
 
 

@@ -1,4 +1,4 @@
-# 构建与恢复说明（v2.6.16 安装版）
+# 构建与恢复说明（v2.6.17 安装版）
 
 ## 环境
 
@@ -40,7 +40,7 @@ powershell -ExecutionPolicy Bypass -File .\build_installer.ps1
 # 产物：release\<Tag>\PCInsight-Setup.exe
 ```
 
-参数：`-Tag`（默认 `v2.6.16`）决定输出目录，`-Name`（默认 `PCInsight`）决定主程序文件名。
+参数：`-Tag`（默认 `v2.6.17`）决定输出目录，`-Name`（默认 `PCInsight`）决定主程序文件名。
 
 两个构建脚本都必须保存为 **UTF-8 with BOM**：内含中文注释与中文提示，Windows PowerShell 5.1 会把无 BOM 的 UTF-8 当 ANSI（GBK）解码，字符串引号被吃掉后直接报 `The string is missing the terminator`。改用 `pwsh` 时不报错，但只要还有人用 5.1 就得带 BOM。
 
@@ -54,8 +54,8 @@ powershell -ExecutionPolicy Bypass -File .\build.ps1 -Tag repro-check
 
 ## 版本资源
 
-`assets/version_info.txt`：FileVersion / ProductVersion = `2.6.16.0`，ProductName = `电脑智评 PCInsight`，FileDescription = `电脑智评 PCInsight V2.6.16（界面质感重构：暖色低对比主题、真圆角药丸按钮与卡片浮层阴影，导航与状态标签圆角统一）`，OriginalFilename = `PCInsight.exe`。
-构建后可用 `(Get-Item .\release\v2.6.16\PCInsight.exe).VersionInfo` 核对。该文件保持无 BOM（PyInstaller 按 UTF-8 解析，加了 BOM 反而可能污染首行）。
+`assets/version_info.txt`：FileVersion / ProductVersion = `2.6.17.0`，ProductName = `电脑智评 PCInsight`，FileDescription = `电脑智评 PCInsight V2.6.17（内部加固：缓存写盘失败补日志，静态清理未用导入与死代码）`，OriginalFilename = `PCInsight.exe`。
+构建后可用 `(Get-Item .\release\v2.6.17\PCInsight.exe).VersionInfo` 核对。该文件保持无 BOM（PyInstaller 按 UTF-8 解析，加了 BOM 反而可能污染首行）。
 
 ## 安装包结构
 
@@ -70,7 +70,7 @@ powershell -ExecutionPolicy Bypass -File .\build.ps1 -Tag repro-check
 静默安装与卸载自检：
 
 ```powershell
-Start-Process -Wait .\release\v2.6.16\PCInsight-Setup.exe -ArgumentList '--silent','--dir','D:\PCInsight','--no-launch'
+Start-Process -Wait .\release\v2.6.17\PCInsight-Setup.exe -ArgumentList '--silent','--dir','D:\PCInsight','--no-launch'
 wscript "D:\PCInsight\uninstall_launcher.vbs" -Silent -KeepData
 ```
 

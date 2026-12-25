@@ -10,7 +10,6 @@
 本模块只做读取与文本生成，不写文件、不改价格数值。
 """
 import json
-import os
 import unicodedata
 
 # 价格性质：从"最接近成交"到"最不可靠"排序，多记录命中时优先取前者

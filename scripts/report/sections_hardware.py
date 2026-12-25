@@ -67,7 +67,7 @@ def game_section(model):
         game_note = ("注：帧率为按显卡档位给出的估算区间（非实测），不同游戏/驱动/画质差异较大；"
                      "未识别或核显平台不提供估算。")
     else:
-        game_rows = f"""
+        game_rows = """
               <tr><td><b>—</b></td><td class="num">无法估算</td>
                   <td class="dim">显卡型号未收录</td><td class="dim">请提供具体型号或实测帧率</td></tr>"""
         game_note = "注：当前显卡型号不在知识库内，无法给出帧率估算，不做猜测。"

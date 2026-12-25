@@ -2,7 +2,6 @@
 """从正式库导出可审阅的来源清单与初始数据清单（Markdown + CSV）。"""
 import os
 import sqlite3
-import sys
 
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DB = os.path.join(BASE, "data", "hardware.db")

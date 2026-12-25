@@ -1,3 +1,31 @@
+## v2.6.17（内部加固：缓存写盘失败补日志 + 静态清理未用导入与死代码）- 2026-12-25
+
+### 起因
+
+深度自检（异常静默捕获审计 + 静态检查 + 同类开源对标）后收口 P0 质量加固。本轮不做新功能、不动价格口径、不碰界面与数据模型，只修两处被静默吞掉的写盘失败，并清理无引用的导入与死代码。
+
+### 改动
+
+- 异常日志补齐：
+  - `scripts/bench_live.py`：在线基准缓存 `save()` 写盘失败由静默 `return None` 改为先 `log_exception(...)` 记录再返回，缓存写入异常不再被吞掉。
+  - `scripts/app.py`：实时行情缓存 `_save_live_cache()` 写盘失败由 `pass` 改为 `LOG.debug(..., exc_info=True)`，保留堆栈便于排查。
+- 静态清理（pyflakes 核对，零行为变化）：
+  - 删除 12 个文件中确认无引用的标准库导入（`json / os / sys / datetime / scrolledtext / messagebox` 等）与两条未被引用的局部死赋值、一处无占位符的 f-string 前缀。
+  - 保留项经复核后不动：`build_report` 再导出给 `app.py` 调用的 `ram_type_name / ram_speed`；`benchmark_import` 包副作用导入；评分敏感模块 `perf_eval` 内两个未读局部变量；`app.py` 内几处边际收益低的敏感死局部。
+- 治理文档：新增 `CONTRIBUTING.md`（开发环境、自测、口径、提交约定）、`SECURITY.md`（安全策略与上报范围）、`.github/PULL_REQUEST_TEMPLATE.md`；README 参与贡献段改为链接到这两份文档。
+- 版本号 2.6.17 同步 `scripts/app.py`、`installer/installer.py`、两份 `assets/version_info*.txt`、`build.ps1` / `build_installer.ps1`、`.github/ISSUE_TEMPLATE/bug_report.yml`、README、CHANGELOG、BUILD.md、启动问题说明。
+
+### 实测（本机 2026-12-25）
+
+- 全量单测 **665 passed + 20 subtests passed**（约 68s，复跑 0 跳过；首轮偶发 1 个 skip 复跑即消，属已知偶发）。
+- 双构建：`PCInsight.exe` 12,950,202 B / SHA256 `2CEC40483F9AA34B6FB2C7A07D040C93498B2ABDD19DEC9D49224D2A1E3F1397`；`PCInsight-Setup.exe` 23,082,751 B / SHA256 `F8DFB03E50F2DFF05CBFB2293940ACD3AB9530F430EA77632EB29736898FFD08`；FileVersion 2.6.17.0。
+- 装机版 `--version` 打印 `v2.6.17`，`--selftest` exit=0，`ok=true`，报告 63,428 字符，硬件库 34 记录 / 21 基准；装机件与发布件逐字节一致，桌面快捷方式指向 `D:\PCInsight\PCInsight.exe`。
+
+### 已知边界
+
+- 本轮未纳入：真实本地压测、历史跑分对比、P2 阶段 `app.py` 拆包、是否引入第三方依赖（如 psutil）——均留作后续独立迭代。
+- 既有边界不变：电商实时价依赖本机已登录浏览器，验证码 / 登录态过期当场停止不伪造价格；GitHub 匿名 API 限流 403 不改代码；ttk 原生控件内部无法圆角，阴影为分层矩形模拟。
+
 ## v2.6.16（界面质感重构：暖色低对比主题 + 真圆角药丸按钮 + 卡片浮层阴影）- 2026-12-24
 
 ### 起因

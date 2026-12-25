@@ -262,7 +262,7 @@ def _save_live_cache(data):
         with open(LIVE_CACHE, "w", encoding="utf-8") as f:
             json.dump(data, f, ensure_ascii=False)
     except Exception:
-        pass
+        LOG.debug("实时行情缓存写入失败", exc_info=True)
 
 
 def apply_live_prices(prices, live):
@@ -580,13 +580,13 @@ def generate_and_open(cfg, prices, periphs, budget="不设限", usage="纯游戏
 try:
     import tkinter as tk
     import tkinter.font as tkfont
-    from tkinter import ttk, scrolledtext, messagebox
+    from tkinter import ttk, messagebox
     HAS_TK = True
 except Exception:
     HAS_TK = False
 
 # ================= 视觉主题 =================
-VERSION = "v2.6.16"
+VERSION = "v2.6.17"
 APP_NAME    = "电脑智评"
 APP_NAME_EN = "PCInsight"
 APP_TAGLINE = "配置评测 · 硬件天梯 · 升级方案"

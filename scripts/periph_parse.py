@@ -100,7 +100,6 @@ def _auto_score(base, spec, status):
     """按可读规格给一个保守默认分，用户可在界面里改。"""
     if status == "已退役/备用":
         return 4.0
-    s = spec.lower()
     watt = 0
     m = re.search(r"(\d{3,4})\s*W", spec, re.IGNORECASE)
     if m:
