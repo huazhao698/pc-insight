@@ -586,7 +586,7 @@ except Exception:
     HAS_TK = False
 
 # ================= 视觉主题 =================
-VERSION = "v2.6.17"
+VERSION = "v2.6.18"
 APP_NAME    = "电脑智评"
 APP_NAME_EN = "PCInsight"
 APP_TAGLINE = "配置评测 · 硬件天梯 · 升级方案"
@@ -639,22 +639,22 @@ PALETTES = {
     },
     "light": {
         "BG": "#f5f3f0", "PANEL": "#f0eeea", "CARD": "#fffdfb", "CARD2": "#f1eee9",
-        "BORDER": "#e4ddd3", "TEXT": "#2c2823", "MUTED": "#5d564d", "SUBTLE": "#7c7367",
-        "ACCENT": "#6882d4", "ACCENT2": "#b87a2c", "GREEN": "#2f896a", "RED": "#c0473d",
+        "BORDER": "#e4ddd3", "TEXT": "#2c2823", "MUTED": "#5d564d", "SUBTLE": "#736a5f",
+        "ACCENT": "#596fb7", "ACCENT2": "#936128", "GREEN": "#287659", "RED": "#c0473d",
         "HEADER": "#f0eeea", "BAR": "#f4f1ec", "ROW_ALT": "#f7f4ef",
         "HEADER_TITLE": "#2c2823", "ON_ACCENT": "#ffffff",
-        "ACCENT_HOV": "#5872c7", "GHOST_BG": "#f1eee9", "GHOST_HOV": "#e9e3da",
+        "ACCENT_HOV": "#4f63ab", "GHOST_BG": "#f1eee9", "GHOST_HOV": "#e9e3da",
         "SOFT_BG": "#e8eefb", "SOFT_HOV": "#dae3f7",
         "DANGER_BG": "#fbeae7", "DANGER_HOV": "#f6d8d3",
         "SEL_BG": "#d9e2f6", "SEL_FG": "#2c2823",
         "TH_BG": "#f1eee9", "TH_FG": "#5d564d", "TH_HOV": "#e9e3da",
         "TAB_BG": "#f1eee9", "TAB_SEL": "#fffdfb", "TAB_HOV": "#e9e3da",
         "CAT_ROW": "#efebe3", "FLAT": "#564f45", "MID": "#4a6bc2",
-        "FAINT": "#867d71", "FAINT2": "#7d7468", "HINT": "#80776a",
+        "FAINT": "#736b61", "FAINT2": "#6b6359", "HINT": "#6e665b",
         "TIP_BG": "#fffdfb", "TOAST_BG": "#fffdfb", "NAVBOX_BORDER": "#e9e3da",
         "TEXT_SOFT": "#3e3831", "NOTE": "#675f55", "DETAIL_KEY": "#6c6357",
-        "LIST_SEL": "#d3def5", "DISABLED_FG": "#8d8477",
-        "NAV_HOV": "#f1eee9", "NAV_ACT": "#e8edfa", "NAV_ACT_BAR": "#6882d4",
+        "LIST_SEL": "#d3def5", "DISABLED_FG": "#7a7266",
+        "NAV_HOV": "#f1eee9", "NAV_ACT": "#e8edfa", "NAV_ACT_BAR": "#596fb7",
         "CARD_HOV": "#f7f4ef", "ROW_HOV": "#f0f3fa", "LINE": "#e6e0d5",
         "HEAD_LINE": "#e4ddd3", "SHADOW": "#e2dccf",
     },
@@ -4490,7 +4490,9 @@ CPU: {cpu.get('name','')} ({cpu.get('cores',0)}核{cpu.get('threads',0)}线程)
             self.toast("%s 的状态来自检测结果，不能手改（可在外设里登记实际型号）" % part, "warn")
             return
         cur = self.periphs[idx]
-        menu = tk.Menu(self.root, tearoff=0)
+        menu = tk.Menu(self.root, tearoff=0, bg=C_CARD2, fg=C_TEXT,
+                       activebackground=C_ACCENT, activeforeground=C_ON_ACCENT,
+                       bd=0, font=fnt(9))
         for state in page_actions.PART_STATES:
             menu.add_command(
                 label=state,
