@@ -26,7 +26,7 @@ Windows 本机硬件检测与配置评测工具：一键读取 CPU / 显卡 / �
 | `PCInsight.exe` | 免安装，双击即用，可放任意目录 | 12.4 MB | `50f246faf0d8f44c` | **[下载单文件 exe](https://github.com/huazhao698/pc-insight/releases/latest/download/PCInsight.exe)** |
 
 - 上面两个链接始终指向 **最新一次发布**，不必回来看版本号。
-- 想核对完整哈希或看历史版本：[Releases 页面](https://github.com/huazhao698/pc-insight/releases) 每个附件下都公布了 64 位 SHA256。
+- 想核对完整哈希：[Releases 页面](https://github.com/huazhao698/pc-insight/releases) 当前版本附件下公布了 64 位 SHA256。
 - 未做代码签名，首次运行 Windows SmartScreen 可能提示「未知发布者」，选择「更多信息 → 仍要运行」即可；源码在本仓库，可自行核对后从源码运行。
 - 从旧版升级：装了 v2.6.9 及以上可直接用程序内「检查更新」原地升级（支持断点续传，慢网也能续着下完）；也可以直接覆盖安装新版。本机数据（缓存、登录态、价格历史）保留在 `%APPDATA%\pc_config_helper`，不会丢失。
 
