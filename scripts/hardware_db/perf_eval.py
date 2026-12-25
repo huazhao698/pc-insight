@@ -287,7 +287,8 @@ def _ram_info(cfg):
 def _storage_info(cfg):
     disks = (cfg or {}).get("disks") or []
     if not disks:
-        return {"type": None, "count": 0}
+        return {"type": None, "count": 0, "model": None, "health": None,
+                "op_status": None, "volumes": [], "tight": None}
     bus = (disks[0].get("bus_type") or "").upper()
     media = (disks[0].get("media_type") or "").upper()
     if "HDD" in media:
@@ -298,7 +299,21 @@ def _storage_info(cfg):
         t = "SATA SSD"
     else:
         t = "未知"
-    return {"type": t, "count": len(disks), "model": disks[0].get("model")}
+    health = next(((d.get("health") or "").strip() for d in disks
+                   if (d.get("health") or "").strip() and d.get("health") != "未知"), None)
+    op_status = next(((d.get("op_status") or "").strip() for d in disks
+                      if (d.get("op_status") or "").strip()), None)
+    volumes = []
+    for p in (cfg or {}).get("partitions") or []:
+        size, free = p.get("size_gb"), p.get("free_gb")
+        if isinstance(size, (int, float)) and size > 0 and isinstance(free, (int, float)):
+            free = max(float(free), 0.0)
+            volumes.append({"drive": p.get("drive"), "size_gb": float(size),
+                            "free_gb": free, "free_pct": round(100.0 * free / size, 1)})
+    tight = min(volumes, key=lambda v: v["free_pct"]) if volumes else None
+    return {"type": t, "count": len(disks), "model": disks[0].get("model"),
+            "health": health, "op_status": op_status,
+            "volumes": volumes, "tight": tight}
 
 
 def _vram_gb(vb):
@@ -552,6 +567,53 @@ def evaluate_config(path, cfg, usage=None, resolution="2560×1440", live=None):
         rules.append(_rule("storage_unknown", "存储类型未知", "unknown", "info",
                            "检测结果没有可识别的磁盘类型，无法判断存储瓶颈。", ["disks 为空或类型未知"],
                            [], "unknown", ["需重新检测磁盘"]))
+
+    # 8b) 磁盘健康度（来自系统存储报告，本机检测，不替代 SMART 细项）
+    health = storage.get("health")
+    if health in ("Unhealthy", "Failed", "Degraded"):
+        rules.append(_rule("storage_health_bad", "磁盘健康度异常，建议先备份", "inferred", "high",
+                           "系统存储报告该盘健康度为异常，存在掉盘或数据损坏风险；在更换/备份前不宜把重要数据只存这一块盘。",
+                           ["健康度：%s%s" % (health, "（%s）" % (storage.get("model") or "未命名"))],
+                           [], "medium",
+                           ["健康度为系统聚合结果，不等同具体 SMART 重映射/坏道项；建议重启或换检测工具复核"]))
+    elif health == "Warning":
+        rules.append(_rule("storage_health_warn", "磁盘健康度提示警告", "inferred", "medium",
+                           "系统存储报告该盘处于警告状态，建议尽早备份重要数据并留意后续是否转为异常。",
+                           ["健康度：%s%s" % (health, "（%s）" % (storage.get("model") or "未命名"))],
+                           [], "medium",
+                           ["警告可能源于磨损或介质预警，具体程度需结合 SMART 通电/重映射项判断"]))
+    elif health == "Healthy":
+        rules.append(_rule("storage_health_ok", "磁盘健康度报告正常", "inferred", "info",
+                           "系统存储报告该盘健康度正常，未发现健康度层面的告警。",
+                           ["健康度：Healthy" + ("（%s）" % (storage.get("model") or "未命名"))],
+                           [], "medium", ["健康度正常不代表无隐患，仍建议定期备份重要数据"]))
+    else:
+        rules.append(_rule("storage_health_unknown", "磁盘健康度未知", "unknown", "info",
+                           "检测结果没有可读的磁盘健康度，无法判断健康状态。",
+                           ["disks 缺少 health 字段或为未知"], [], "unknown",
+                           ["健康度需系统存储接口上报，未取得时不臆断为正常或异常"]))
+
+    # 8c) 分区剩余空间利用率（取最紧的固定盘分区）
+    tight = storage.get("tight")
+    if tight:
+        drive = tight.get("drive") or "分区"
+        space_txt = "%s：剩余 %.1f GB / 共 %.1f GB（%.1f%% 空闲）" % (
+            drive, tight["free_gb"], tight["size_gb"], tight["free_pct"])
+        if tight["free_pct"] < 15 or tight["free_gb"] < 15:
+            rules.append(_rule("storage_space_low", "系统盘/常用盘剩余空间偏紧", "inferred", "medium",
+                               "最紧的固定盘分区空闲不足 15% 或不足 15GB，系统更新、临时文件与大型软件缓存可能受影响，建议清理或扩容。",
+                               [space_txt], [], "medium",
+                               ["单分区占满不等于整机空间不足；仓库盘偏满一般不影响系统流畅度"]))
+        else:
+            rules.append(_rule("storage_space_ok", "各固定盘分区剩余空间充足", "inferred", "info",
+                               "最紧的固定盘分区空闲占比与剩余容量均在安全区间，没有空间层面的明显短板。",
+                               [space_txt], [], "medium",
+                               ["剩余空间充足不等于写入速度或健康度良好，仍需关注盘体老化"]))
+    else:
+        rules.append(_rule("storage_space_unknown", "分区剩余空间未知", "unknown", "info",
+                           "检测结果没有可用的分区容量/剩余空间，无法判断空间是否偏紧。",
+                           ["partitions 为空或缺 size_gb/free_gb"], [], "unknown",
+                           ["未取得分区容量时不臆断为充足或偏紧"]))
 
     # 9) 显存（按用途和分辨率，仅规格推断）
     vram = gpu_info["vram_gb"]

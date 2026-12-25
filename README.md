@@ -14,16 +14,16 @@
 
 Windows 本机硬件检测与配置评测工具：一键读取 CPU / 显卡 / 内存 / 主板 / 硬盘 / 显示器，给出 12 项分项评分与升级建议，内置六类硬件天梯、7 类 41 项 DIY 行情（含电源）与价格快照，可导出完整 HTML 报告。全部在本机运行、不上传数据；淘宝 / 京东比价是可选的本地登录，凭据只留在本机。
 
-> 版本 **v2.6.18** · 许可证 **GPL-3.0** · 平台 **Windows 10 / 11（x64）** · 运行时只用 Python 标准库
+> 版本 **v2.6.19** · 许可证 **GPL-3.0** · 平台 **Windows 10 / 11（x64）** · 运行时只用 Python 标准库
 
 ## 下载最新版
 
-当前最新版 **v2.6.18**（第 26 次构建 · 2026-12-25，浅色主题文字可读性优化：次级灰字与语义色加深至 WCAG 达标）。两个文件任选其一，都是同一个程序：
+当前最新版 **v2.6.19**（第 27 次构建 · 2026-12-25，磁盘健康度与分区剩余空间接入评测规则）。两个文件任选其一，都是同一个程序：
 
 | 文件 | 适合谁 | 大小 | SHA256（前 16 位） | 下载 |
 | --- | --- | --- | --- | --- |
-| `PCInsight-Setup.exe` | 首次安装，带开始菜单与卸载项 | 22.0 MB | `349f8046b688395c` | **[下载安装包](https://github.com/huazhao698/pc-insight/releases/latest/download/PCInsight-Setup.exe)** |
-| `PCInsight.exe` | 免安装，双击即用，可放任意目录 | 12.3 MB | `be1f6b25111123a7` | **[下载单文件 exe](https://github.com/huazhao698/pc-insight/releases/latest/download/PCInsight.exe)** |
+| `PCInsight-Setup.exe` | 首次安装，带开始菜单与卸载项 | 22.0 MB | `874d8035001105f8d` | **[下载安装包](https://github.com/huazhao698/pc-insight/releases/latest/download/PCInsight-Setup.exe)** |
+| `PCInsight.exe` | 免安装，双击即用，可放任意目录 | 12.4 MB | `209ab6ee233957b0` | **[下载单文件 exe](https://github.com/huazhao698/pc-insight/releases/latest/download/PCInsight.exe)** |
 
 - 上面两个链接始终指向 **最新一次发布**，不必回来看版本号。
 - 想核对完整哈希或看历史版本：[Releases 页面](https://github.com/huazhao698/pc-insight/releases) 每个附件下都公布了 64 位 SHA256。
@@ -47,15 +47,15 @@ Windows 本机硬件检测与配置评测工具：一键读取 CPU / 显卡 / �
 
 | 指标 | 数值 | 说明 |
 | --- | --- | --- |
-| 发行版本 | v2.6.18（浅色主题文字可读性优化：次级灰字与语义色加深至 WCAG 达标 · 第 26 次构建 2026-12-25） | 单 EXE + 安装包，未做代码签名；下载入口见 [下载最新版](#下载最新版) |
-| 代码规模 | 91 个 Python 文件 · 26,272 行 | `scripts/` 45 个 16,867 行 + `tests/` 45 个 9,035 行 + 安装器 370 行 |
-| 测试 | 665 条用例 + 20 个子测试 · 36 个测试文件 | CI：Windows + Python 3.12，含干净克隆门禁 |
+| 发行版本 | v2.6.19（磁盘健康度与分区剩余空间接入评测规则 · 第 27 次构建 2026-12-25） | 单 EXE + 安装包，未做代码签名；下载入口见 [下载最新版](#下载最新版) |
+| 代码规模 | 92 个 Python 文件 · 26,469 行 | `scripts/` 45 个 16,931 行 + `tests/` 46 个 9,168 行 + 安装器 370 行 |
+| 测试 | 676 条用例 + 20 个子测试 · 37 个测试文件 | CI：Windows + Python 3.12，含干净克隆门禁 |
 | 硬件天梯 | 6 类 2116 行 | CPU 509 / 显卡 513 / 主板 406 / 内存 289 / 电源 249 / 散热器 150 |
 | 实时行情 | 7 类 41 项 | 显卡 10 / CPU 12 / 内存 5 / 固态 3 / **电源 5** / 风冷 4 / 二手 2；30 项带已核实 ZOL 详情页可后台实时刷新，另 7 项有太平洋对照价；登录淘宝 / 京东后可再抓 39 项目标的当日实时零售价（二手两档走闲鱼口径，不抓电商） |
 | 价格快照 | 609 条 | 2026-12-13 采集，页面明确标注「非实时」；展示时并入本机电商实时价与本机行情库（同日电商价优先） |
-| 发行包 | 安装包 22.0 MB · 免安装 12.3 MB | 64 位 SHA256 随每个 Release 附件公布，下载后可比对 |
+| 发行包 | 安装包 22.0 MB · 免安装 12.4 MB | 64 位 SHA256 随每个 Release 附件公布，下载后可比对 |
 | 运行时依赖 | 0 | 仅 Python 标准库 + 系统自带 PowerShell；比价登录复用系统 Edge |
-| 提交 | 61 次（单作者） | 截至 2026-12-25；`main` 分支保护：必需 CI 检查通过 |
+| 提交 | 62 次（单作者） | 截至 2026-12-25；`main` 分支保护：必需 CI 检查通过 |
 
 ## 功能
 
@@ -68,7 +68,7 @@ Windows 本机硬件检测与配置评测工具：一键读取 CPU / 显卡 / �
 | 装机进度 | 按使用状态（使用中 / 在役 / 已装机 / 待装机 / 已退役 / 备用）给部件打色标，一眼看出还差什么；外设条目可点「设置状态」或双击直接改状态并写盘（系统检测件只读），点色标可按状态筛选，可导出 CSV |
 | 硬件数据库 | 本机硬件库，CPU / GPU 规格与基准成绩分表存储，支持检索、匹配本机配置、比较选中成绩、复制选中型号、导出结果 CSV |
 | 硬件天梯 | CPU / 显卡 / 主板 / 内存 / 电源 / 散热器六类榜单，搜索、联动对比、我的收藏、目标价提醒；价格 / 基线 / 30天低三列紧跟型号，价格单元格自带性质标签；价格按「本机电商实时价 > 本机行情库 > 随包快照」合并，不是死数据。可导出当前榜单 CSV（型号列用全名不截断）、复制选中型号，双击行直接跳行情页按型号比价（带厂商前缀会自动按短名再匹配） |
-| 性能评测 | CPU / GPU 分项目成绩与相对位置（样本数、超过比例、与最佳差距、可信度），规则型瓶颈分析逐条给出结论、依据、来源与可能误判；右上「联网刷新基准」用 PassMark 公开汇总值刷新同一批样本型号（13 个，约 20 秒），页内标注基准库日期、在线刷新时间与失败清单；「复制结论」把摘要、完整度、分项、瓶颈与适用场景拼成文本 |
+| 性能评测 | CPU / GPU 分项目成绩与相对位置（样本数、超过比例、与最佳差距、可信度），规则型瓶颈分析逐条给出结论、依据、来源与可能误判；瓶颈项覆盖内存容量/通道/频率、磁盘类型、**磁盘健康度与分区剩余空间**、显存与分辨率等；右上「联网刷新基准」用 PassMark 公开汇总值刷新同一批样本型号（13 个，约 20 秒），页内标注基准库日期、在线刷新时间与失败清单；「复制结论」把摘要、完整度、分项、瓶颈与适用场景拼成文本 |
 | 报告 | 一键生成离线可看的 HTML 评测报告，含雷达图、功耗与帧率预估、方案与行情出处 |
 
 ## 界面预览
@@ -247,7 +247,7 @@ powershell -ExecutionPolicy Bypass -File build_installer.ps1   # release\<版本
 python -m pytest tests -q
 ```
 
-当前基线：**665 passed / 20 subtests**（36 个测试文件，约 68 秒）。20 个 subtests 来自 `tests/test_universal.py` 的 `unittest` 子测试，单独计数，不并入 passed。测试覆盖缺价口径、价格性质门禁、桥接表、型号匹配、报告章节顺序、GUI 隔离读写，以及升级方案的插槽校验与在线基准/在线比价的取数路径。
+当前基线：**676 passed / 20 subtests**（37 个测试文件，约 70 秒）。20 个 subtests 来自 `tests/test_universal.py` 的 `unittest` 子测试，单独计数，不并入 passed。测试覆盖缺价口径、价格性质门禁、桥接表、型号匹配、报告章节顺序、GUI 隔离读写，以及升级方案的插槽校验、在线基准/在线比价取数路径与磁盘健康度/剩余空间规则。
 
 每次 push 与 PR 都会在 GitHub Actions（Windows + Python 3.12）上跑同一套用例（`.github/workflows/tests.yml`），并额外校验两件事：干净克隆里没有 `data/hardware.db` 与私有配置；跑完也不会在仓库里留下 `data/hardware.db`、不改动任何被跟踪文件。
 
@@ -320,12 +320,12 @@ GNU General Public License v3.0，见 [LICENSE](LICENSE)。衍生作品须同样
 
 **PCInsight** is a local Windows hardware inspection and review tool. It detects CPU, GPU, memory, mainboard, storage and display, scores 12 categories, suggests upgrades against your budget and use case, and ships with six hardware tier lists, DIY price snapshots and a full offline HTML report.
 
-- Download the latest build: [PCInsight.exe](https://github.com/huazhao698/pc-insight/releases/latest/download/PCInsight.exe) (single file, 12.3 MB) · [PCInsight-Setup.exe](https://github.com/huazhao698/pc-insight/releases/latest/download/PCInsight-Setup.exe) (installer, 22.0 MB).
+- Download the latest build: [PCInsight.exe](https://github.com/huazhao698/pc-insight/releases/latest/download/PCInsight.exe) (single file, 12.4 MB) · [PCInsight-Setup.exe](https://github.com/huazhao698/pc-insight/releases/latest/download/PCInsight-Setup.exe) (installer, 22.0 MB).
 - Install: download `PCInsight-Setup.exe` from [Releases](https://github.com/huazhao698/pc-insight/releases/latest) and pick a directory (default `D:\PCInsight`). Upgrading is a plain overwrite install — local data under `%APPDATA%\pc_config_helper` is kept.
 - From source: `python -m pip install -r requirements.txt`, then `python scripts\app.py` (Windows + Python 3.12).
 - Build: `build.ps1` for the exe, `build_installer.ps1` for the installer (see `BUILD.md`).
 - Price semantics: tier cells look like `334 元·参考` (`参考` media reference, `店铺` retail listing, `成交` recorded deal, `待核` unverified source); the HTML report only shows a confirmed nature when the record carries valid structured fields, otherwise `性质未标注`. Missing prices show `—`, never `¥0` or an estimate. Full rules: [docs/price-semantics.md](docs/price-semantics.md).
 - Principles: scores come only from public benchmarks or real measurements; missing data is shown as unknown; nothing is uploaded.
-- Tests: `python -m pytest tests -q` — 665 passed / 20 subtests. Every push and pull request runs the same suite on Windows + Python 3.12 via GitHub Actions, including a check that a clean clone carries no local database and that the run leaves the worktree untouched.
+- Tests: `python -m pytest tests -q` — 676 passed / 20 subtests. Every push and pull request runs the same suite on Windows + Python 3.12 via GitHub Actions, including a check that a clean clone carries no local database and that the run leaves the worktree untouched.
 - Screenshots in `docs/screenshots/` are rendered from the demo config in `tests/support.py` (`CONFIGS["D"]`), not from anyone's real machine.
 - License: GPL-3.0.
