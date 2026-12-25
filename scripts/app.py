@@ -586,7 +586,7 @@ except Exception:
     HAS_TK = False
 
 # ================= 视觉主题 =================
-VERSION = "v2.6.19"
+VERSION = "v2.6.20"
 APP_NAME    = "电脑智评"
 APP_NAME_EN = "PCInsight"
 APP_TAGLINE = "配置评测 · 硬件天梯 · 升级方案"
@@ -849,7 +849,6 @@ class SlimScroll(tk.Canvas):
     # ---- 绘制 ----
     def _geom(self):
         total = self.winfo_height() if self.orient == "vertical" else self.winfo_width()
-        t = self.THICK
         pad = 2
         start = (total - 2 * pad) * self.first
         end = (total - 2 * pad) * self.last
@@ -3307,7 +3306,6 @@ class App:
                         pass
             if bits:
                 txt += " ｜ " + " / ".join(bits)
-        ref = it.get("zol_ref")
         xc = it.get("cross")
         if isinstance(xc, dict) and xc.get("price") not in (None, ""):
             try:
@@ -4489,7 +4487,6 @@ CPU: {cpu.get('name','')} ({cpu.get('cores',0)}核{cpu.get('threads',0)}线程)
         if idx is None:
             self.toast("%s 的状态来自检测结果，不能手改（可在外设里登记实际型号）" % part, "warn")
             return
-        cur = self.periphs[idx]
         menu = tk.Menu(self.root, tearoff=0, bg=C_CARD2, fg=C_TEXT,
                        activebackground=C_ACCENT, activeforeground=C_ON_ACCENT,
                        bd=0, font=fnt(9))
@@ -4754,7 +4751,6 @@ CPU: {cpu.get('name','')} ({cpu.get('cores',0)}核{cpu.get('threads',0)}线程)
 
         preview_box = tk.Frame(win, bg=C_BG)
         preview_rows = []
-        preview_items = []
 
         def close_win():
             win.destroy()
