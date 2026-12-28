@@ -1,9 +1,9 @@
-﻿# v2.6.20 构建脚本（含硬件天梯；安装版主程序，不覆盖 dist 与历史产物）
+﻿# v3.0.0 构建脚本（含硬件天梯；安装版主程序，不覆盖 dist 与历史产物）
 # 用法：powershell -ExecutionPolicy Bypass -File build.ps1
-# 产物：release\v2.6.20\PCInsight.exe
+# 产物：release\v3.0.0\PCInsight.exe
 param(
   [string]$Python = "",
-  [string]$Tag = "v2.6.20",
+  [string]$Tag = "v3.0.0",
   [string]$Name = "PCInsight"
 )
 
@@ -70,6 +70,15 @@ $piArgs = @(
   "--hidden-import", "price_live",
   "--hidden-import", "price_hist",
   "--hidden-import", "periph_parse",
+  "--hidden-import", "webui.server",
+  "--hidden-import", "webui.api",
+  "--hidden-import", "webui.shell",
+  "--hidden-import", "tier.data",
+  "--hidden-import", "build_report",
+  "--hidden-import", "perf_eval",
+  "--hidden-import", "hardware_db",
+  "--hidden-import", "plan_prices",
+  "--hidden-import", "bench_live",
   "--version-file", (Join-Path $root "assets\version_info.txt"),
   "--distpath", $dist,
   "--workpath", $work,
@@ -77,10 +86,11 @@ $piArgs = @(
   "--add-data", ($dataStage + ";data"),
   "--add-data", ((Join-Path $root "scripts") + ";scripts"),
   "--add-data", ((Join-Path $root "assets") + ";assets"),
+  "--add-data", ((Join-Path $root "scripts\webui\assets") + ";webui\assets"),
   "--add-data", ((Join-Path $root "detect_config.ps1") + ";.")
 )
 if ($iconArg.Count -gt 0) { $piArgs += $iconArg }
-$piArgs += (Join-Path $root "scripts\app.py")
+$piArgs += (Join-Path $root "scripts\app_v3.py")
 & $Python @piArgs
 if ($LASTEXITCODE -ne 0) { throw "PyInstaller 构建失败: $LASTEXITCODE" }
 

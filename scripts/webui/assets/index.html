@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<title>电脑智评 PCInsight</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/app.css">
+</head>
+<body>
+<div id="bg"><i></i><i></i><i></i></div>
+<div class="progress" id="prog"></div>
+
+<div id="app">
+  <header class="hdr glass">
+    <div class="wordmark">
+      <div class="logo">PC</div>
+      <div>
+        <div class="title" id="brand">电脑智评　PCInsight</div>
+        <div class="sub" id="tagline">配置评测 · 硬件天梯 · 升级方案</div>
+      </div>
+    </div>
+    <div class="grow"></div>
+    <div class="pill" id="live" title="行情与联网状态"><span class="dot" id="livedot"></span><span id="livetext">行情状态：读取中</span></div>
+    <div class="pill" id="btnDetect">↻　一键检测</div>
+    <div class="pill" id="btnTheme">◐　主题</div>
+    <div class="pill acc" id="btnUpdate">⇩　检查更新</div>
+  </header>
+
+  <nav class="rail glass" id="nav"></nav>
+
+  <main id="main">
+    <div class="pagehead"><h1>载入中…</h1></div>
+    <div class="scroll"><div class="card"><div class="skel"></div></div></div>
+  </main>
+
+  <footer id="foot" class="footbar">
+    <span>正在读取本机配置…</span>
+  </footer>
+</div>
+
+<div id="toast"><div class="box"></div></div>
+<script>
+/* 界面异常兜底：脚本错误不能只留在控制台（打包后是 --windowed，没有控制台） */
+window.addEventListener("error", function (e) {
+  try {
+    var bar = document.getElementById("errbar");
+    if (!bar) {
+      bar = document.createElement("div");
+      bar.id = "errbar";
+      bar.style.cssText = "position:fixed;left:12px;right:12px;bottom:8px;z-index:200;" +
+        "background:rgba(140,40,34,.94);color:#fff;font:11.5px/1.6 Consolas,monospace;" +
+        "padding:7px 12px;border-radius:12px;white-space:pre-wrap;max-height:30vh;overflow:auto";
+      document.body.appendChild(bar);
+    }
+    bar.textContent = "界面异常：" + e.message + "  @" + (e.filename || "").split("/").pop() + ":" + e.lineno;
+    document.title = "ERR " + e.message;
+  } catch (x) {}
+});
+</script>
+<script src="/assets/app.js"></script></body>
+</html>

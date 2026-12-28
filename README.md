@@ -2,7 +2,7 @@
 
 # 电脑智评 PCInsight
 
-**Windows 本机硬件检测 · 12 项配置评分 · 六类硬件天梯 · 实时行情 · 离线 HTML 报告**
+**Windows 本机硬件检测 · 12 项配置评分 · 六类硬件天梯 · 实时行情 · 液态玻璃界面 · 离线 HTML 报告**
 
 [![Release](https://img.shields.io/github/v/release/huazhao698/pc-insight?style=flat-square&label=release&color=2f81f7)](https://github.com/huazhao698/pc-insight/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/huazhao698/pc-insight/total?style=flat-square&label=downloads&color=2ea043)](https://github.com/huazhao698/pc-insight/releases)
@@ -14,16 +14,16 @@
 
 Windows 本机硬件检测与配置评测工具：一键读取 CPU / 显卡 / 内存 / 主板 / 硬盘 / 显示器，给出 12 项分项评分与升级建议，内置六类硬件天梯、7 类 41 项 DIY 行情（含电源）与价格快照，可导出完整 HTML 报告。全部在本机运行、不上传数据；淘宝 / 京东比价是可选的本地登录，凭据只留在本机。
 
-> 版本 **v2.6.20** · 许可证 **GPL-3.0** · 平台 **Windows 10 / 11（x64）** · 运行时只用 Python 标准库
+> 版本 **v3.0.0** · 许可证 **GPL-3.0** · 平台 **Windows 10 / 11（x64）** · 运行时只用 Python 标准库
 
 ## 下载最新版
 
-当前最新版 **v2.6.20**（第 28 次构建 · 2026-12-25，内部治理：清理未用代码与已合并开发分支）。两个文件任选其一，都是同一个程序：
+当前最新版 **v3.0.0**（第 29 次构建 · 2026-12-28，界面换成 Chromium 渲染的液态玻璃版式：Web 外壳 + 本机回环服务）。两个文件任选其一，都是同一个程序：
 
 | 文件 | 适合谁 | 大小 | SHA256（前 16 位） | 下载 |
 | --- | --- | --- | --- | --- |
-| `PCInsight-Setup.exe` | 首次安装，带开始菜单与卸载项 | 22.0 MB | `f42c072862714ba16` | **[下载安装包](https://github.com/huazhao698/pc-insight/releases/latest/download/PCInsight-Setup.exe)** |
-| `PCInsight.exe` | 免安装，双击即用，可放任意目录 | 12.4 MB | `50f246faf0d8f44c` | **[下载单文件 exe](https://github.com/huazhao698/pc-insight/releases/latest/download/PCInsight.exe)** |
+| `PCInsight-Setup.exe` | 首次安装，带开始菜单与卸载项 | 23.2 MB | `F9C6CAA3567A3F7E` | **[下载安装包](https://github.com/huazhao698/pc-insight/releases/latest/download/PCInsight-Setup.exe)** |
+| `PCInsight.exe` | 免安装，双击即用，可放任意目录 | 13.1 MB | `57A0B8677A68DC8F` | **[下载单文件 exe](https://github.com/huazhao698/pc-insight/releases/latest/download/PCInsight.exe)** |
 
 - 上面两个链接始终指向 **最新一次发布**，不必回来看版本号。
 - 想核对完整哈希：[Releases 页面](https://github.com/huazhao698/pc-insight/releases) 当前版本附件下公布了 64 位 SHA256。
@@ -47,15 +47,15 @@ Windows 本机硬件检测与配置评测工具：一键读取 CPU / 显卡 / �
 
 | 指标 | 数值 | 说明 |
 | --- | --- | --- |
-| 发行版本 | v2.6.20（内部治理：清理未用代码与已合并开发分支 · 第 28 次构建 2026-12-25） | 单 EXE + 安装包，未做代码签名；下载入口见 [下载最新版](#下载最新版) |
-| 代码规模 | 92 个 Python 文件 · 26,465 行 | `scripts/` 45 个 16,927 行 + `tests/` 46 个 9,168 行 + 安装器 370 行 |
-| 测试 | 676 条用例 + 20 个子测试 · 37 个测试文件 | CI：Windows + Python 3.12，含干净克隆门禁 |
+| 发行版本 | v3.0.0（液态玻璃界面：Web 外壳 + 本机回环服务 · 第 29 次构建 2026-12-28） | 单 EXE + 安装包，未做代码签名；下载入口见 [下载最新版](#下载最新版) |
+| 代码规模 | 98 个 Python 文件 · 27,745 行 | `scripts/` 50 个 18,039 行 + `tests/` 47 个 9,336 行 + 安装器 370 行 |
+| 测试 | 691 条用例 + 20 个子测试 · 38 个测试文件 | CI：Windows + Python 3.12，含干净克隆门禁 |
 | 硬件天梯 | 6 类 2116 行 | CPU 509 / 显卡 513 / 主板 406 / 内存 289 / 电源 249 / 散热器 150 |
 | 实时行情 | 7 类 41 项 | 显卡 10 / CPU 12 / 内存 5 / 固态 3 / **电源 5** / 风冷 4 / 二手 2；30 项带已核实 ZOL 详情页可后台实时刷新，另 7 项有太平洋对照价；登录淘宝 / 京东后可再抓 39 项目标的当日实时零售价（二手两档走闲鱼口径，不抓电商） |
 | 价格快照 | 609 条 | 2026-12-13 采集，页面明确标注「非实时」；展示时并入本机电商实时价与本机行情库（同日电商价优先） |
-| 发行包 | 安装包 22.0 MB · 免安装 12.4 MB | 64 位 SHA256 随每个 Release 附件公布，下载后可比对 |
+| 发行包 | 安装包 23.2 MB · 免安装 13.1 MB | 64 位 SHA256 随每个 Release 附件公布，下载后可比对 |
 | 运行时依赖 | 0 | 仅 Python 标准库 + 系统自带 PowerShell；比价登录复用系统 Edge |
-| 提交 | 64 次（单作者） | 截至 2026-12-25；`main` 分支保护：必需 CI 检查通过 |
+| 提交 | 65 次（单作者） | 截至 2026-12-28；`main` 分支保护：必需 CI 检查通过 |
 
 ## 功能
 
@@ -73,15 +73,23 @@ Windows 本机硬件检测与配置评测工具：一键读取 CPU / 显卡 / �
 
 ## 界面预览
 
-概览与评测（示例配置，12 项分项评分与评语）：
+八个页面共用一套版式，深浅两种主题。截图用仓库自带的示例配置（`tests/support.py` 的 `CONFIGS["D"]`：Ryzen 7 9800X3D + RTX 5070 Ti，虚构机型）渲染，不含任何人的真实机器数据。
+
+概览与评测 —— 核心评分环、评测结论、分项明细与行情覆盖：
 
 ![概览与评测](docs/screenshots/overview.png)
 
-硬件天梯（六类榜单，价格带性质标签，缺价显示 `—`）：
+实时行情（深色）—— 分类切换，现价 / 最低 / 最高、涨跌与价格性质逐行标注：
+
+![实时行情](docs/screenshots/prices.png)
+
+硬件天梯（深色）—— 六类榜单，名次、定位分与规格一览：
 
 ![硬件天梯](docs/screenshots/tier.png)
 
-> 截图用仓库自带的示例配置（`tests/support.py` 里的 `CONFIGS["D"]`）渲染，机型信息是虚构的，不含任何人的真实机器数据。
+性能评测 —— 分项成绩、配对样本位置、数据支持的限制与场景适配：
+
+![性能评测](docs/screenshots/perf.png)
 
 ## 快速开始
 
@@ -122,10 +130,13 @@ wscript "D:\PCInsight\uninstall_launcher.vbs" -Silent -KeepData
 
 ```powershell
 python -m pip install -r requirements.txt
-python scripts\app.py
+python scripts\app_v3.py       # v3 界面：本机回环服务 + 系统 Edge / Chrome 应用窗口
+python scripts\app_v3.py --classic   # 经典 Tk 界面（等同旧版 python scripts\app.py）
 ```
 
 需要 Windows + Python 3.12（开发与打包基准为 3.12.10）。检测脚本 `detect_config.ps1` 依赖系统自带 PowerShell 与 WMI。
+
+v3 的界面不是另起一套程序：`scripts/app_v3.py` 起一个**只监听 127.0.0.1** 的本地服务，再用系统已装的 Edge（或 Chrome）以 `--app` 方式开一个无地址栏的应用窗口去渲染。CSS 能力与浏览器一致，因此圆角、模糊、阴影都是真的；找不到浏览器时自动回退经典 Tk 界面，功能与数据完全一致。
 
 首次启动会在 `%APPDATA%\pc_config_helper` 建库；没有随包数据库时，用 `scripts/hardware_db/seed_data.json`（17 款 CPU、17 款 GPU、10 组基准）作为种子，之后升级替换程序不会覆盖本机已增补的数据。
 
@@ -143,6 +154,7 @@ PCInsight.exe --version                                  # 打印版本号
 # 开发态
 python scripts\app.py --collect-prices --limit 20 --cat cpu
 python scripts\app.py --selftest
+python scripts\app_v3.py --classic        # 经典界面（v3 的 --version / --update / --selftest 与旧版一致）
 ```
 
 `--windowed` 打包版没有控制台，退出码就是唯一可靠的结果通道：从 PowerShell 调用请用 `Start-Process -Wait -PassThru` 读 `ExitCode`，或加 `--json <文件>` 落盘。
@@ -151,12 +163,16 @@ python scripts\app.py --selftest
 
 ## 界面与交互
 
-- 深色（暖炭灰）/ 浅色（暖米白）一键切换：顶栏按钮或 `Ctrl+T`，选择记入本机设置；整窗、表格、滚动条与弹窗同源换色，不残留系统白底。
-- 暖色低对比配色 + 软糯质感：药丸按钮（主按钮 / 次要 / 柔和 / 危险四种角色，含悬停、按下、禁用态）、圆角卡片浮层阴影、左侧导航与状态 / 行情标签统一圆角；主题切换时自绘控件就地重绘。
-- 浅色主题说明文字按 WCAG AA 校准（白底对比度 ≥ 4.5），天梯状态行、页副标题、详情字段名均可读。
-- 字号按整窗倍率统一放大（1.18×），表格行高、表头内边距、列宽与默认窗口（1330×830）联动。
-- 快捷键：`F5` 刷行情 · `Ctrl+R` 出报告 · `Ctrl+1~8` 切页 · `Ctrl+T` 换主题 · `Ctrl+U` 检查更新 · `F1` 帮助。
-- 检测、采价、卸载等后台动作全部隐藏运行（隐藏窗口 + `CREATE_NO_WINDOW`），只有界面本体可见。
+v3.0.0 的界面换成 Chromium 渲染的**液态玻璃**版式：左侧 8 页导航、玻璃卡片、药丸按钮、环形评分与浮层阴影。数据仍由本机 Python 后端算，前端只负责取字段与排版，不引入任何第三方运行时依赖。
+
+- 主题：深色（深海军蓝）/ 浅色（雾蓝白）一键切换，按钮在顶栏右侧，选择记入本机 `localStorage`；也可用 `?theme=dark|light` 固定。
+- 玻璃质感：面板三段渐变 + `backdrop-filter: blur() saturate()` + 1px 高光边 + 顶部发丝线，底层是三枚低频光斑；不依赖图片与 CDN，打包后照样离线可用。
+- 顶栏三枚药丸：行情状态（条数 / 快照日期）、一键检测、主题；右上「检查更新」走原更新器（断点续传、哈希校验、原地替换）。
+- 页面动作：概览「重新检测 / 生成报告」；行情「刷新行情」并按分类切换；数据库与天梯支持关键字搜索与品牌筛选；性能评测给出分项成绩、配对样本位置与场景适配。
+- 快捷键：`F5` 刷行情 · `Ctrl+R` 出报告 · `Ctrl+1~8` 切页 · `Ctrl+U` 检查更新 · `F1` 帮助。
+- 后台动作（检测、采价、更新）仍然隐藏运行（隐藏窗口 + `CREATE_NO_WINDOW`），只有界面本体可见。
+- 服务只监听 `127.0.0.1`、端口随机；`/api/*` 与 `/report/*` 必须带一次性令牌（只在进程内存里），静态资源不带令牌也不含数据；关窗即退出服务并清理进程。
+- 经典界面（`--classic`）保留：天梯收藏 / 联动对比 / 目标价提醒、外设逐条编辑、部分 CSV 导出这些 Tk 专有交互仍在那边，两套界面读同一份数据。
 
 ## 评分口径
 
@@ -215,6 +231,8 @@ python scripts\app.py --selftest
 
 ```
 scripts/                主程序、检测、采价与报告入口
+scripts/app_v3.py       v3 启动入口（Web 外壳；--classic 走经典界面）
+scripts/webui/          Web 外壳：本地服务、JSON 接口、浏览器窗口；assets/ 是前端（HTML/CSS/JS）
 scripts/core/           预算与价格聚合（plan_total / filter_plans / money）
 scripts/hardware_db/    本机硬件库（schema、导入、查询、性能评测、种子数据）
 scripts/tier/           硬件天梯（数据、价格来源与性质、界面）
@@ -222,7 +240,7 @@ scripts/report/         HTML 报告引擎（按职责拆分）
 installer/              安装与卸载脚本（打包时内嵌主程序）
 data/                   榜单、行情、价格快照、来源映射与基准样本
 docs/                   价格口径、报告引擎、数据字典、基准定义与界面截图
-tests/                  回归测试（pytest，34 个 test_*.py）
+tests/                  回归测试（pytest，38 个 test_*.py）
 assets/                 图标与版本资源
 .github/workflows/      CI：Windows + Python 3.12 跑 pytest，并检查工作区未被污染
 detect_config.ps1       硬件检测脚本
@@ -239,6 +257,8 @@ powershell -ExecutionPolicy Bypass -File build.ps1            # release\<版本>
 powershell -ExecutionPolicy Bypass -File build_installer.ps1   # release\<版本>\PCInsight-Setup.exe
 ```
 
+v3 起打包入口是 `scripts/app_v3.py`，并把 `scripts/webui/assets` 作为 `webui/assets` 一起打进 exe；`webui` 的四个模块与 `tier.data` 等动态导入模块已写进 `--hidden-import`，改动前端后重新构建即可，不需要额外工具链。
+
 详细参数、版本资源与回滚见 [BUILD.md](BUILD.md)；历史变更见 [CHANGELOG.md](CHANGELOG.md)；启动与常见问题见 [启动问题说明.md](启动问题说明.md)。
 
 ## 测试
@@ -247,7 +267,7 @@ powershell -ExecutionPolicy Bypass -File build_installer.ps1   # release\<版本
 python -m pytest tests -q
 ```
 
-当前基线：**676 passed / 20 subtests**（37 个测试文件，约 70 秒）。20 个 subtests 来自 `tests/test_universal.py` 的 `unittest` 子测试，单独计数，不并入 passed。测试覆盖缺价口径、价格性质门禁、桥接表、型号匹配、报告章节顺序、GUI 隔离读写，以及升级方案的插槽校验、在线基准/在线比价取数路径与磁盘健康度/剩余空间规则。
+当前基线：**691 passed / 20 subtests**（38 个测试文件，约 75 秒）。20 个 subtests 来自 `tests/test_universal.py` 的 `unittest` 子测试，单独计数，不并入 passed。测试覆盖缺价口径、价格性质门禁、桥接表、型号匹配、报告章节顺序、GUI 隔离读写，以及升级方案的插槽校验、在线基准/在线比价取数路径与磁盘健康度/剩余空间规则。
 
 每次 push 与 PR 都会在 GitHub Actions（Windows + Python 3.12）上跑同一套用例（`.github/workflows/tests.yml`），并额外校验两件事：干净克隆里没有 `data/hardware.db` 与私有配置；跑完也不会在仓库里留下 `data/hardware.db`、不改动任何被跟踪文件。
 
@@ -261,7 +281,8 @@ python -m pytest tests -q
 - 部分「电商挂价」来自 ZOL 页面缓存，可能滞后于当天下单价；拿不准时对照「另站对照价」再决定。
 - 电商实时价依赖你本机已登录的浏览器：登录态过期、页面改版、或站点弹验证码时，该站当场停止抓取并在行情页写明原因，已抓到的保留，其余条目继续用 ZOL 价，不伪造价格。
 - 淘宝搜索页是前端渲染、价格随账号（会员价 / 地区 / 券）变化，所以同一型号两人看到的价可能不同；本程序只记录「你的账号此刻能看到的挂价」。
-- 界面圆角边界：系统原生标题栏、ttk 下拉框 / 输入框 / 表格 / 标签页内部无法圆角，只能落在圆角卡片内；卡片阴影为分层矩形模拟，非高斯模糊，无渐变。
+- v3 界面由系统 Chromium 浏览器渲染：本机没有 Edge / Chrome 时自动回退经典 Tk 界面；经典界面里系统原生标题栏与 ttk 控件（下拉框 / 输入框 / 表格内部）无法圆角，玻璃模糊也做不了，这是 Tk 的渲染边界。
+- 天梯收藏 / 联动对比 / 目标价提醒、外设逐条编辑与部分 CSV 导出目前只在经典界面（`--classic`）里，Web 界面尚未迁移。
 - 程序未做代码签名，首次运行可能被安全软件提示。
 
 ## 数据来源与免责

@@ -1,4 +1,4 @@
-# 构建与恢复说明（v2.6.20 安装版）
+# 构建与恢复说明（v3.0.0 安装版）
 
 ## 环境
 
@@ -8,7 +8,7 @@
 | Python | 3.12（构建机为 3.12.10） |
 | PyInstaller | 6.22.2 |
 | Tcl/Tk | Python 自带的 `tcl\tcl8.6`、`tk8.6`，构建脚本自动设 `TCL_LIBRARY` / `TK_LIBRARY` |
-| 运行时依赖 | 仅 Python 标准库（无第三方包） |
+| 运行时依赖 | 仅 Python 标准库（无第三方包）；v3 界面外壳复用系统已装的 Edge / Chrome |
 | 构建依赖 | 见 `requirements.txt` |
 
 `build.ps1` 默认 Python 路径为构建机上的安装位置，换机器时用 `-Python` 指定：
@@ -27,6 +27,14 @@ powershell -ExecutionPolicy Bypass -File build.ps1 -Python "C:\Python312\python.
 - `detect_config.ps1`：**唯一权威检测脚本**，打包到 exe 根（`_MEIPASS/detect_config.ps1`）
 
 **不打包的个人数据**：`data/config.json`（实机检测结果）、`data/peripherals.json`（自己填的外设）、`data/host_notes.json`（本机备注）。`build.ps1` 会先复制一份 `data/` 到 `build\<Tag>\data_stage` 并删掉这三个文件，再交给 PyInstaller，所以本机数据留在本地、不进发行包。
+
+## 界面外壳与前端资源（v3 起）
+
+- 打包入口是 `scripts/app_v3.py`：它先起本机回环服务（`scripts/webui/server.py`），再找系统浏览器开 `--app` 窗口；`--classic` 直接走 `scripts/app.py` 的 Tk 界面，`--version` / `--check-update` / `--update` / `--selftest` / `--collect-prices` 原样转交给 `app.main()`。
+- 前端四个文件在 `scripts/webui/assets/`，构建时必须随包打进 `webui/assets`：`build.ps1` 里对应 `--add-data "scripts\webui\assets;webui\assets"`。运行时 `server.assets_dir()` 依次探测 `_MEIPASS/webui/assets`（打包）、`_MEIPASS/scripts/webui/assets`（旧的 add-data 布局）、源码目录。
+- 动态导入模块必须显式列进 `--hidden-import`，否则打包后接口调用会 `ModuleNotFoundError`：`webui.server`、`webui.api`、`webui.shell`、`tier.data`、`build_report`、`perf_eval`、`hardware_db`、`plan_prices`、`bench_live`。
+- 本地服务只监听 `127.0.0.1` 并随机取端口，`/api/*` 与 `/report/*` 校验一次性令牌；静态资源不含任何数据。修改前端后重新构建即可，不需要 Node / npm 工具链（`node --check scripts\webui\assets\app.js` 只用于开发时查语法）。
+- 两个 `.ps1` 构建脚本必须保持 **UTF-8 带 BOM**：Windows PowerShell 5.1 按 GBK 解码无 BOM 的 UTF-8 文件，中文与引号会被打乱，`--add-data` 参数随之丢失。
 
 ## 构建命令
 

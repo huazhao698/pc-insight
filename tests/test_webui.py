@@ -1,0 +1,168 @@
+# -*- coding: utf-8 -*-
+"""v3 Web 外壳（本地服务 + 玻璃态界面）的测试。
+
+锁四件事：
+1. 静态资源在源码模式下找得到，且**完全离线**（不引用任何外网 CDN）；
+2. 本地服务的鉴权：没有 token 一律 401，带 token 才出数据；
+3. 目录穿越不会把工程目录里的文件读出去；
+4. 八个页面用到的只读接口都真实返回数据（价格/外设/数据库/天梯）。
+命令行开关（--version 等）仍然走原版入口，这里用子进程实测。
+"""
+import json
+import os
+import re
+import subprocess
+import sys
+import unittest
+import urllib.error
+import urllib.request
+
+BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SCRIPTS = os.path.join(BASE, "scripts")
+sys.path.insert(0, SCRIPTS)
+
+from webui import server as web_server  # noqa: E402
+from webui import shell as web_shell  # noqa: E402
+
+
+def _get(port, path, token=None, header=False):
+    req = urllib.request.Request("http://127.0.0.1:%d%s" % (port, path))
+    if token:
+        req.add_header(web_server.TOKEN_HEADER, token)
+    try:
+        with urllib.request.urlopen(req, timeout=20) as r:
+            return r.status, dict(r.headers), r.read()
+    except urllib.error.HTTPError as e:
+        return e.code, dict(e.headers), e.read()
+
+
+class AssetsTest(unittest.TestCase):
+    def test_assets_exist(self):
+        d = web_server.assets_dir()
+        for name in ("index.html", "app.css", "app.js", "favicon.svg"):
+            p = os.path.join(d, name)
+            self.assertTrue(os.path.isfile(p), "缺少静态资源: " + p)
+            self.assertGreater(os.path.getsize(p), 200, "静态资源过小: " + name)
+
+    def test_offline_no_cdn(self):
+        """界面必须离线可用：不得出现外网地址。"""
+        d = web_server.assets_dir()
+        for name in ("index.html", "app.css", "app.js"):
+            with open(os.path.join(d, name), "r", encoding="utf-8") as f:
+                text = f.read()
+            hits = re.findall(r"https?://[^\s\"'<>)]+", text)
+            hits = [h for h in hits if "127.0.0.1" not in h]
+            self.assertEqual(hits, [], "%s 引用了外部地址: %s" % (name, hits))
+
+    def test_index_wires_local_assets(self):
+        with open(os.path.join(web_server.assets_dir(), "index.html"), "r", encoding="utf-8") as f:
+            html = f.read()
+        self.assertIn("/assets/app.css", html)
+        self.assertIn("/assets/app.js", html)
+        self.assertIn("favicon", html)
+
+
+class ServerTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.srv = web_server.LocalServer()
+        cls.port = cls.srv.start()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.srv.stop()
+
+    def test_index_served(self):
+        code, headers, body = _get(self.port, "/")
+        self.assertEqual(code, 200)
+        self.assertIn("text/html", headers.get("Content-Type", ""))
+        self.assertIn(b"app.js", body)
+
+    def test_api_requires_token(self):
+        code, _, body = _get(self.port, "/api/env")
+        self.assertIn(code, (401, 403), "无 token 的接口请求必须被拒绝")
+        self.assertNotIn(b"version", body)  # 拒绝时不能漏数据
+
+    def test_api_with_token(self):
+        code, headers, body = _get(self.port, "/api/env", self.srv.token)
+        self.assertEqual(code, 200)
+        data = json.loads(body.decode("utf-8"))
+        self.assertTrue(data.get("version"))
+        self.assertEqual(headers.get("Cache-Control"), "no-store")
+
+    def test_static_cache_header(self):
+        code, headers, body = _get(self.port, "/assets/app.css")
+        self.assertEqual(code, 200)
+        self.assertIn("text/css", headers.get("Content-Type", ""))
+        self.assertEqual(headers.get("Cache-Control"), "no-store")
+
+    def test_traversal_blocked(self):
+        for path in ("/assets/../server.py", "/assets/..%2f..%2frequirements.txt",
+                     "/assets/%2e%2e/server.py"):
+            code, _, _ = _get(self.port, path)
+            self.assertIn(code, (400, 403, 404), "目录穿越未被拦截: " + path)
+
+    def test_prices_payload(self):
+        code, _, body = _get(self.port, "/api/prices", self.srv.token)
+        self.assertEqual(code, 200)
+        data = json.loads(body.decode("utf-8"))
+        self.assertTrue(data.get("ok"))
+        self.assertTrue(data.get("cats"), "行情分类为空")
+        items = data["cats"][0]["items"]
+        self.assertTrue(items)
+        self.assertIn("name", items[0])
+
+    def test_periphs_payload(self):
+        code, _, body = _get(self.port, "/api/periphs", self.srv.token)
+        self.assertEqual(code, 200)
+        data = json.loads(body.decode("utf-8"))
+        self.assertTrue(data.get("ok"))
+        self.assertGreaterEqual(len(data.get("items") or []), 1)
+
+    def test_db_payload(self):
+        code, _, body = _get(self.port, "/api/db", self.srv.token)
+        self.assertEqual(code, 200)
+        data = json.loads(body.decode("utf-8"))
+        self.assertTrue(data.get("ok"))
+        status = data.get("status") or {}
+        self.assertGreaterEqual(status.get("records") or 0, 1)
+
+    def test_tier_payload(self):
+        code, _, body = _get(self.port, "/api/tier?cat=cpu", self.srv.token)
+        self.assertEqual(code, 200)
+        data = json.loads(body.decode("utf-8"))
+        self.assertTrue(data.get("ok"))
+        self.assertTrue(data.get("rows"), "天梯 CPU 榜为空")
+        self.assertIn("rank", data["rows"][0])
+
+
+class ShellTest(unittest.TestCase):
+    def test_find_browser_returns_path_or_empty(self):
+        exe = web_shell.find_browser()
+        self.assertIsInstance(exe, str)
+        if exe:
+            self.assertTrue(os.path.isfile(exe))
+
+    def test_geometry_sane(self):
+        w, h, x, y = web_shell.geometry()
+        for v in (w, h, x, y):
+            self.assertIsInstance(v, int)
+        self.assertGreaterEqual(w, 1080)
+        self.assertLessEqual(w, 1520)
+        self.assertGreaterEqual(h, 720)
+        self.assertLessEqual(h, 980)
+
+
+class CliCompatTest(unittest.TestCase):
+    """v3 换了界面，但不能弄坏原版命令行：--version 仍要能打印版本。"""
+
+    def test_version_flag(self):
+        exe = os.path.join(SCRIPTS, "app_v3.py")
+        out = subprocess.run([sys.executable, exe, "--version"], capture_output=True,
+                             text=True, timeout=120)
+        self.assertEqual(out.returncode, 0, out.stderr[-500:])
+        self.assertRegex(out.stdout.strip(), r"^v\d+\.\d+\.\d+$")
+
+
+if __name__ == "__main__":
+    unittest.main()
