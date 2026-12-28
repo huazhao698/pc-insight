@@ -22,8 +22,8 @@ Windows 本机硬件检测与配置评测工具：一键读取 CPU / 显卡 / �
 
 | 文件 | 适合谁 | 大小 | SHA256（前 16 位） | 下载 |
 | --- | --- | --- | --- | --- |
-| `PCInsight-Setup.exe` | 首次安装，带开始菜单与卸载项 | 23.2 MB | `C7435E6E7F5F4BA7` | **[下载安装包](https://github.com/huazhao698/pc-insight/releases/latest/download/PCInsight-Setup.exe)** |
-| `PCInsight.exe` | 免安装，双击即用，可放任意目录 | 13.1 MB | `4FFF3621E0535058` | **[下载单文件 exe](https://github.com/huazhao698/pc-insight/releases/latest/download/PCInsight.exe)** |
+| `PCInsight-Setup.exe` | 首次安装，带开始菜单与卸载项 | 23.2 MB | `1191C3C28D8BC1C7` | **[下载安装包](https://github.com/huazhao698/pc-insight/releases/latest/download/PCInsight-Setup.exe)** |
+| `PCInsight.exe` | 免安装，双击即用，可放任意目录 | 13.1 MB | `62317A75613DF8F7` | **[下载单文件 exe](https://github.com/huazhao698/pc-insight/releases/latest/download/PCInsight.exe)** |
 
 - 上面两个链接始终指向 **最新一次发布**，不必回来看版本号。
 - 想核对完整哈希：[Releases 页面](https://github.com/huazhao698/pc-insight/releases) 当前版本附件下公布了 64 位 SHA256。
@@ -348,7 +348,7 @@ GNU General Public License v3.0，见 [LICENSE](LICENSE)。衍生作品须同样
 
 **PCInsight** is a local Windows hardware inspection and review tool. It detects CPU, GPU, memory, mainboard, storage and display, scores 12 categories, suggests upgrades against your budget and use case, and ships with six hardware tier lists, DIY price snapshots and a full offline HTML report.
 
-- Download the latest build: [PCInsight.exe](https://github.com/huazhao698/pc-insight/releases/latest/download/PCInsight.exe) (single file, 12.4 MB) · [PCInsight-Setup.exe](https://github.com/huazhao698/pc-insight/releases/latest/download/PCInsight-Setup.exe) (installer, 22.0 MB).
+- Download the latest build: [PCInsight.exe](https://github.com/huazhao698/pc-insight/releases/latest/download/PCInsight.exe) (single file, 13.1 MB) · [PCInsight-Setup.exe](https://github.com/huazhao698/pc-insight/releases/latest/download/PCInsight-Setup.exe) (installer, 23.2 MB).
 - Install: download `PCInsight-Setup.exe` from [Releases](https://github.com/huazhao698/pc-insight/releases/latest) and pick a directory (default `D:\PCInsight`). Upgrading is a plain overwrite install — local data under `%APPDATA%\pc_config_helper` is kept.
 - From source: `python -m pip install -r requirements.txt`, then `python scripts\app.py` (Windows + Python 3.12).
 - Build: `build.ps1` for the exe, `build_installer.ps1` for the installer (see `BUILD.md`).
