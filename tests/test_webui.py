@@ -169,14 +169,38 @@ class ShellTest(unittest.TestCase):
         if exe:
             self.assertTrue(os.path.isfile(exe))
 
-    def test_geometry_sane(self):
-        w, h, x, y = web_shell.geometry()
-        for v in (w, h, x, y):
-            self.assertIsInstance(v, int)
-        self.assertGreaterEqual(w, 1080)
-        self.assertLessEqual(w, 1520)
-        self.assertGreaterEqual(h, 720)
-        self.assertLessEqual(h, 980)
+    def test_geometry_fits_screen(self):
+        """窗口几何必须落在可用区域内，且随 DPI 换算成 DIP。
+
+        不断言固定的宽高：CI 的虚拟屏只有 1024×768，固定下限会让小屏机器必挂。
+        改成把 `_work_area` / `_dpi_scale` 换成两个典型屏再算，只看「不出屏、不小于下限」。
+        """
+        old_area, old_dpi = web_shell._work_area, web_shell._dpi_scale
+        try:
+            # 125% 缩放的 2560×1390（常见 2K 屏）
+            web_shell._dpi_scale = lambda: 1.25
+            web_shell._work_area = lambda: (0, 0, 2560, 1390)
+            w, h, x, y = web_shell.geometry()
+            for v in (w, h, x, y):
+                self.assertIsInstance(v, int)
+            self.assertGreaterEqual(w, 1024)
+            self.assertLessEqual(w, 1460)
+            self.assertGreaterEqual(h, 700)
+            self.assertLessEqual(h, 940)
+            self.assertLessEqual(x + w, int(2560 / 1.25) - 4, "125% 下窗口超出右边界")
+            self.assertLessEqual(y + h, int(1390 / 1.25), "125% 下窗口超出下边界")
+            self.assertGreaterEqual(x, 0)
+            self.assertGreaterEqual(y, 0)
+
+            # 100% 缩放的小屏（CI 的 1024×768）：至少保住能用的宽度，且不伸出屏幕
+            web_shell._dpi_scale = lambda: 1.0
+            web_shell._work_area = lambda: (0, 0, 1024, 768)
+            w2, h2, x2, y2 = web_shell.geometry()
+            self.assertGreaterEqual(w2, 900)
+            self.assertLessEqual(x2 + w2, 1024)
+            self.assertLessEqual(y2 + h2, 768)
+        finally:
+            web_shell._work_area, web_shell._dpi_scale = old_area, old_dpi
 
 
 class CliCompatTest(unittest.TestCase):
