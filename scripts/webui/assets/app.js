@@ -314,7 +314,7 @@
         '<div class="ring" style="--pct:' + pct(b.core_avg, 10) + '%"></div>' +
         '<div><div class="big">' + esc(b.core_avg == null ? "—" : b.core_avg) + '<span>/10</span></div>' +
         '<div class="eyebrow" style="margin-top:8px">核心四项均值</div>' +
-        '<div class="eyebrow" style="color:var(--text3);margin-top:3px">规则评分 · 非跑分实测</div></div>' +
+        '<div class="eyebrow" style="color:var(--text2);margin-top:3px">规则评分 · 非跑分实测</div></div>' +
       "</div>" + '<div style="display:grid;gap:10px">' + bars + "</div>",
       "", "分项口径");
 
@@ -349,7 +349,7 @@
     var rowsHtml = rows.map(function (r) {
       return "<tr><td>" + esc(r.part) + '</td><td class="model">' + esc(r.model) + "</td>" +
         '<td class="num">' + (r.score == null ? "—" : Number(r.score).toFixed(1)) + "</td>" +
-        '<td style="color:var(--text3)">' + esc(r.note) + "</td></tr>";
+        '<td style="color:var(--text2)">' + esc(r.note) + "</td></tr>";
     }).join("");
     var detail = card("评测明细",
       '<div class="scroll" style="max-height:330px"><table><thead><tr><th>部件</th><th>型号 / 参数</th><th class="r">评分</th><th>说明</th></tr></thead><tbody>' +
@@ -363,7 +363,7 @@
         "<b>" + c.count + "</b></div>";
     }).join("");
     var coverage = card("行情覆盖", '<div style="display:grid;gap:11px">' + covHtml + "</div>" +
-      '<p class="eyebrow" style="margin-top:14px;line-height:1.7;color:var(--text3)">' +
+      '<p class="eyebrow" style="margin-top:14px;line-height:1.7;color:var(--text2)">' +
       esc((b.price_meta || {}).fresh || "—") + "　缺价保持「—」，不按最低标价推算。</p>");
 
     /* 顶部机器速览：五格玻璃条，把「这台机器是什么」先摆出来 */
@@ -392,8 +392,11 @@
   /* ---------------- 视图：实时行情 ---------------- */
   function viewPrices() {
     var head = '<h1>实时行情</h1><span class="tag mut" id="pmeta">读取中…</span><div class="grow"></div>' +
+      '<div class="pill shop" id="lg-taobao" data-shop="taobao" title="扫码登录淘宝">▦　登录淘宝</div>' +
+      '<div class="pill shop" id="lg-jd" data-shop="jd" title="扫码登录京东">▦　登录京东</div>' +
       '<div class="pill" data-act="refresh">⟳　刷新行情</div>';
     mount(head, '<div class="card"><div class="skel"></div></div>');
+    syncLoginHead();
     api("/api/prices").then(function (d) {
       var cats = d.cats || [];
       if (!S.priceCat && cats.length) S.priceCat = cats[0].name;
@@ -411,12 +414,12 @@
           ? (it.nature.tone === "warn" ? "pt warn" : "pt acc") : "pt mut";
         return "<tr><td class=\"model\">" + esc(it.name) + "</td>" +
           '<td class="num">' + money(it.cur) + "</td>" +
-          '<td class="num" style="color:var(--text3)">' + money(it.low) + "</td>" +
-          '<td class="num" style="color:var(--text3)">' + money(it.high) + "</td>" +
+          '<td class="num" style="color:var(--text2)">' + money(it.low) + "</td>" +
+          '<td class="num" style="color:var(--text2)">' + money(it.high) + "</td>" +
           '<td class="c"><span class="' + tc + '">' + esc(trend || "—") + "</span></td>" +
           '<td class="c"><span class="' + tone + '">' + esc(nat) + "</span></td>" +
-          '<td style="color:var(--text3)">' + esc(it.source || "—") + "</td>" +
-          '<td style="color:var(--text3);white-space:nowrap">' + esc((it.live_at || "").slice(5, 16) || "—") + "</td></tr>";
+          '<td style="color:var(--text2)">' + esc(it.source || "—") + "</td>" +
+          '<td style="color:var(--text2);white-space:nowrap">' + esc((it.live_at || "").slice(5, 16) || "—") + "</td></tr>";
       }).join("");
       mount(head.replace("读取中…", esc(meta.updated || "—") + " · " + esc((cur.items || []).length) + " 项"),
         '<div style="display:grid;gap:var(--gap)">' +
@@ -447,14 +450,26 @@
           '<b style="font-size:12.5px">' + esc(p.part) + "</b>" +
           '<span class="grow"></span><span class="' + tone + '">' + sc.toFixed(1) + "</span></div>" +
           '<div style="margin-top:9px;font-size:13px;font-weight:700">' + esc(p.model) + "</div>" +
-          '<div style="margin-top:4px;font-size:11.5px;color:var(--text3)">' + esc(p.spec) + "</div>" +
+          '<div style="margin-top:4px;font-size:12px;color:var(--text2)">' + esc(p.spec) + "</div>" +
           (p.note ? '<p style="margin-top:9px;font-size:11.5px;color:var(--text2);line-height:1.65">' + esc(p.note) + "</p>" : "") +
           "</div>";
       }).join("");
+      /* 散热器信息可能是对象：以前直接 String() 会渲染成「[object Object]」 */
+      var coolerTxt = "";
+      if (typeof d.cooler === "string") coolerTxt = d.cooler;
+      else if (d.cooler && typeof d.cooler === "object") {
+        coolerTxt = d.cooler.model || d.cooler.name || d.cooler.label || "";
+        if (!coolerTxt) {
+          var bits = [];
+          if (d.cooler.height_mm) bits.push(d.cooler.height_mm + "mm");
+          if (d.cooler.tdp) bits.push(d.cooler.tdp + "W");
+          coolerTxt = bits.join(" · ") || "已记录";
+        }
+      }
       mount(withTags(head, [
           '<span class="tag">' + items.length + " 项</span>",
           d.psu_watt ? '<span class="tag mut">电源 ' + d.psu_watt + "W</span>" : "",
-          d.cooler ? '<span class="tag mut">' + esc(String(d.cooler).slice(0, 16)) + "</span>" : ""
+          coolerTxt ? '<span class="tag mut">' + esc(String(coolerTxt).slice(0, 18)) + "</span>" : ""
         ]),
         '<div class="grid g3">' + cards + "</div>");
     }).catch(function (e) {
@@ -526,8 +541,12 @@
         return "<tr><td>" + esc(p.part) + '</td><td class="model">' + esc(p.model) + "</td>" +
           '<td class="c"><span class="' + tone + '">' + esc(p.status) + "</span></td></tr>";
       }).join("");
+      /* 二手残值只占半屏：部件+型号合并成一列，说明列才有地方展开 */
       var resale = (d.resale || []).map(function (r) {
-        return "<tr>" + r.map(function (c, i) { return '<td class="' + (i ? "" : "model") + '">' + esc(c) + "</td>"; }).join("") + "</tr>";
+        return '<tr><td class="model">' + esc(r[0]) +
+          '<div class="sub2">' + esc(r[1]) + "</div></td>" +
+          '<td class="num" style="white-space:nowrap">' + esc(r[2]) + "</td>" +
+          '<td style="color:var(--text2)">' + esc(r[3]) + "</td></tr>";
       }).join("");
       mount(withTags(head, ['<span class="tag mut">' + esc(d.detected_at || "—") + "</span>"]),
         '<div class="grid g2e">' +
@@ -535,7 +554,7 @@
           rows ? '<div class="scroll" style="max-height:calc(100vh - 300px)"><table><thead><tr><th>部件</th><th>型号</th><th class="c">状态</th></tr></thead><tbody>' +
             rows + "</tbody></table></div>" : '<div class="empty">' + esc(d.error || "无数据") + "</div>", "", parts.length + " 项") +
         card("二手残值参考",
-          resale ? '<div class="scroll" style="max-height:calc(100vh - 300px)"><table><thead><tr><th>部件</th><th>型号</th><th>估价</th><th>说明</th></tr></thead><tbody>' +
+          resale ? '<div class="scroll" style="max-height:calc(100vh - 300px)"><table><thead><tr><th>部件 / 型号</th><th class="r">估价</th><th>说明</th></tr></thead><tbody>' +
             resale + "</tbody></table></div>" : '<div class="empty">无残值数据</div>', "", "按行情折算") +
         "</div>");
     }).catch(function (e) {
@@ -556,8 +575,8 @@
       }).join("");
       var rows = (d.rows || []).map(function (r) {
         return '<tr><td class="model">' + esc(r.model) + "</td><td>" + esc(r.vendor) + "</td>" +
-          '<td style="color:var(--text3)">' + esc(r.series || "—") + "</td>" +
-          '<td style="color:var(--text3)">' + esc(r.gen || "—") + "</td>" +
+          '<td style="color:var(--text2)">' + esc(r.series || "—") + "</td>" +
+          '<td style="color:var(--text2)">' + esc(r.gen || "—") + "</td>" +
           '<td class="c">' + esc(r.release || "—") + "</td>" +
           '<td class="num">' + (r.headline == null ? "—" : Number(r.headline).toFixed(1)) + "</td>" +
           '<td class="c"><span class="pt ' + (r.status === "ok" || r.status === "complete" ? "ok" : "warn") + '">' + esc(r.status || "—") + "</span></td></tr>";
@@ -648,13 +667,19 @@
       var comp = d.completeness || {};
       function sideCard(title, s) {
         if (!s) return card(title, '<div class="empty">该部件暂无基准数据</div>');
+        // 有型号但本机没有对应公开成绩时，不摆一个空的「—」卡片，直接说清楚原因
+        if (s.my == null) {
+          return card(title + (s.model ? '　<span style="color:var(--text2);font-weight:400;font-size:11.5px">' + esc(s.model) + "</span>" : ""),
+            '<div class="empty" style="text-align:left">本机这一项暂无公开基准成绩（' + esc(s.bench || "G3D / Cinebench") +
+            "），本项不参与跑分排名。<br>整机评分与其余部件不受影响，成绩补录后会自动出现排名。</div>");
+        }
         var fams = (s.families || []).map(function (f) {
           return '<div class="item"><div class="t"><b>' + esc(f.label) + "</b> · " + esc(f.bench) + "</div>" +
             '<div class="v">' + (f.my == null ? "—" : num(f.my)) + " " + esc(f.unit || "") +
             (f.rank ? " · 第 " + f.rank + "/" + f.n : "") + "</div></div>";
         }).join("");
         var src = String(s.source || "");
-        return card(title + '　<span style="color:var(--text3);font-weight:400;font-size:11.5px">' + esc(s.model) + "</span>",
+        return card(title + '　<span style="color:var(--text2);font-weight:400;font-size:11.5px">' + esc(s.model) + "</span>",
           '<div style="display:flex;align-items:baseline;gap:10px;margin-bottom:12px">' +
             '<div class="big" style="font-size:30px">' + (s.my == null ? "—" : num(s.my)) + "</div>" +
             '<span class="eyebrow">' + esc(s.bench || "") + " · " + esc(s.unit || "") + "</span></div>" +
@@ -674,7 +699,7 @@
         return '<div class="scen"><div class="h"><b>' + esc(s.name) + '</b><span class="tag' +
           (String(s.fit).indexOf("较适合") >= 0 ? " ok" : "") + '">' + esc(s.fit) + "</span></div>" +
           "<p>" + (s.basis || []).map(esc).join("；") + "</p>" +
-          (s.limits && s.limits.length ? '<p style="margin-top:6px;color:var(--text3)">限制：' + s.limits.map(esc).join("；") + "</p>" : "") +
+          (s.limits && s.limits.length ? '<p style="margin-top:6px;color:var(--text2)">限制：' + s.limits.map(esc).join("；") + "</p>" : "") +
           "</div>";
       }).join("");
       mount(withTags(head, [
@@ -713,6 +738,70 @@
     S.view = view;
     try { history.replaceState(null, "", "#/" + view); } catch (e) {}
     render();
+  }
+
+  /* ---------------- 淘宝 / 京东 扫码登录 ---------------- */
+  var LOGIN = { sites: null, busy: "" };
+
+  function syncLoginHead() {
+    if (!document.getElementById("lg-taobao") && !document.getElementById("lg-jd")) return;
+    api("/api/login").then(function (d) {
+      LOGIN.sites = d.sites || [];
+      LOGIN.busy = d.busy || "";
+      LOGIN.sites.forEach(function (s) {
+        var el = document.getElementById("lg-" + s.site);
+        if (!el) return;
+        el.dataset.loggedin = s.logged_in ? "1" : "";
+        el.className = "pill shop" + (s.logged_in ? " ok" : "") + (s.site === LOGIN.busy ? " wait" : "");
+        el.textContent = s.logged_in
+          ? ("✓　" + s.label + " 已登录")
+          : ("▦　登录" + s.label);
+        el.title = s.logged_in
+          ? ("已登录" + (s.saved_at ? "（" + s.saved_at + "）" : "") + "，点击退出登录")
+          : ("打开独立浏览器窗口，扫码登录" + s.label + "后自动抓电商实时价");
+      });
+      if (LOGIN.busy) {
+        var b = document.getElementById("lg-" + LOGIN.busy);
+        if (b) { b.textContent = "◌　等待扫码…"; b.title = "登录窗口已打开，请在窗口里扫码"; }
+      }
+    }).catch(function () { /* 登录态读不到不影响行情显示 */ });
+  }
+
+  function doShop(site) {
+    var s = (LOGIN.sites || []).filter(function (x) { return x.site === site; })[0] || {};
+    var label = s.label || (site === "jd" ? "京东" : "淘宝");
+    if (s.logged_in) {
+      if (!window.confirm("将删除本机保存的" + label + "登录态与专用浏览器缓存（不影响你日常用的浏览器）。\n已抓到的实时价会保留在行情里。继续？")) return;
+      toast("正在退出" + label + "…");
+      api("/api/action/logout", { site: site }).then(function (r) {
+        toast(r.msg || (label + " 已退出登录"));
+        syncLoginHead();
+        if (S.view === "prices") viewPrices();
+      }).catch(function (e) { toast("退出失败：" + e.message, "err"); });
+      return;
+    }
+    toast("正在打开" + label + "登录窗口，请在窗口里扫码…");
+    api("/api/action/login", { site: site }).then(function (r) {
+      if (r.already) { toast(r.msg || "已是登录态"); return syncLoginHead(); }
+      busy(true); progress(true, 0.08);
+      return poll(r.job, function (j) {
+        if (j.msg) toast(j.msg);
+        var ratio = j.total ? j.done / j.total : 0.12;
+        progress(true, Math.max(0.08, Math.min(0.94, ratio * 0.95)));
+      }).then(function (j) {
+        progress(false); busy(false);
+        toast(j.msg || (label + " 登录完成"));
+        syncLoginHead();
+        return api("/api/bootstrap").then(function (b) {
+          S.boot = b;
+          if (S.view === "prices") viewPrices(); else if (S.view === "overview") render();
+        });
+      });
+    }).catch(function (e) {
+      progress(false); busy(false);
+      toast("登录未完成：" + e.message, "err");
+      syncLoginHead();
+    });
   }
 
   /* ---------------- 动作 ---------------- */
@@ -758,9 +847,10 @@
   /* ---------------- 事件 ---------------- */
   document.addEventListener("click", function (ev) {
     var t = ev.target;
-    var el = t.closest ? t.closest("[data-view],[data-act],[data-cat],[data-dbcat],[data-tiercat],[data-budget],[data-usage]") : null;
+    var el = t.closest ? t.closest("[data-view],[data-act],[data-shop],[data-cat],[data-dbcat],[data-tiercat],[data-budget],[data-usage]") : null;
     if (!el) return;
     if (el.dataset.view) return go(el.dataset.view);
+    if (el.hasAttribute("data-shop")) return doShop(el.dataset.shop);
     if (el.dataset.cat) { S.priceCat = el.dataset.cat; return viewPrices(); }
     if (el.dataset.dbcat !== undefined && el.dataset.dbcat !== undefined && el.hasAttribute("data-dbcat")) {
       S.db.cat = el.dataset.dbcat; return render();

@@ -23,6 +23,8 @@ _JOBS = {}
 _JOB_SEQ = [0]
 _REPORT = {"html": None, "at": ""}
 _STARTED = time.time()
+_LOGIN = {"busy": None}
+SHOP_SITES = (("taobao", "淘宝"), ("jd", "京东"))
 
 CAT_KEYS = ("CPU", "显卡", "内存", "硬盘")
 
@@ -454,7 +456,9 @@ _TIER = {"data": None}
 def _tier_obj():
     app = _app()
     if _TIER["data"] is None:
-        base = os.path.dirname(os.path.dirname(os.path.abspath(app.__file__)))
+        # 打包后 app.py 在 _MEIPASS 里，「上一级目录」不再是项目根，天梯数据会读成空；
+        # 统一走 app.resource_path（frozen 时指向 _MEIPASS，源码模式指向项目根）。
+        base = app.resource_path("")
         _TIER["data"] = _tier_data().TierData(base, data_dir())
     return _TIER["data"]
 
@@ -678,6 +682,98 @@ def report_html(force=False):
     return html
 
 
+# ------------------------------------------------------------------ 淘宝 / 京东 扫码登录
+def login_payload():
+    """两个站的登录态：只回是否已登录与保存时间，不回任何 Cookie 内容。"""
+    try:
+        import session_login
+        sites = []
+        for site, fallback in SHOP_SITES:
+            try:
+                st = session_login.status(site)
+            except Exception:
+                st = {}
+            sites.append({"site": site,
+                          "label": st.get("label") or fallback,
+                          "logged_in": bool(st.get("logged_in")),
+                          "saved_at": st.get("saved_at") or ""})
+        return {"ok": True, "sites": sites, "busy": _LOGIN["busy"] or ""}
+    except Exception as e:
+        return {"ok": False, "sites": [], "busy": "", "error": "登录组件不可用：%s" % e}
+
+
+def _drop_shop_site(site):
+    """退出登录后把该站命中从快照里摘掉；已抓到的价格留在行情里（与经典界面一致）。"""
+    app = _app()
+    try:
+        shop = app._load_shop_cache()
+        if not shop:
+            return
+        for name, hits in list((shop.get("items") or {}).items()):
+            if isinstance(hits, dict):
+                hits.pop(site, None)
+            if not hits:
+                shop["items"].pop(name, None)
+        shop["sites"] = [s for s in (shop.get("sites") or []) if s != site]
+        shop["ok"] = len(shop.get("items") or {})
+        app._save_shop_cache(shop)
+    except Exception:
+        pass
+
+
+def _run_login_job(jid, site):
+    app = _app()
+    br = None
+    label = dict(SHOP_SITES).get(site, site)
+    try:
+        import session_login
+        import fetch_shop
+        label = session_login.site_label(site) or label
+        if not _mod("browser_cdp").find_browser():
+            _job_set(jid, state="error", error="未找到 Edge/Chrome，无法打开登录窗口")
+            return
+        _job_set(jid, msg="已打开%s登录窗口，请在窗口里扫码（最多等 10 分钟）" % label)
+        res = session_login.open_login(site, timeout=600)
+        br = res.get("browser")
+        if not res.get("ok"):
+            _job_set(jid, state="error",
+                     error="%s登录未完成：%s" % (label, res.get("reason") or "已取消"))
+            return
+        tick = {"d": 0, "t": 0, "n": ""}
+        _job_set(jid, msg="%s登录成功，正在抓实时价…" % label)
+
+        def prog(d, t, name=""):
+            tick.update(d=d, t=t, n=name or "")
+            _job_set(jid, done=int(d or 0), total=int(t or 0),
+                     msg="已抓 %d/%d %s" % (int(d or 0), int(t or 0), name or ""))
+
+        shop = fetch_shop.fetch_shop_prices(sites=[site], browser=br, progress=prog)
+        n = 0
+        if shop.get("items"):
+            prices, _ = data_cached()
+            keep = [s for s in session_login.logged_in_sites() if s != site]
+            merged = app.merge_shop(app._load_shop_cache(), shop, keep_sites=keep)
+            n = app.apply_shop(prices, merged)
+            app._save_shop_cache(merged)
+            with _LOCK:
+                _REPORT.update(html=None)
+        msg = ("%s登录成功，已合并 %d 项实时价" % (label, n)) if n else \
+              ("%s登录成功，但本次没抓到可用的电商价" % label)
+        _job_set(jid, state="done", done=n, total=n, msg=msg,
+                 result={"site": site, "label": label, "n": n,
+                         "reason": shop.get("reason") or ""})
+    except Exception as e:
+        _job_set(jid, state="error", error="%s: %s" % (type(e).__name__, e),
+                 trace=traceback.format_exc()[-800:])
+    finally:
+        _LOGIN["busy"] = None
+        if br is not None:
+            try:
+                br.close()
+            except Exception:
+                pass
+
+
 # ------------------------------------------------------------------ 路由
 def handle_get(path, query):
     def q1(k, d=""):
@@ -705,6 +801,8 @@ def handle_get(path, query):
         return 200, tier_payload(q1("cat", "cpu") or "cpu", q1("q"), q1("vendor"))
     if path == "/api/perf":
         return 200, perf_payload()
+    if path == "/api/login":
+        return 200, login_payload()
     if path == "/api/job":
         j = job_get(q1("id"))
         if not j:
@@ -727,6 +825,38 @@ def handle_post(path, payload):
         jid = _job_new("refresh")
         _spawn(_run_refresh_job, jid)
         return 200, {"ok": True, "job": jid}
+    if path == "/api/action/login":
+        site = (payload or {}).get("site") or ""
+        if site not in dict(SHOP_SITES):
+            return 400, {"ok": False, "error": "站点参数不对，只支持 taobao / jd"}
+        if _LOGIN["busy"]:
+            return 409, {"ok": False, "error": "已有一个登录窗口在等你扫码，请先完成它"}
+        try:
+            import session_login
+            st = session_login.status(site)
+        except Exception as e:
+            return 500, {"ok": False, "error": "登录组件不可用：%s" % e}
+        if st.get("logged_in"):
+            return 200, {"ok": True, "already": True,
+                         "msg": "%s 已是登录态" % (st.get("label") or site)}
+        _LOGIN["busy"] = site
+        jid = _job_new("login-" + site)
+        _spawn(lambda j: _run_login_job(j, site), jid)
+        return 200, {"ok": True, "job": jid}
+    if path == "/api/action/logout":
+        site = (payload or {}).get("site") or ""
+        if site not in dict(SHOP_SITES):
+            return 400, {"ok": False, "error": "站点参数不对，只支持 taobao / jd"}
+        if _LOGIN["busy"] == site:
+            return 409, {"ok": False, "error": "该站正在登录中，等它结束再退出"}
+        try:
+            import session_login
+            session_login.clear_session(site, remove_profile=True)
+        except Exception as e:
+            return 500, {"ok": False, "error": "退出登录失败：%s" % e}
+        _drop_shop_site(site)
+        label = dict(SHOP_SITES).get(site, site)
+        return 200, {"ok": True, "msg": "%s 已退出登录，本机凭据与专用浏览器缓存已删除" % label}
     if path == "/api/action/report":
         try:
             html = report_html(force=True)

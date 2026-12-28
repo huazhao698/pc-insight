@@ -28,6 +28,20 @@ from webui import shell as web_shell  # noqa: E402
 from webui import api as web_api  # noqa: E402
 
 
+def _post(port, path, payload, token=None):
+    body = json.dumps(payload).encode("utf-8")
+    req = urllib.request.Request("http://127.0.0.1:%d%s" % (port, path), data=body, method="POST")
+    req.add_header("Content-Type", "application/json")
+    if token:
+        req.add_header(web_server.TOKEN_HEADER, token)
+    try:
+        with urllib.request.urlopen(req, timeout=20) as r:
+            return r.status, dict(r.headers), r.read()
+    except urllib.error.HTTPError as e:
+        return e.code, dict(e.headers), e.read()
+
+
+
 def _get(port, path, token=None, header=False):
     req = urllib.request.Request("http://127.0.0.1:%d%s" % (port, path))
     if token:
@@ -135,6 +149,27 @@ class ServerTest(unittest.TestCase):
         self.assertTrue(data.get("ok"))
         self.assertIsInstance(data.get("items"), list)
         self.assertIn("psu_watt", data)
+
+    def test_login_payload(self):
+        """v3 换 Web 外壳后，扫码登录入口必须还在：登录态接口要能读、且不漏 Cookie。"""
+        code, _, body = _get(self.port, "/api/login", self.srv.token)
+        self.assertEqual(code, 200)
+        data = json.loads(body.decode("utf-8"))
+        self.assertTrue(data.get("ok"))
+        sites = {s["site"]: s for s in data.get("sites") or []}
+        self.assertEqual(sorted(sites), ["jd", "taobao"])
+        for s in sites.values():
+            self.assertIn("logged_in", s)
+            self.assertIn("label", s)
+            self.assertNotIn("cookies", s, "登录态接口不得回 Cookie 内容")
+
+    def test_login_rejects_bad_site(self):
+        code, _, body = _post(self.port, "/api/action/login", {"site": "../evil"}, self.srv.token)
+        self.assertEqual(code, 400)
+        self.assertFalse(json.loads(body.decode("utf-8")).get("ok"))
+        code2, _, body2 = _post(self.port, "/api/action/logout", {"site": "pdd"}, self.srv.token)
+        self.assertEqual(code2, 400, "退出登录只接受 taobao / jd，别误删别的站点凭据")
+        self.assertFalse(json.loads(body2.decode("utf-8")).get("ok"))
 
     def test_db_payload(self):
         code, _, body = _get(self.port, "/api/db", self.srv.token)

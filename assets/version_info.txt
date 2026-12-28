@@ -1,4 +1,4 @@
-VSVersionInfo(
+﻿VSVersionInfo(
   ffi=FixedFileInfo(
     filevers=(3, 0, 0, 0),
     prodvers=(3, 0, 0, 0),
@@ -14,13 +14,13 @@ VSVersionInfo(
       StringTable(
         u'080404b0',
         [StringStruct(u'CompanyName', u'PCInsight'),
-    StringStruct(u'FileDescription', u'电脑智评 PCInsight V3.1.0（液态玻璃质感版：修复读取失败、窗口铺满、界面重绘）'),
-         StringStruct(u'FileVersion', u'3.1.0.0'),
+    StringStruct(u'FileDescription', u'电脑智评 PCInsight V3.1.1（可读性修复：去白纱、提字级、扫码登录回到网页面板）'),
+         StringStruct(u'FileVersion', u'3.1.1.0'),
          StringStruct(u'InternalName', u'PCInsight'),
          StringStruct(u'LegalCopyright', u'GPL-3.0 · 开源项目'),
          StringStruct(u'OriginalFilename', u'PCInsight.exe'),
          StringStruct(u'ProductName', u'电脑智评 PCInsight'),
-         StringStruct(u'ProductVersion', u'3.1.0.0')])
+         StringStruct(u'ProductVersion', u'3.1.1.0')])
     ]),
     VarFileInfo([VarStruct(u'Translation', [2052, 1200])])
   ]

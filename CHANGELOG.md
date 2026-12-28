@@ -1,4 +1,43 @@
-﻿## v3.1.0（修复「读取失败」与窗口裁切，界面改成液态玻璃质感版）- 2026-12-28
+## v3.1.1（修「文字看不清」的三个叠加根因 + 扫码登录回到网页面板 + 两处渲染 bug）- 2026-12-28
+
+### 起因
+
+v3.1.0 装机后用户反馈三条：①「新版的文字有很多看不清楚的地方」；②「怎么没有扫码登录淘宝和扫码登录京东了」；③ 淘宝 / 京东 / 拼多多 / 抖音商城有没有开放平台 API 能直接拿实时商品价。
+
+### 一、文字看不清：三个根因叠加，逐个修掉
+
+不是单一配色问题，而是三层东西一起压在字上：
+
+1. **玻璃高光盖在文字上**。`.glass::after` / `.card::after` 是整块的白色反射层，没有层级约束，浅色主题下把卡片标题（「核心评分」「评测结论」「板块」）冲成白色。修法：给 `.glass` / `.card` / `.pill` 加 `isolation:isolate`，把 `::after` 的 `z-index` 设为 `-1`，高光垫到文字下面。
+2. **`border-box` 白色渐变铺满整块卡面**。`.card` 和 `.hero` 原本用 `linear-gradient(... ) border-box` 想做出 1px 渐变描边——但 `border-box` 决定的是绘制区域，不是「只画边框」，这层 `rgba(255,255,255,.46→.04)` 等于给整张卡盖了层 50% 白纱：浅色下标题发白，深色下形成「上亮下暗」的灰带（截图里卡片上半部整片发灰就是它）。修法：删掉这层假描边，改成真实 `border:1px solid rgba(...)`（浅色 `rgba(96,110,160,.16~.18)`、深色 `rgba(255,255,255,.13~.14)`），背景只保留「面」的两层（径向柔光 + 主渐变，全部 `padding-box`）。
+3. **字号太小、灰阶太浅**。全站 10 / 10.5px 字号提到 11px 起（`.sub` 11.5、`.item .v` 12、表头 11.5 并加 700 字重），`--text3` 一类的浅灰字改挂 `--text2`；浅色 `--text2 #414858→#3c4352`、`--text3 #646b7d→#4d5464`，深色 `--text2 #c3bfd0→#d5d1e0`、`--text3 #928ea3→#b3aec6`；浅色表头 `#3f4657→#2b3140`、`.note` `#3a4150`、`.empty` `#3d4454`、`.sub2 #41485a`；app.js 里所有内联 `var(--text3)` 换成 `var(--text2)`。
+
+顺带把「看起来像坏掉」的几处也修了：`.chip` 未选中态在浅色下文字发灰（改挂 `--text` + 白底描边）、`.rowline` 标签（概览「行情覆盖」）改挂 `--text`、`.tag.mut` / `.pt.ok` / `.pt.warn` 浅色加深、`.empty` 统一左对齐并写清原因。
+
+### 二、扫码登录回到网页面板
+
+v3.0.0 换渲染层时只把八页数据搬进 Web，登录入口留在了经典界面（`--classic`），Web 上就「没有」了。本次补齐，且与经典界面共用同一份 `session_login` 凭据：
+
+- 后端 `scripts/webui/api.py` 新增 `GET /api/login`（只回 `site / label / logged_in / saved_at`，**不回 Cookie**）、`POST /api/action/login`（`{site}`，非法站 400、已有登录窗口 409、已登录回 `already`）、`POST /api/action/logout`（非法站 400、正在登录 409）；后台线程跑 `open_login(timeout=600)` → 同一个浏览器 `fetch_shop_prices` → `merge_shop / apply_shop / _save_shop_cache` → 清报告缓存，进度复用既有任务系统；退出登录时把该站从 `shop` 快照摘掉，但已抓到价保留在行情里。
+- 前端 `app.js` 行情页头加「登录淘宝 / 登录京东」两颗 `pill.shop`，`syncLoginHead()` 按登录态改文案与配色（等待扫码时「◌ 等待扫码…」呼吸动画），`doShop()` 负责登录 / 退出与任务轮询，完成后重拉 bootstrap 刷新行情。
+- 测试：`tests/test_webui.py` 新增 `test_login_payload`（两站、含 `logged_in`、断言不含 cookies）与 `test_login_rejects_bad_site`（login / logout 非法 site 均 400），18 例全绿。
+
+### 三、两处渲染 bug（顺手修掉）
+
+- 「我的外设」页头出现 `[object Object]`：`d.cooler` 是对象，代码里 `String(d.cooler)` 直接拼进 HTML。改为取 `model / name / label`，退化为 `高 mm · W`，仍无值则显示「已记录」。
+- 「性能评测」CPU 卡在没有基准成绩时只画一个「—」和一条短条，看着像坏了。改成明确空态：「本机这一项暂无公开基准成绩（G3D / Cinebench），本项不参与跑分排名；整机评分与其余部件不受影响，成绩补录后会自动出现排名。」
+- 「装机进度」右栏「二手残值参考」四列挤在半屏宽里，把「显卡(在用)」折成两行。改成三列：部件 / 型号 合并一列（型号走 `.sub2` 次行），估价与说明各自留够宽度。
+- **天梯/行情在打包版里读成空（真·「读取失败」）**：`scripts/webui/api.py` 用 `dirname(dirname(app.__file__))` 猜项目根，源码模式恰好等于仓库根，但打包后 `app.py` 在 `_MEIPASS\` 里，往上两级是临时目录的父级，于是 `data/tier_hardware.json` 读不到——CPU / 显卡 / 主板 / 内存 / 电源 / 散热器六类全部 0 条、行情价格 0 条。改为统一走 `app.resource_path("")`（frozen 指向 `_MEIPASS`、源码指向项目根）。实测：源码模式 509 / 513 / 406 / 289 / 249 / 150 条，价格快照 609 条，`load_errors` 为空；装机版复测同样返回完整条数。
+
+### 四、开放平台 API 结论（未接第三方，路线不变）
+
+四家都有开放平台，但都只开放「自家店铺 / 联盟推广位」的数据，没有「任意第三方 SKU 实时价」的公开接口：淘宝 `taobao.item.seller.get` / `items.onsale.get` 需店铺授权；京东 JOS `jingdong.item.get` 需 POP 店铺，京东联盟 `jd.union.open.goods.detail.query` 返回推广价且不含实时库存；拼多多 `pdd.goods.detail.get` 需店铺授权（商家自研 / 服务商）；抖店 `product.detail` 需 access_token（自家店铺）。因此电脑智评继续走「本机已登录浏览器 + 真实商详 SKU 价」路线——这也是唯一能拿到任意第三方 SKU 当日价的方式，代价是要限速、遇验证码即停、绝不伪造价格。
+
+### 验证
+
+- `tests/test_webui.py` 18 例全绿；示例机（`tests/support.py` 的 `CONFIGS["D"]` 虚构配置）起本地服务，用 Playwright（`channel=msedge`，有头 = 真实 GPU）把八页 × 深/浅两主题逐页截图核对：卡片无白纱 / 无灰带，标题与表头均为深色或亮色可读，`[object Object]` 消失，CPU 空态与残值表正常。
+- 双构建 → 静默装 `D:\PCInsight` → 刷桌面快捷方式 → 备份保两代（第三十二 / 三十一次）→ SSH 推 `main` → Release v3.1.1。
+## v3.1.0（修复「读取失败」与窗口裁切，界面改成液态玻璃质感版）- 2026-12-28
 
 ### 起因
 
