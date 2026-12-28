@@ -23,7 +23,8 @@
 - 双构建：`PCInsight.exe` 13,077,484 B / SHA256 `C955AAC1FD705F2176B8DA8C177A95E024BA5CC540EC5F0AD533088E28BC9FF5`；`PCInsight-Setup.exe` 23,208,817 B / SHA256 `95776AB02CEA33173B8E26860D0B0CE4EC40E97E0161694062ECA0B2A0F70503`；FileVersion 3.0.0.0。
 - 8 页在真实服务 + 无头 Edge 下逐页渲染验收（浅色 / 深色各一轮），四张 README 截图用虚构示例配置渲染（不含本机信息）。
 - 装机 `D:\PCInsight` 静默安装完成，装机件 FileDescription 为「电脑智评 PCInsight V3.0.0（全新液态玻璃界面：Web 外壳 + 本地服务）」；启动实测 exe 进程存在、Edge 应用窗口打开、关闭窗口后进程归零；备份保留两代（第二十八次 v2.6.20、第二十九次 v3.0.0）。
-- 提交与推送、Release v3.0.0 发布见下节记录。
+- 提交 `7d26dab`（v3.0.0 主体：`scripts/webui` + `app_v3.py` + 前端 + 测试 + 文档）与 `c871f83`（硬件库口径修复 + 重建哈希回填），SSH 推送 main（`6bdaccf..c871f83`）；CI run `52213366405` `completed / success`（首轮 `52212537724` 失败：一条用例断言依赖本机库记录数、另一条把 `data/hardware.db` 建进仓库，已在本轮修复并加回归锁）。
+- Release **v3.0.0** 已发布并成为 latest（v2.6.20 转普通）；两资产远端 digest 与本地逐字节一致——exe `sha256:c955aac1…28bc9ff5`、setup `sha256:95776ab0…a0f70503`；装机 `D:\PCInsight` 与桌面快捷方式指向不变，备份保两代（第二十九次已用重建件刷新）。
 
 ### 已知边界
 
