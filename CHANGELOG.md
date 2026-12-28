@@ -11,15 +11,16 @@
 - 八个目录页全部搬到 Web：概览与评测、实时行情（分类切换 + 价格性质 + 来源 + 另站对照 + 涨跌）、我的外设、升级方案（预算 / 用途）、装机进度、硬件数据库（搜索 + 品牌筛选 + 详情字段）、硬件天梯（六类榜单 + 搜索 + 品牌）、性能评测（分项成绩 + 配对样本位置 + 场景适配）；检测 / 刷新行情 / 生成报告 / 检查更新四个动作照旧走原后端。
 - 安全面：服务只监听回环、`/api/*` 与 `/report/*` 必须带令牌（只在进程内存，也接受 `?t=`），静态资源不带令牌也不含数据；`Cache-Control: no-store`；关窗即停服务、进程归零无残留。
 - 修掉实施中暴露的真实缺陷：`tier` 子模块用 `__import__("tier.data")` 取到的是包（`AttributeError`）→ 改 `importlib.import_module`；`perf_eval` 的配对样本 `primary` 只挂在家族里不在顶层 → 改「顶层优先，否则取第一个有值的家族」；打包后 `webui/assets` 路径与 `--add-data` 目标不一致 → 改多路径探测；`app.js` 一处引号不配对导致 `SyntaxError`（`node --check` 定位）；页脚复用 `.bar` 类名被进度条样式压成 7px → 改 `footbar`。
+- 修掉硬件库口径：Web 接口原先直接读随包 `data/hardware.db`，打包后读不到用户已增补的数据、源码模式还会把库建进仓库（CI 工作区污染门禁）。改为与经典界面同口径——用户库优先、首次运行从随包库复制或按种子建库，并支持 `PCINSIGHT_DATA_DIR` 隔离；新增 1 例回归锁 `test_db_stays_out_of_repo`。
 - 构建链：`build.ps1` / `build_installer.ps1` 入口改 `scripts/app_v3.py`，新增 `--add-data scripts\webui\assets;webui\assets` 与 9 个 `--hidden-import`（`webui.server/api/shell`、`tier.data`、`build_report`、`perf_eval`、`hardware_db`、`plan_prices`、`bench_live`）；两个脚本改为 UTF-8 **带 BOM**（PowerShell 5.1 按 GBK 解码无 BOM 文件会打乱中文并吞引号，导致 `--add-data` 参数丢失、构建直接失败）。
-- 新增 `tests/test_webui.py`（15 例）：静态资源齐全、**界面不得引用任何外网地址**、令牌鉴权 403、目录穿越拦截、行情 / 外设 / 数据库 / 天梯四接口返回真实结构、`--version` 子进程兼容。
+- 新增 `tests/test_webui.py`（16 例）：静态资源齐全、**界面不得引用任何外网地址**、令牌鉴权 403、目录穿越拦截、行情 / 外设 / 数据库 / 天梯四接口返回真实结构、`--version` 子进程兼容。
 - 版本号 3.0.0 同步 `scripts/app.py`、`installer/installer.py`、两份 `assets/version_info*.txt`、`build.ps1` / `build_installer.ps1`、README、CHANGELOG、BUILD.md、启动问题说明、最终检查。
 - 未新增任何第三方运行时依赖：仍只用 Python 标准库 + 系统自带 PowerShell + 复用系统浏览器。
 
 ### 实测（本机 2026-12-28）
 
-- 全量单测 **691 passed + 20 subtests passed**（38 个文件，约 75s，0 跳过）；新增 15 例。
-- 双构建：`PCInsight.exe` 13,074,581 B / SHA256 `57A0B8677A68DC8F077D7D112502CE80EC3F256C8C4FDA0C350A9FCC292FF992`；`PCInsight-Setup.exe` 23,205,837 B / SHA256 `F9C6CAA3567A3F7EBD333A3135DBF40E8728152496235794BD9C88B5B7ACDB04`；FileVersion 3.0.0.0。
+- 全量单测 **692 passed + 20 subtests passed**（38 个文件，约 75s，0 跳过）；新增 16 例。
+- 双构建：`PCInsight.exe` 13,077,484 B / SHA256 `C955AAC1FD705F2176B8DA8C177A95E024BA5CC540EC5F0AD533088E28BC9FF5`；`PCInsight-Setup.exe` 23,208,817 B / SHA256 `95776AB02CEA33173B8E26860D0B0CE4EC40E97E0161694062ECA0B2A0F70503`；FileVersion 3.0.0.0。
 - 8 页在真实服务 + 无头 Edge 下逐页渲染验收（浅色 / 深色各一轮），四张 README 截图用虚构示例配置渲染（不含本机信息）。
 - 装机 `D:\PCInsight` 静默安装完成，装机件 FileDescription 为「电脑智评 PCInsight V3.0.0（全新液态玻璃界面：Web 外壳 + 本地服务）」；启动实测 exe 进程存在、Edge 应用窗口打开、关闭窗口后进程归零；备份保留两代（第二十八次 v2.6.20、第二十九次 v3.0.0）。
 - 提交与推送、Release v3.0.0 发布见下节记录。

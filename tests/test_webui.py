@@ -11,8 +11,10 @@
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
+import tempfile
 import unittest
 import urllib.error
 import urllib.request
@@ -23,6 +25,7 @@ sys.path.insert(0, SCRIPTS)
 
 from webui import server as web_server  # noqa: E402
 from webui import shell as web_shell  # noqa: E402
+from webui import api as web_api  # noqa: E402
 
 
 def _get(port, path, token=None, header=False):
@@ -65,12 +68,23 @@ class AssetsTest(unittest.TestCase):
 class ServerTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
+        # 本机数据目录指到临时目录：干净克隆上也能建种子库，且不在仓库里留下 hardware.db
+        cls.tmp = tempfile.mkdtemp(prefix="pcinsight-webui-")
+        cls._old_env = os.environ.get("PCINSIGHT_DATA_DIR")
+        os.environ["PCINSIGHT_DATA_DIR"] = cls.tmp
+        web_api.reset_caches()
         cls.srv = web_server.LocalServer()
         cls.port = cls.srv.start()
 
     @classmethod
     def tearDownClass(cls):
         cls.srv.stop()
+        if cls._old_env is None:
+            os.environ.pop("PCINSIGHT_DATA_DIR", None)
+        else:
+            os.environ["PCINSIGHT_DATA_DIR"] = cls._old_env
+        web_api.reset_caches()
+        shutil.rmtree(cls.tmp, ignore_errors=True)
 
     def test_index_served(self):
         code, headers, body = _get(self.port, "/")
@@ -117,7 +131,8 @@ class ServerTest(unittest.TestCase):
         self.assertEqual(code, 200)
         data = json.loads(body.decode("utf-8"))
         self.assertTrue(data.get("ok"))
-        self.assertGreaterEqual(len(data.get("items") or []), 1)
+        self.assertIsInstance(data.get("items"), list)
+        self.assertIn("psu_watt", data)
 
     def test_db_payload(self):
         code, _, body = _get(self.port, "/api/db", self.srv.token)
@@ -125,7 +140,16 @@ class ServerTest(unittest.TestCase):
         data = json.loads(body.decode("utf-8"))
         self.assertTrue(data.get("ok"))
         status = data.get("status") or {}
+        # 干净克隆没有随包库，首次运行按种子建到临时数据目录，记录数至少 1
         self.assertGreaterEqual(status.get("records") or 0, 1)
+        self.assertIsInstance(data.get("rows"), list)
+        self.assertTrue(data.get("cats"))
+
+    def test_db_stays_out_of_repo(self):
+        """硬件库必须落在数据目录，不许写进仓库（CI 有工作区不污染门禁）。"""
+        dbp = web_api.db_path()
+        self.assertTrue(os.path.abspath(dbp).startswith(os.path.abspath(self.tmp)),
+                        "硬件库落到了仓库里: " + dbp)
 
     def test_tier_payload(self):
         code, _, body = _get(self.port, "/api/tier?cat=cpu", self.srv.token)

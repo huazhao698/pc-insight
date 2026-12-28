@@ -22,8 +22,8 @@ Windows 本机硬件检测与配置评测工具：一键读取 CPU / 显卡 / �
 
 | 文件 | 适合谁 | 大小 | SHA256（前 16 位） | 下载 |
 | --- | --- | --- | --- | --- |
-| `PCInsight-Setup.exe` | 首次安装，带开始菜单与卸载项 | 23.2 MB | `F9C6CAA3567A3F7E` | **[下载安装包](https://github.com/huazhao698/pc-insight/releases/latest/download/PCInsight-Setup.exe)** |
-| `PCInsight.exe` | 免安装，双击即用，可放任意目录 | 13.1 MB | `57A0B8677A68DC8F` | **[下载单文件 exe](https://github.com/huazhao698/pc-insight/releases/latest/download/PCInsight.exe)** |
+| `PCInsight-Setup.exe` | 首次安装，带开始菜单与卸载项 | 23.2 MB | `95776AB02CEA3317` | **[下载安装包](https://github.com/huazhao698/pc-insight/releases/latest/download/PCInsight-Setup.exe)** |
+| `PCInsight.exe` | 免安装，双击即用，可放任意目录 | 13.1 MB | `C955AAC1FD705F21` | **[下载单文件 exe](https://github.com/huazhao698/pc-insight/releases/latest/download/PCInsight.exe)** |
 
 - 上面两个链接始终指向 **最新一次发布**，不必回来看版本号。
 - 想核对完整哈希：[Releases 页面](https://github.com/huazhao698/pc-insight/releases) 当前版本附件下公布了 64 位 SHA256。
@@ -49,7 +49,7 @@ Windows 本机硬件检测与配置评测工具：一键读取 CPU / 显卡 / �
 | --- | --- | --- |
 | 发行版本 | v3.0.0（液态玻璃界面：Web 外壳 + 本机回环服务 · 第 29 次构建 2026-12-28） | 单 EXE + 安装包，未做代码签名；下载入口见 [下载最新版](#下载最新版) |
 | 代码规模 | 98 个 Python 文件 · 27,745 行 | `scripts/` 50 个 18,039 行 + `tests/` 47 个 9,336 行 + 安装器 370 行 |
-| 测试 | 691 条用例 + 20 个子测试 · 38 个测试文件 | CI：Windows + Python 3.12，含干净克隆门禁 |
+| 测试 | 692 条用例 + 20 个子测试 · 38 个测试文件 | CI：Windows + Python 3.12，含干净克隆门禁 |
 | 硬件天梯 | 6 类 2116 行 | CPU 509 / 显卡 513 / 主板 406 / 内存 289 / 电源 249 / 散热器 150 |
 | 实时行情 | 7 类 41 项 | 显卡 10 / CPU 12 / 内存 5 / 固态 3 / **电源 5** / 风冷 4 / 二手 2；30 项带已核实 ZOL 详情页可后台实时刷新，另 7 项有太平洋对照价；登录淘宝 / 京东后可再抓 39 项目标的当日实时零售价（二手两档走闲鱼口径，不抓电商） |
 | 价格快照 | 609 条 | 2026-12-13 采集，页面明确标注「非实时」；展示时并入本机电商实时价与本机行情库（同日电商价优先） |
@@ -267,7 +267,7 @@ v3 起打包入口是 `scripts/app_v3.py`，并把 `scripts/webui/assets` 作为
 python -m pytest tests -q
 ```
 
-当前基线：**691 passed / 20 subtests**（38 个测试文件，约 75 秒）。20 个 subtests 来自 `tests/test_universal.py` 的 `unittest` 子测试，单独计数，不并入 passed。测试覆盖缺价口径、价格性质门禁、桥接表、型号匹配、报告章节顺序、GUI 隔离读写，以及升级方案的插槽校验、在线基准/在线比价取数路径与磁盘健康度/剩余空间规则。
+当前基线：**692 passed / 20 subtests**（38 个测试文件，约 75 秒）。20 个 subtests 来自 `tests/test_universal.py` 的 `unittest` 子测试，单独计数，不并入 passed。测试覆盖缺价口径、价格性质门禁、桥接表、型号匹配、报告章节顺序、GUI 隔离读写，以及升级方案的插槽校验、在线基准/在线比价取数路径与磁盘健康度/剩余空间规则。
 
 每次 push 与 PR 都会在 GitHub Actions（Windows + Python 3.12）上跑同一套用例（`.github/workflows/tests.yml`），并额外校验两件事：干净克隆里没有 `data/hardware.db` 与私有配置；跑完也不会在仓库里留下 `data/hardware.db`、不改动任何被跟踪文件。
 

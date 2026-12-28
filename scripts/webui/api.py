@@ -9,6 +9,7 @@
 """
 import json
 import os
+import shutil
 import sys
 import threading
 import time
@@ -47,6 +48,48 @@ def _br():
 def _tier_data():
     m = _mod("tier.data")
     return m
+
+
+# ------------------------------------------------------------------ 数据目录
+def data_dir():
+    """本机数据目录：`PCINSIGHT_DATA_DIR` 优先（测试与便携场景隔离），否则与经典界面一致用 `APP_DATA_DIR`。"""
+    d = os.environ.get("PCINSIGHT_DATA_DIR")
+    if d:
+        return d
+    return _app().APP_DATA_DIR
+
+
+def db_path():
+    """硬件库路径：用户库优先；首次运行从随包库复制，随包库缺失时按种子建库。
+
+    与经典界面 `_hwdb_path()` 同口径：绝不把库建在程序目录或仓库里，
+    测试用 `PCINSIGHT_DATA_DIR` 指到临时目录，避免污染工作区。
+    """
+    app = _app()
+    d = data_dir()
+    user = os.path.join(d, "hardware.db")
+    import hardware_db
+    try:
+        os.makedirs(d, exist_ok=True)
+        if not os.path.exists(user):
+            bundled = app.resource_path(os.path.join("data", "hardware.db"))
+            if os.path.exists(bundled):
+                tmp = user + ".tmp"
+                shutil.copy2(bundled, tmp)
+                os.replace(tmp, user)
+            else:
+                seed = app.resource_path(os.path.join("scripts", "hardware_db", "seed_data.json"))
+                if os.path.exists(seed):
+                    hardware_db.build_database(user, seed)
+        if os.path.exists(user):
+            try:
+                hardware_db.migrate(user)
+            except Exception:
+                pass
+            return user
+    except Exception:
+        pass
+    return app.resource_path(os.path.join("data", "hardware.db"))
 
 
 # ------------------------------------------------------------------ 数据源
@@ -374,7 +417,7 @@ def status_payload():
 # ------------------------------------------------------------------ 硬件数据库
 def db_payload(cat="", q=""):
     app = _app()
-    dbp = app.resource_path(os.path.join("data", "hardware.db"))
+    dbp = db_path()
     import hardware_db
     from hardware_db import query as hq
     status = {}
@@ -411,8 +454,17 @@ def _tier_obj():
     app = _app()
     if _TIER["data"] is None:
         base = os.path.dirname(os.path.dirname(os.path.abspath(app.__file__)))
-        _TIER["data"] = _tier_data().TierData(base, app.APP_DATA_DIR)
+        _TIER["data"] = _tier_data().TierData(base, data_dir())
     return _TIER["data"]
+
+
+def reset_caches():
+    """清空模块级缓存（测试切换 `PCINSIGHT_DATA_DIR` 之后调用）。"""
+    with _LOCK:
+        _TIER["data"] = None
+        _DATA["prices"] = None
+        _DATA["periphs"] = None
+        _CFG.update({"cfg": None, "at": "", "source": ""})
 
 
 def tier_payload(cat="cpu", q="", vendor=""):
