@@ -7,15 +7,141 @@
 - Edge 的 --app 模式同样是 Chromium 内核、同样的 CSS 能力，且零 DLL、零第三方依赖，
   窗口无地址栏、无标签栏，任务栏图标取页面 favicon，观感与原生应用一致。
 
-生命周期：开服务 -> 开窗口 -> 窗口进程退出即关服务退出，不留后台进程。
+生命周期（v3.1 起改为「窗口在则服务在」）：
+Edge 159 起启动时会做一次 compat-layer relaunch —— 命令里多了
+``--edge-skip-compat-layer-relaunch``，**最初那个 msedge 进程会立刻退出**，真正的窗口
+由新进程持有。旧实现把「Popen 退出」当成「用户关窗」，于是启动一两秒后服务就被关掉，
+窗口还开着却连不上后端，八个页面全变成「读取失败」。现在改为按窗口句柄判定：
+只要还能枚举到本应用的窗口，服务就活着；窗口消失 5 秒才收摊。
+另外：
+- 启动前先复用上一轮还活着的服务（``session.json`` 里的端口 + token），
+  双击第二次不会起第二个后端；
+- 复用的前提是 /api/ping 通过；旧端口已死则关掉残留窗口再起新服务。
 """
 import ctypes
+import json
 import os
 import subprocess
 import sys
 import time
+import urllib.request
 
 APP_TITLE = "电脑智评 PCInsight"
+APP_TITLE_FALLBACK = "电脑智评"  # 页面标题被异常改写时仍能认出来
+
+_WINDOW_CLASS = "Chrome_WidgetWin_1"   # Edge/Chrome 的顶层窗口类名
+_WM_CLOSE = 0x0010
+
+_SESSION_DIR = os.path.join(
+    os.environ.get("LOCALAPPDATA") or os.environ.get("TEMP") or os.path.expanduser("~"),
+    "PCInsight")
+_SESSION_FILE = os.path.join(_SESSION_DIR, "session.json")
+
+TOKEN_HEADER = "X-PCInsight-Token"
+
+
+# ------------------------------------------------------------------ 会话复用
+def _read_session():
+    try:
+        with open(_SESSION_FILE, "r", encoding="utf-8") as f:
+            d = json.load(f)
+        port = int(d.get("port") or 0)
+        token = str(d.get("token") or "")
+        if 0 < port < 65536 and token:
+            return port, token
+    except Exception:
+        pass
+    return 0, ""
+
+
+def _write_session(port, token):
+    try:
+        os.makedirs(_SESSION_DIR, exist_ok=True)
+        tmp = _SESSION_FILE + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump({"port": port, "token": token, "pid": os.getpid(),
+                       "at": time.strftime("%Y-%m-%d %H:%M:%S")}, f)
+        os.replace(tmp, _SESSION_FILE)
+    except Exception:
+        pass
+
+
+def _drop_session():
+    try:
+        os.remove(_SESSION_FILE)
+    except Exception:
+        pass
+
+
+def server_alive(port, token, timeout=1.2):
+    """探一下这个端口是不是「我们自己的」后端。"""
+    try:
+        req = urllib.request.Request("http://127.0.0.1:%d/api/ping" % port,
+                                     headers={TOKEN_HEADER: token})
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            return r.status == 200
+    except Exception:
+        return False
+
+
+# ------------------------------------------------------------------ 窗口判定
+def _win_api():
+    if os.name != "nt":
+        return None
+    try:
+        return ctypes.windll.user32
+    except Exception:
+        return None
+
+
+def find_windows():
+    """枚举本应用的顶层窗口句柄（按标题 + Chromium 窗口类名双重判定）。"""
+    u = _win_api()
+    if u is None:
+        return []
+    try:
+        import ctypes.wintypes as wt
+    except Exception:
+        return []
+    found = []
+
+    def _cb(hwnd, _lparam):
+        try:
+            if not u.IsWindowVisible(hwnd):
+                return True
+            cls = ctypes.create_unicode_buffer(64)
+            u.GetClassNameW(hwnd, cls, 64)
+            if cls.value != _WINDOW_CLASS:
+                return True
+            n = u.GetWindowTextLengthW(hwnd)
+            if n <= 0:
+                return True
+            buf = ctypes.create_unicode_buffer(n + 1)
+            u.GetWindowTextW(hwnd, buf, n + 1)
+            title = buf.value or ""
+            if APP_TITLE in title or APP_TITLE_FALLBACK in title:
+                found.append(int(hwnd))
+        except Exception:
+            pass
+        return True
+
+    try:
+        proc = ctypes.WINFUNCTYPE(wt.BOOL, wt.HWND, wt.LPARAM)(_cb)
+        u.EnumWindows(proc, 0)
+    except Exception:
+        return []
+    return found
+
+
+def close_windows(handles):
+    u = _win_api()
+    if u is None:
+        return
+    for h in handles or []:
+        try:
+            u.PostMessageW(h, _WM_CLOSE, 0, 0)
+        except Exception:
+            pass
 
 
 def _work_area():
@@ -65,12 +191,36 @@ def find_browser():
     return ""
 
 
+def _dpi_scale():
+    """Chromium 的 --window-size / --window-position 用的是 DIP，不是物理像素。
+    高 DPI（本机 125%）下若直接拿物理分辨率算，窗口会比屏幕大、右侧内容被裁掉。"""
+    try:
+        u = ctypes.windll.user32
+        try:
+            u.SetProcessDPIAware()
+        except Exception:
+            pass
+        try:
+            dpi = int(u.GetDpiForSystem())
+        except Exception:
+            dpi = 96
+        if dpi <= 0:
+            dpi = 96
+        return dpi / 96.0
+    except Exception:
+        return 1.0
+
+
 def geometry():
     l, t, w, h = _work_area()
-    width = min(1520, max(1080, int(w * 0.92)))
-    height = min(980, max(720, int(h * 0.92)))
-    x = l + (w - width) // 2
-    y = t + (h - height) // 2
+    s = _dpi_scale() or 1.0
+    dw, dh = w / s, h / s                     # 可用区域换算成 DIP
+    width = int(min(1460, max(1024, dw * 0.94)))
+    height = int(min(940, max(700, dh * 0.90)))
+    width = max(900, min(width, int(dw) - 8))
+    height = max(620, min(height, int(dh) - 8))
+    x = int(l / s + (dw - width) // 2)
+    y = int(t / s + max(0, (dh - height) // 2) - 6)
     return width, height, x, y
 
 
@@ -108,18 +258,64 @@ def launch(url, profile_dir, log=None):
 
 
 def run(server, profile_dir, log=None):
-    """把服务与窗口绑在一起跑，直到窗口关闭。"""
+    """把服务与窗口绑在一起跑，直到窗口关闭。
+
+    判定口径：**窗口句柄**，不是浏览器进程。返回 None 表示找不到浏览器（调用方回退经典界面）。
+    """
+    def _log(msg, *a):
+        if log:
+            try:
+                log.info(msg, *a)
+            except Exception:
+                pass
+
+    # 1) 上一轮服务还活着：直接把窗口指过去，不再起第二个后端
+    old_port, old_token = _read_session()
+    if old_port and server_alive(old_port, old_token):
+        _log("复用已运行的服务：127.0.0.1:%d", old_port)
+        launch("http://127.0.0.1:%d/?t=%s" % (old_port, old_token), profile_dir, log=log)
+        return 0
+
+    # 2) 上一轮窗口还留着但后端已死：先关掉，免得用户看到一堆「读取失败」
+    stale = find_windows()
+    if stale:
+        _log("关闭上一轮残留窗口 %d 个", len(stale))
+        close_windows(stale)
+        deadline = time.time() + 4.0
+        while time.time() < deadline and find_windows():
+            time.sleep(0.25)
+
     port = server.start()
+    _write_session(port, server.token)
     url = "http://127.0.0.1:%d/?t=%s" % (port, server.token)
     proc = launch(url, profile_dir, log=log)
     if proc is None:
         server.stop()
+        _drop_session()
         return None
+
+    seen = False
+    gone = 0
+    t0 = time.time()
     try:
         while True:
-            if proc.poll() is not None:
-                break
-            time.sleep(0.4)
+            if find_windows():
+                if not seen:
+                    _log("窗口已就绪，服务常驻（端口 %d）", port)
+                seen = True
+                gone = 0
+            else:
+                gone += 1
+                if seen and gone >= 8:      # 连续约 5s 没有窗口 = 用户真的关了
+                    _log("窗口已关闭，停止服务")
+                    break
+                if not seen and (time.time() - t0) > 20 and proc.poll() is not None:
+                    _log("未出现窗口且浏览器进程已退出，回退经典界面")
+                    break
+                if not seen and (time.time() - t0) > 45:
+                    _log("等待窗口超时，放弃外壳")
+                    break
+            time.sleep(0.6)
     except KeyboardInterrupt:
         pass
     finally:
@@ -129,4 +325,5 @@ def run(server, profile_dir, log=None):
         except Exception:
             pass
         server.stop()
+        _drop_session()
     return proc.returncode

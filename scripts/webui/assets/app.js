@@ -10,15 +10,40 @@
   var TOAST = document.getElementById("toast");
   var PROG = document.getElementById("prog");
 
+  /* 图标：一律用内联 SVG。
+     早期版本用 ◉▤▢ 这类几何字符，YaHei 缺字时会渲染成空白方块，
+     而且不同机器字重/基线不一，观感很脏。SVG 不受字体影响。 */
+  var ICONS = {
+    overview: '<rect x="3.2" y="3.2" width="7.4" height="6.2" rx="1.6"/><rect x="13.4" y="3.2" width="7.4" height="10.2" rx="1.6"/><rect x="3.2" y="12.1" width="7.4" height="8.7" rx="1.6"/><rect x="13.4" y="16.1" width="7.4" height="4.7" rx="1.6"/>',
+    prices: '<path d="M3.2 19.2h17.6"/><path d="M5.6 16.2l4.2-5.1 3.1 3.1 4.9-6.6"/><circle cx="18.6" cy="7.2" r="1.7"/>',
+    periphs: '<rect x="2.8" y="7.4" width="18.4" height="9.2" rx="2.4"/><path d="M7.4 11.2v2.2M12 11.2v2.2M16.6 11.2v2.2"/>',
+    plan: '<path d="M12 3.4l2.1 5.1 5.4 2.1-5.4 2.1L12 17.8l-2.1-5.1L4.5 10.6l5.4-2.1z"/><path d="M18.6 16.4l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z"/>',
+    status: '<rect x="3.4" y="4.4" width="4.6" height="4.6" rx="1.3"/><path d="M11.2 6.7h9.4"/><rect x="3.4" y="11.6" width="4.6" height="4.6" rx="1.3"/><path d="M11.2 13.9h9.4"/><path d="M3.4 19.4h4.6"/><path d="M11.2 19.4h6.4"/>',
+    db: '<ellipse cx="12" cy="6" rx="7.6" ry="2.8"/><path d="M4.4 6v11.8c0 1.5 3.4 2.8 7.6 2.8s7.6-1.3 7.6-2.8V6"/><path d="M4.4 11.9c0 1.5 3.4 2.8 7.6 2.8s7.6-1.3 7.6-2.8"/>',
+    tier: '<rect x="3.2" y="14.4" width="5" height="6.4" rx="1.4"/><rect x="9.4" y="9.6" width="5" height="11.2" rx="1.4"/><rect x="15.6" y="4.4" width="5" height="16.4" rx="1.4"/>',
+    perf: '<path d="M3.6 18.2a8.4 8.4 0 1 1 16.8 0"/><path d="M12 18.2l3.9-4.6"/><circle cx="12" cy="18.2" r="1.5"/>',
+    cpu: '<rect x="6.4" y="6.4" width="11.2" height="11.2" rx="2.2"/><rect x="10" y="10" width="4" height="4" rx="1"/><path d="M9.4 3.4v2.6M14.6 3.4v2.6M9.4 18v2.6M14.6 18v2.6M3.4 9.4h2.6M3.4 14.6h2.6M18 9.4h2.6M18 14.6h2.6"/>',
+    gpu: '<rect x="2.6" y="6.6" width="14.6" height="10.8" rx="2.4"/><circle cx="9.4" cy="12" r="3.1"/><path d="M17.2 9.4h2.4a1.8 1.8 0 0 1 1.8 1.8v5.4a1.8 1.8 0 0 1-1.8 1.8h-1.2"/><path d="M6 19.4v1.8M13 19.4v1.8"/>',
+    ram: '<rect x="2.6" y="7.6" width="18.8" height="7.4" rx="1.8"/><path d="M6.8 15v2.2M10.6 15v2.2M14.4 15v2.2M18.2 15v2.2"/><path d="M7 10.8v2M11 10.8v2M15 10.8v2"/>',
+    board: '<rect x="3.2" y="4.4" width="17.6" height="15.2" rx="2.2"/><rect x="7" y="8.2" width="6" height="4.2" rx="1"/><path d="M16.4 8.6v7.2M7 15.6h6"/>',
+    os: '<rect x="3.4" y="4.4" width="17.2" height="12.4" rx="2.2"/><path d="M8.4 20.4h7.2M12 16.8v3.6"/>'
+  };
+
+  function icon(name, cls) {
+    var body = ICONS[name] || ICONS.overview;
+    return '<svg class="i' + (cls ? " " + cls : "") + '" viewBox="0 0 24 24" aria-hidden="true">' +
+      body + "</svg>";
+  }
+
   var NAVI = [
-    { k: "overview", t: "概览与评测", i: "◉" },
-    { k: "prices",   t: "实时行情",   i: "▤" },
-    { k: "periphs",  t: "我的外设",   i: "▢" },
-    { k: "plan",     t: "升级方案",   i: "✦" },
-    { k: "status",   t: "装机进度",   i: "◍" },
-    { k: "db",       t: "硬件数据库", i: "▦" },
-    { k: "tier",     t: "硬件天梯",   i: "▲" },
-    { k: "perf",     t: "性能评测",   i: "◫" }
+    { k: "overview", t: "概览与评测", i: "overview" },
+    { k: "prices",   t: "实时行情",   i: "prices" },
+    { k: "periphs",  t: "我的外设",   i: "periphs" },
+    { k: "plan",     t: "升级方案",   i: "plan" },
+    { k: "status",   t: "装机进度",   i: "status" },
+    { k: "db",       t: "硬件数据库", i: "db" },
+    { k: "tier",     t: "硬件天梯",   i: "tier" },
+    { k: "perf",     t: "性能评测",   i: "perf" }
   ];
 
   var S = {
@@ -79,7 +104,8 @@
   }
 
   /* ---------------- 接口 ---------------- */
-  function api(path, payload) {
+  /* 单次请求：非 2xx 或非 JSON 一律抛出可读错误（页面上直接显示这段话） */
+  function request(path, payload) {
     var opt = { cache: "no-store", headers: { "X-PCInsight-Token": S.token } };
     if (payload) {
       opt.method = "POST";
@@ -95,6 +121,53 @@
       });
     });
   }
+
+  /* 带重试的接口：本地服务刚起/瞬时忙时不再直接甩「读取失败」 */
+  function api(path, payload) {
+    var tries = 0;
+    function attempt() {
+      return request(path, payload).catch(function (e) {
+        var msg = String((e && e.message) || e);
+        var transient = /Failed to fetch|NetworkError|Load failed|HTTP 5\d\d|empty response|ECONN|timeout/i.test(msg);
+        if (tries < 2 && transient) {
+          tries++;
+          return new Promise(function (res) { setTimeout(res, tries === 1 ? 320 : 900); }).then(attempt);
+        }
+        throw e;
+      });
+    }
+    return attempt();
+  }
+
+  /* ---------------- 连接守护 ---------------- */
+  var OFFLINE = { el: document.getElementById("offline"), bad: 0, timer: null };
+
+  function setOffline(on, detail) {
+    if (!OFFLINE.el) return;
+    if (on) {
+      var m = document.getElementById("offlineMsg");
+      if (m) m.textContent = detail || "后端已退出，本页数据无法再刷新";
+      OFFLINE.el.classList.add("show");
+    } else {
+      OFFLINE.el.classList.remove("show");
+    }
+  }
+
+  function startKeepAlive() {
+    var fix = document.getElementById("offlineFix");
+    if (fix) fix.addEventListener("click", function () { location.reload(); });
+    if (OFFLINE.timer) return;
+    OFFLINE.timer = setInterval(function () {
+      request("/api/ping").then(function () {
+        OFFLINE.bad = 0;
+        setOffline(false);
+      }).catch(function () {
+        OFFLINE.bad++;
+        if (OFFLINE.bad >= 2) setOffline(true);
+      });
+    }, 20000);
+  }
+
 
   function poll(jobId, onTick) {
     return new Promise(function (resolve, reject) {
@@ -179,8 +252,10 @@
       counts.tier = null;
     }
     NAV.innerHTML = NAVI.map(function (n) {
+      var badge = counts[n.k];
       return '<div class="navitem' + (S.view === n.k ? " on" : "") + '" data-view="' + n.k + '">' +
-        '<span class="ic">' + n.i + "</span>" + esc(n.t) + "</div>";
+        '<span class="ic">' + icon(n.i) + "</span><span>" + esc(n.t) + "</span>" +
+        (badge ? '<span class="navbadge">' + badge + "</span>" : "") + "</div>";
     }).join("") +
       '<div class="railfoot"><div class="lastbox" id="lastbox">读取中…</div>' +
       '<div class="hints">F5 刷行情 · Ctrl+R 出报告<br>Ctrl+1~8 切页 · Ctrl+U 更新<br>F1 帮助 · 本地单机运行</div></div>';
@@ -255,7 +330,16 @@
       esc(gpu.name) + "</b>" + (gpu.vram_gb ? "（" + gpu.vram_gb + "GB 显存）" : "") + "</div></div>");
     if (ram.total_gb) verdictItems.push('<div class="item"><span class="dot" style="margin-top:6px"></span><div class="t">内存 <b>' +
       ram.total_gb + "GB " + esc(ram.type || "") + "</b>" + (ram.mhz ? " · 实际 " + ram.mhz + "MHz" : "") + "</div></div>");
+    /* 下一步：只写能从已采到的硬件事实推出来的方向，不做无依据的性能承诺 */
+    var nextLines = [];
+    if (cpu.name) nextLines.push("处理器升级要跟插槽走（" + esc(cpu.socket || "—") +
+      "），换 U 前先确认主板供电与散热余量。");
+    if (gpu.name) nextLines.push("显卡换型先核电源功率与机箱限长，再按分辨率目标选档。");
+    if (ram.total_gb) nextLines.push("内存先补容量与双通道（当前 " + ram.total_gb + "GB " +
+      esc(ram.type || "") + "），再谈频率与时序。");
     var verdict = card("评测结论", verdictItems.join("") +
+      (nextLines.length ? '<div class="nextbox"><div class="nl">下一步</div>' +
+        nextLines.map(function (t) { return "<p>" + t + "</p>"; }).join("") + "</div>" : "") +
       '<div class="chips" style="margin-top:14px">' +
         '<span class="tag warn">最大短板：' + esc(b.bottleneck || "无明显短板") + "</span>" +
         '<span class="tag">外设 ' + (b.periph_count || 0) + " 项</span>" +
@@ -282,8 +366,24 @@
       '<p class="eyebrow" style="margin-top:14px;line-height:1.7;color:var(--text3)">' +
       esc((b.price_meta || {}).fresh || "—") + "　缺价保持「—」，不按最低标价推算。</p>");
 
+    /* 顶部机器速览：五格玻璃条，把「这台机器是什么」先摆出来 */
+    var ramTxt = ram.total_gb ? (ram.total_gb + "GB" + (ram.type ? " " + ram.type : "")) : "—";
+    var heroItems = [
+      { lb: "处理器", vl: cpu.name || "—", ic: "cpu", cls: "" },
+      { lb: "显卡", vl: gpu.name || "—", ic: "gpu", cls: " g2c" },
+      { lb: "内存", vl: ramTxt + (ram.mhz ? " · " + ram.mhz + "MHz" : ""), ic: "ram", cls: " g3c" },
+      { lb: "主板", vl: ((m.board || {}).product || "—"), ic: "board", cls: "" },
+      { lb: "系统", vl: (m.os || "—"), ic: "os", cls: " g2c" }
+    ];
+    var heroHtml = '<div class="hero">' + heroItems.map(function (it) {
+      return '<div class="hstat"><div class="ic' + it.cls + '">' + icon(it.ic) + "</div>" +
+        '<div class="tx"><div class="lb">' + esc(it.lb) + '</div><div class="vl" title="' + esc(it.vl) + '">' +
+        esc(it.vl) + "</div></div></div>";
+    }).join("") + "</div>";
+
     mount(head,
       '<div style="display:grid;gap:var(--gap)">' +
+        heroHtml +
         '<div class="grid g2">' + scoreCard + verdict + "</div>" +
         '<div class="grid g2e">' + detail + coverage + "</div>" +
       "</div>");
@@ -326,7 +426,7 @@
             '<th>型号</th><th class="r">现价</th><th class="r">最低</th><th class="r">最高</th>' +
             '<th class="c">涨跌</th><th class="c">价格性质</th><th>来源</th><th>更新</th></tr></thead><tbody>' +
             rows + "</tbody></table></div>", "", (cur.items || []).length + " 项") +
-          card("口径", '<p class="eyebrow" style="line-height:1.8;color:var(--text3)">' +
+          card("口径", '<p class="note">' +
             esc(meta.fresh || "") + "<br>" + esc(meta.live_note || meta.disclaimer || "") + "</p>", "", "") +
         "</div>");
     }).catch(function (e) {
@@ -407,7 +507,7 @@
         '<div class="grid g2"><div style="display:grid;gap:var(--gap)">' + planHtml + "</div>" +
         card("推荐整机", recHtml ? '<div style="display:grid;gap:12px">' + recHtml + "</div>" : '<div class="empty">无</div>', "", "按预算档") +
         "</div>" +
-        card("取价口径", '<p class="eyebrow" style="line-height:1.8;color:var(--text3)">' + esc(d.fresh || "") +
+        card("取价口径", '<p class="note">' + esc(d.fresh || "") +
           "<br>价格优先级：电商实时价 → ZOL 电商挂价 → ZOL 参考报价；缺价条目标「估算」，不按最低标价推算。</p>", "", "") +
       "</div>");
     }).catch(function (e) {
@@ -525,7 +625,7 @@
         card("榜单",
           '<div class="scroll" style="max-height:calc(100vh - 320px)">' + table(cols, rows, "没有匹配型号") + "</div>",
           "", (d.total || 0) + " 款") +
-        card("口径", '<p class="eyebrow" style="line-height:1.8;color:var(--text3)">' +
+        card("口径", '<p class="note">' +
           "分值为同项目内相对定位，不等于本机实测跑分；榜单为离线数据快照。收藏 / 联动对比 / 价格提醒仍在经典界面（启动加 --classic）。</p>", "", "") +
         "</div>");
       var inp = document.getElementById("tq");
@@ -588,7 +688,7 @@
           card("数据支持的限制", bots ? bots : '<div class="empty">没有数据支持的限制</div>', "", (d.bottlenecks || []).length + " 条") +
           card("使用场景适配", scens ? '<div style="display:grid;gap:10px">' + scens + "</div>" : '<div class="empty">无</div>', "", (d.scenarios || []).length + " 项") +
         "</div>" +
-        card("口径", '<p class="eyebrow" style="line-height:1.8;color:var(--text3)">' +
+        card("口径", '<p class="note">' +
           (d.notes || []).map(esc).join("<br>") + "</p>", "", "") +
         "</div>");
     }).catch(function (e) {
@@ -719,6 +819,7 @@
     var forced = p.get("theme");
     if (forced === "dark" || forced === "light") applyTheme(forced);
     wireHeader();
+    startKeepAlive();
     render();
 
     api("/api/bootstrap").then(function (b) {
@@ -729,9 +830,14 @@
       if (tg) tg.textContent = (b.version || "") + " · " + (b.tagline || "");
       var lt = document.getElementById("livetext");
       if (lt) lt.textContent = "行情状态：已就绪 · " + ((b.price_meta || {}).items || 0) + " 项";
+      setOffline(false);
       render();
     }).catch(function (e) {
-      toast("连接本地服务失败：" + e.message, "err");
+      var msg = String((e && e.message) || e);
+      if (/Failed to fetch|NetworkError|Load failed/i.test(msg)) {
+        setOffline(true, "本地服务没有响应（端口可能已随程序退出）");
+      }
+      toast("连接本地服务失败：" + msg, "err");
     });
   }
 

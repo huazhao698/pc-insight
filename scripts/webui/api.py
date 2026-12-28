@@ -22,6 +22,7 @@ _DATA = {"prices": None, "periphs": None}
 _JOBS = {}
 _JOB_SEQ = [0]
 _REPORT = {"html": None, "at": ""}
+_STARTED = time.time()
 
 CAT_KEYS = ("CPU", "显卡", "内存", "硬盘")
 
@@ -682,6 +683,11 @@ def handle_get(path, query):
     def q1(k, d=""):
         v = query.get(k)
         return (v[0] if v else d)
+    if path == "/api/ping":
+        # 心跳：前端每 20s 打一次，用来判断本地服务是否还活着。
+        # 只回版本与运行时长，不触发任何检测/读盘，避免心跳把机器叫醒。
+        return 200, {"ok": True, "version": getattr(_app(), "VERSION", ""),
+                     "uptime": round(time.time() - _STARTED, 1)}
     if path == "/api/bootstrap":
         return 200, bootstrap()
     if path == "/api/prices":

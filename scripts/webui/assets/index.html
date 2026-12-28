@@ -41,23 +41,29 @@
 </div>
 
 <div id="toast"><div class="box"></div></div>
+<div id="offline"><b>本地服务已断开</b><span id="offlineMsg">页面仍在，但后端已退出</span><span class="fix" id="offlineFix">重试</span></div>
 <script>
-/* 界面异常兜底：脚本错误不能只留在控制台（打包后是 --windowed，没有控制台） */
-window.addEventListener("error", function (e) {
-  try {
-    var bar = document.getElementById("errbar");
-    if (!bar) {
-      bar = document.createElement("div");
-      bar.id = "errbar";
-      bar.style.cssText = "position:fixed;left:12px;right:12px;bottom:8px;z-index:200;" +
-        "background:rgba(140,40,34,.94);color:#fff;font:11.5px/1.6 Consolas,monospace;" +
-        "padding:7px 12px;border-radius:12px;white-space:pre-wrap;max-height:30vh;overflow:auto";
-      document.body.appendChild(bar);
-    }
-    bar.textContent = "界面异常：" + e.message + "  @" + (e.filename || "").split("/").pop() + ":" + e.lineno;
-    document.title = "ERR " + e.message;
-  } catch (x) {}
-});
+/* 界面异常兜底：脚本错误不能只留在控制台（打包后是 --windowed，没有控制台）
+   注意：标题里必须保留「电脑智评」——外壳靠窗口标题判断窗口是否还开着，
+   标题被改成纯错误文案会让外壳误以为窗口已关、把本地服务停掉。 */
+(function () {
+  var BASE_TITLE = "电脑智评 PCInsight";
+  window.addEventListener("error", function (e) {
+    try {
+      var bar = document.getElementById("errbar");
+      if (!bar) {
+        bar = document.createElement("div");
+        bar.id = "errbar";
+        bar.style.cssText = "position:fixed;left:12px;right:12px;bottom:8px;z-index:200;" +
+          "background:rgba(140,40,34,.94);color:#fff;font:11.5px/1.6 Consolas,monospace;" +
+          "padding:7px 12px;border-radius:12px;white-space:pre-wrap;max-height:30vh;overflow:auto";
+        document.body.appendChild(bar);
+      }
+      bar.textContent = "界面异常：" + e.message + "  @" + (e.filename || "").split("/").pop() + ":" + e.lineno;
+      document.title = BASE_TITLE + " · 界面异常";
+    } catch (x) {}
+  });
+})();
 </script>
 <script src="/assets/app.js"></script></body>
 </html>

@@ -48,13 +48,15 @@ class AssetsTest(unittest.TestCase):
             self.assertGreater(os.path.getsize(p), 200, "静态资源过小: " + name)
 
     def test_offline_no_cdn(self):
-        """界面必须离线可用：不得出现外网地址。"""
+        """界面必须离线可用：不得出现外网地址。
+        http://www.w3.org/2000/svg 是 SVG 命名空间标识（不发起请求），放行。"""
         d = web_server.assets_dir()
+        ns = "http://www.w3.org/2000/svg"
         for name in ("index.html", "app.css", "app.js"):
             with open(os.path.join(d, name), "r", encoding="utf-8") as f:
                 text = f.read()
             hits = re.findall(r"https?://[^\s\"'<>)]+", text)
-            hits = [h for h in hits if "127.0.0.1" not in h]
+            hits = [h for h in hits if "127.0.0.1" not in h and h.rstrip("/") != ns]
             self.assertEqual(hits, [], "%s 引用了外部地址: %s" % (name, hits))
 
     def test_index_wires_local_assets(self):
