@@ -133,6 +133,86 @@ def find_windows():
     return found
 
 
+
+def enable_resize(handles=None):
+    """给应用窗口补上「可拖边缩放 / 可最大化」的窗口样式。
+
+    Chromium 的 --app 窗口在个别显示缩放组合下会丢掉 WS_THICKFRAME（边框变细且拖不动），
+    这里显式把 WS_THICKFRAME / WS_MAXIMIZEBOX 置位并刷新非客户区，保证任何分辨率下都能拖边缩放。
+    """
+    u = _win_api()
+    if u is None:
+        return 0
+    GWL_STYLE = -16
+    WS_THICKFRAME = 0x00040000
+    WS_MAXIMIZEBOX = 0x00020000
+    SWP_NOSIZE, SWP_NOMOVE, SWP_NOZORDER, SWP_FRAMECHANGED = 0x0001, 0x0002, 0x0004, 0x0020
+    n = 0
+    for h in (handles if handles is not None else find_windows()) or []:
+        try:
+            style = u.GetWindowLongW(h, GWL_STYLE)
+            want = style | WS_THICKFRAME | WS_MAXIMIZEBOX
+            if want != style:
+                u.SetWindowLongW(h, GWL_STYLE, want)
+                u.SetWindowPos(h, 0, 0, 0, 0, 0,
+                               SWP_NOSIZE | SWP_NOMOVE | SWP_NOZORDER | SWP_FRAMECHANGED)
+            n += 1
+        except Exception:
+            pass
+    return n
+
+
+def fit_window(handles=None, css_w=1460, css_h=None):
+    """把窗口物理尺寸对齐到设计宽度。
+
+    Chromium 的 --window-size 在部分 DPI 组合下按物理像素解释，导致 CSS 视口只有
+    1168px，而布局最小宽度更大，右侧（检查更新、主题按钮）被裁掉、表格挤成两行。
+    这里按系统缩放把「设计宽度」换算成物理像素并居中摆放，保证 CSS 视口拿到完整宽度。
+    """
+    u = _win_api()
+    if u is None:
+        return 0
+    try:
+        import ctypes.wintypes as wt
+    except Exception:
+        return 0
+    scale = _dpi_scale() or 1.0
+    comp = 1.0 if dpi_aware() else scale      # 进程不感知 DPI 时，系统会再按 scale 缩一次
+    l, t, w, h = _work_area()
+    if comp != 1.0:                          # 逻辑坐标换算成物理像素后再做布局与居中
+        l, t, w, h = int(l * comp), int(t * comp), int(w * comp), int(h * comp)
+    want_w = int(css_w * scale)
+    want_h = int((css_h or 920) * scale)
+    want_w = max(900, min(want_w, w - 16))
+    want_h = max(620, min(want_h, h - 16))
+    x = l + max(0, (w - want_w) // 2)
+    y = t + max(0, (h - want_h) // 2) - 6
+    n = 0
+    for hwnd in (handles if handles is not None else find_windows()) or []:
+        try:
+            u.SetWindowPos(hwnd, 0, int(x * comp), int(y * comp),
+                           int(want_w * comp), int(want_h * comp),
+                           0x0004 | 0x0010)   # SWP_NOZORDER | SWP_NOACTIVATE
+            n += 1
+        except Exception:
+            pass
+    return n
+
+
+def maximize(handles=None):
+    """首次把窗口铺满工作区：高 DPI 屏上窗口宽度不足时，右侧按钮会被裁掉。"""
+    u = _win_api()
+    if u is None:
+        return 0
+    n = 0
+    for hwnd in (handles if handles is not None else find_windows()) or []:
+        try:
+            u.ShowWindow(hwnd, 3)
+            n += 1
+        except Exception:
+            pass
+    return n
+
 def close_windows(handles):
     u = _win_api()
     if u is None:
@@ -143,6 +223,23 @@ def close_windows(handles):
         except Exception:
             pass
 
+
+
+def dpi_aware():
+    """让本进程按物理像素读写窗口矩形（打包版默认 DPI 不感知，尺寸会被系统缩水）。"""
+    if os.name != "nt":
+        return False
+    try:
+        import ctypes
+        u = ctypes.windll.user32
+        try:
+            if hasattr(u, "SetProcessDpiAwarenessContext") and u.SetProcessDpiAwarenessContext(ctypes.c_void_p(-4)):
+                return True
+        except Exception:
+            pass
+        return bool(u.SetProcessDPIAware())
+    except Exception:
+        return False
 
 def _work_area():
     """主屏可用区域（扣除任务栏），拿不到就退回 1280x800。"""
@@ -196,14 +293,25 @@ def _dpi_scale():
     高 DPI（本机 125%）下若直接拿物理分辨率算，窗口会比屏幕大、右侧内容被裁掉。"""
     try:
         u = ctypes.windll.user32
-        try:
-            u.SetProcessDPIAware()
+        try:                                  # Win10 1703+：按监视器感知，GetDpiForSystem 才返回真实值
+            u.SetProcessDpiAwarenessContext(ctypes.c_void_p(-4))
         except Exception:
-            pass
+            try:
+                ctypes.windll.shcore.SetProcessDpiAwareness(2)
+            except Exception:
+                u.SetProcessDPIAware()
         try:
             dpi = int(u.GetDpiForSystem())
         except Exception:
             dpi = 96
+        if dpi <= 96:
+            try:                              # 兜底：取屏幕 DC 的 LOGPIXELSX
+                gdi = ctypes.windll.gdi32
+                dc = u.GetDC(0)
+                dpi = int(gdi.GetDeviceCaps(dc, 88))
+                u.ReleaseDC(0, dc)
+            except Exception:
+                pass
         if dpi <= 0:
             dpi = 96
         return dpi / 96.0
@@ -212,15 +320,21 @@ def _dpi_scale():
 
 
 def geometry():
+    """返回窗口的 DIP 尺寸与位置。
+
+    Chromium 的 --window-size/--window-position 按 DIP 解释，而 _work_area() 给的是
+    物理像素（本机 125% 缩放下两者差 1.25 倍）。这里统一换算成 DIP，保证 CSS 视口
+    能拿到 1460 左右的设计宽度，右侧按钮与统计卡不会被裁掉。
+    """
+    scale = _dpi_scale() or 1.0
+    if scale <= 0:
+        scale = 1.0
     l, t, w, h = _work_area()
-    s = _dpi_scale() or 1.0
-    dw, dh = w / s, h / s                     # 可用区域换算成 DIP
-    width = int(min(1460, max(1024, dw * 0.94)))
-    height = int(min(940, max(700, dh * 0.90)))
-    width = max(900, min(width, int(dw) - 8))
-    height = max(620, min(height, int(dh) - 8))
-    x = int(l / s + (dw - width) // 2)
-    y = int(t / s + max(0, (dh - height) // 2) - 6)
+    dw, dh = w / scale, h / scale
+    width = int(max(900, min(1460, dw - 40)))
+    height = int(max(700, min(940, dh - 40)))
+    x = int(l / scale + max(0, (dw - width) // 2))
+    y = int(t / scale + max(0, (dh - height) // 2) - 8)
     return width, height, x, y
 
 
@@ -269,11 +383,22 @@ def run(server, profile_dir, log=None):
             except Exception:
                 pass
 
+    dpi_aware()
     # 1) 上一轮服务还活着：直接把窗口指过去，不再起第二个后端
     old_port, old_token = _read_session()
     if old_port and server_alive(old_port, old_token):
         _log("复用已运行的服务：127.0.0.1:%d", old_port)
         launch("http://127.0.0.1:%d/?t=%s" % (old_port, old_token), profile_dir, log=log)
+        deadline = time.time() + 12.0
+        while time.time() < deadline:
+            wins = find_windows()
+            if wins:
+                try:
+                    enable_resize(wins)
+                except Exception:
+                    pass
+                break
+            time.sleep(0.4)
         return 0
 
     # 2) 上一轮窗口还留着但后端已死：先关掉，免得用户看到一堆「读取失败」
@@ -299,9 +424,14 @@ def run(server, profile_dir, log=None):
     t0 = time.time()
     try:
         while True:
-            if find_windows():
+            wins = find_windows()
+            if wins:
                 if not seen:
                     _log("窗口已就绪，服务常驻（端口 %d）", port)
+                    try:
+                        enable_resize(wins)
+                    except Exception:
+                        pass
                 seen = True
                 gone = 0
             else:

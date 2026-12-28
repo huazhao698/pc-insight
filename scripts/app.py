@@ -168,6 +168,15 @@ def _read_json(path, default=None):
     except Exception:
         return default
 
+def _data_root():
+    """用户数据目录：设置 PCINSIGHT_DATA_DIR 时以它为准（测试/便携），否则用 APPDATA。"""
+    return os.environ.get("PCINSIGHT_DATA_DIR") or APP_DATA_DIR
+
+
+def _periph_path():
+    return os.path.join(_data_root(), "peripherals.json")
+
+
 def load_peripheral_doc():
     """内置默认库 + 用户覆盖层；返回外设列表。损坏的用户文件不会覆盖内置库。"""
     global PERIPH_DOC
@@ -175,7 +184,7 @@ def load_peripheral_doc():
     if not isinstance(doc, dict):
         doc = {}
     doc.setdefault("peripherals", [])
-    user = _read_json(USER_PERIPH_PATH, None)
+    user = _read_json(_periph_path(), None)
     if isinstance(user, dict) and isinstance(user.get("peripherals"), list):
         doc["peripherals"] = user["peripherals"]
         for k, v in user.items():
@@ -194,13 +203,14 @@ def save_peripheral_doc(periphs):
     meta["updated"] = datetime.now().strftime("%Y-%m-%d")
     meta["user_edited"] = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     doc["meta"] = meta
-    os.makedirs(APP_DATA_DIR, exist_ok=True)
-    tmp = USER_PERIPH_PATH + ".tmp"
+    os.makedirs(_data_root(), exist_ok=True)
+    p = _periph_path()
+    tmp = p + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:
         json.dump(doc, f, ensure_ascii=False, indent=2)
-    os.replace(tmp, USER_PERIPH_PATH)
+    os.replace(tmp, p)
     PERIPH_DOC = doc
-    return USER_PERIPH_PATH
+    return p
 
 def load_builtin_data():
     """读取内置行情库 + 外设库（外设已合并用户覆盖层）
@@ -586,7 +596,7 @@ except Exception:
     HAS_TK = False
 
 # ================= 视觉主题 =================
-VERSION = "v3.1.1"
+VERSION = "v3.2.0"
 APP_NAME    = "电脑智评"
 APP_NAME_EN = "PCInsight"
 APP_TAGLINE = "配置评测 · 硬件天梯 · 升级方案"
@@ -5044,6 +5054,25 @@ def _run_collect_cli(argv):
         return 1
 
 
+def _inject_gh_token():
+    """把界面里保存的 GitHub 令牌交给命令行更新用，免去再设环境变量。
+
+    令牌只在本机用户目录，不进程序目录、不进仓库；读失败就当没有。
+    """
+    try:
+        p = os.path.join(APP_DATA_DIR, "settings.json")
+        if not os.path.isfile(p):
+            return
+        with open(p, "r", encoding="utf-8-sig") as f:
+            doc = json.load(f)
+        tok = str((doc or {}).get("github_token") or "").strip()
+        if tok and not any(os.environ.get(k) for k in
+                           ("PCINSIGHT_GH_TOKEN", "GH_TOKEN", "GITHUB_TOKEN")):
+            os.environ["PCINSIGHT_GH_TOKEN"] = tok
+    except Exception:
+        pass
+
+
 def main():
     # 先装异常出口：连"启动阶段就崩"也要能在 app.log 里看到
     _install_excepthooks()
@@ -5055,6 +5084,7 @@ def main():
         if updater is None:
             print("更新模块不可用：%s" % (UPDATE_IMPORT_ERROR or "未随包打入"))
             return 1
+        _inject_gh_token()
         if "--check-update" in sys.argv:
             return updater.cli_check(sys.argv, VERSION)
         return updater.cli_update(sys.argv, VERSION)

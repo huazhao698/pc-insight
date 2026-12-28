@@ -204,19 +204,50 @@
       body + "</section>";
   }
 
-  function table(cols, rows, emptyText) {
+  function table(cols, rows, emptyText, extraCls, maxH) {
     if (!rows || !rows.length) return '<div class="empty">' + esc(emptyText || "没有数据") + "</div>";
+    var hasW = false;
+    for (var w = 0; w < cols.length; w++) { if (cols[w] && cols[w].w) { hasW = true; break; } }
+    var cg = !hasW ? "" : "<colgroup>" + cols.map(function (c) {
+      return '<col style="width:' + (Number(c && c.w) || 90) + 'px">';
+    }).join("") + "</colgroup>";
     var head = cols.map(function (c) {
-      return '<th class="' + (c.r ? "r" : c.c ? "c" : "") + '">' + esc(c.t) + "</th>";
+      var cls = c.a === "e" ? "r" : c.a === "center" ? "c" : (c.r ? "r" : c.c ? "c" : "");
+      return '<th class="' + cls + '">' + esc(c.t) + "</th>";
     }).join("");
     var body = rows.map(function (r) {
-      return "<tr>" + r.map(function (cell, i) {
+      var cells = r.cells || r;
+      return "<tr " + (r.attr || "") + ">" + cells.map(function (cell, i) {
         var c = cols[i] || {};
-        var cls = (c.r ? "r " : c.c ? "c " : "") + (c.k || "");
+        var cls = c.a === "e" ? "r " : c.a === "center" ? "c " : (c.r ? "r " : c.c ? "c " : "");
+        cls += c.k || "";
         return '<td class="' + cls + '">' + cell + "</td>";
       }).join("") + "</tr>";
     }).join("");
-    return '<div class="scroll" style="max-height:none"><table><thead><tr>' + head + "</tr></thead><tbody>" + body + "</tbody></table></div>";
+    return '<div class="scroll" style="max-height:' + (maxH || "none") + '"><table class="' +
+      (hasW ? "fixed " : "") + (extraCls || "") + '">' + cg +
+      "<thead><tr>" + head + "</tr></thead><tbody>" + body + "</tbody></table></div>";
+  }
+
+  /* ---------------- 浮层 ---------------- */
+  var MODAL = document.getElementById("modal");
+  var SHEET = document.getElementById("sheet");
+
+  function openModal(html) {
+    if (!MODAL || !SHEET) return;
+    SHEET.innerHTML = html;
+    MODAL.className = "modal show";
+  }
+
+  function closeModal() {
+    if (!MODAL || !SHEET) return;
+    MODAL.className = "modal";
+    SHEET.innerHTML = "";
+  }
+
+  function modalHead(title, sub) {
+    return '<div class="mh"><b>' + esc(title) + '</b><div class="x" data-mclose="1">✕</div></div>' +
+      (sub ? '<div class="msub">' + sub + "</div>" : "");
   }
 
   function setHead(title, tags, actions) {
@@ -258,7 +289,7 @@
         (badge ? '<span class="navbadge">' + badge + "</span>" : "") + "</div>";
     }).join("") +
       '<div class="railfoot"><div class="lastbox" id="lastbox">读取中…</div>' +
-      '<div class="hints">F5 刷行情 · Ctrl+R 出报告<br>Ctrl+1~8 切页 · Ctrl+U 更新<br>F1 帮助 · 本地单机运行</div></div>';
+      '<div class="hints">F5 刷行情 · Ctrl+R 出报告<br>Ctrl+1~8 切页 · Ctrl+U 更新<br>F1 帮助 · 拖窗口边缘可缩放</div></div>';
     paintLast();
   }
 
@@ -390,45 +421,74 @@
   }
 
   /* ---------------- 视图：实时行情 ---------------- */
+  var PRICE_CATS = [["gpu", "显卡"], ["cpu", "CPU"], ["mem", "内存"], ["ssd", "固态硬盘"],
+                    ["psu", "电源"], ["cooler", "散热器"], ["", "其他 / 不确定"]];
+
   function viewPrices() {
     var head = '<h1>实时行情</h1><span class="tag mut" id="pmeta">读取中…</span><div class="grow"></div>' +
       '<div class="pill shop" id="lg-taobao" data-shop="taobao" title="扫码登录淘宝">▦　登录淘宝</div>' +
       '<div class="pill shop" id="lg-jd" data-shop="jd" title="扫码登录京东">▦　登录京东</div>' +
-      '<div class="pill" data-act="refresh">⟳　刷新行情</div>';
+      '<div class="pill" data-act="refresh">⟳　刷新行情</div>' +
+      '<div class="pill acc" data-act="priceform">＋　添加配置</div>';
     mount(head, '<div class="card"><div class="skel"></div></div>');
     syncLoginHead();
     api("/api/prices").then(function (d) {
       var cats = d.cats || [];
       if (!S.priceCat && cats.length) S.priceCat = cats[0].name;
       var cur = cats.filter(function (c) { return c.name === S.priceCat; })[0] || cats[0] || { items: [] };
+      if (!cats.filter(function (c) { return c.name === S.priceCat; })[0]) S.priceCat = cur.name;
       var meta = d.meta || {};
       var chips = cats.map(function (c) {
         return '<div class="chip' + (c.name === cur.name ? " on" : "") + '" data-cat="' + esc(c.name) + '">' +
           esc(c.name) + " " + (c.items || []).length + "</div>";
       }).join("");
+      var isCustom = !!cur.custom;
       var rows = (cur.items || []).map(function (it) {
         var trend = String(it.trend || "");
         var tc = trend.indexOf("降") >= 0 ? "pt ok" : trend.indexOf("涨") >= 0 ? "pt warn" : "pt mut";
         var nat = it.nature && it.nature.label && it.nature.label !== "性质未标注" ? it.nature.label : (it.basis || "性质未标注");
         var tone = it.nature && it.nature.label !== "性质未标注"
           ? (it.nature.tone === "warn" ? "pt warn" : "pt acc") : "pt mut";
-        return "<tr><td class=\"model\">" + esc(it.name) + "</td>" +
+        var html = '<tr><td class="model">' + esc(it.name) + "</td>" +
           '<td class="num">' + money(it.cur) + "</td>" +
           '<td class="num" style="color:var(--text2)">' + money(it.low) + "</td>" +
           '<td class="num" style="color:var(--text2)">' + money(it.high) + "</td>" +
           '<td class="c"><span class="' + tc + '">' + esc(trend || "—") + "</span></td>" +
           '<td class="c"><span class="' + tone + '">' + esc(nat) + "</span></td>" +
           '<td style="color:var(--text2)">' + esc(it.source || "—") + "</td>" +
-          '<td style="color:var(--text2);white-space:nowrap">' + esc((it.live_at || "").slice(5, 16) || "—") + "</td></tr>";
+          '<td style="color:var(--text2);white-space:nowrap">' + esc((it.live_at || "").slice(5, 16) || "—") + "</td>" +
+          (isCustom ? '<td class="c"><div class="del" data-delprice="' + esc(it.name) +
+            '" title="删除这条自定义行情">✕</div></td>' : "") + "</tr>";
+        return html;
       }).join("");
+      var form =
+        '<div class="formgrid">' +
+          '<div class="field s3"><span>型号（写全一点更容易搜到）</span>' +
+            '<input id="pp-name" type="text" placeholder="例如 RTX 5060 Ti 16G / i5-14600KF"></div>' +
+          '<div class="field s2"><span>分类</span><select id="pp-cat">' +
+            PRICE_CATS.map(function (c) {
+              return '<option value="' + c[0] + '"' + (c[0] === "gpu" ? " selected" : "") + ">" + c[1] + "</option>";
+            }).join("") + "</select></div>" +
+          '<div class="field"><span>手动价（可空）</span>' +
+            '<input id="pp-manual" type="text" inputmode="numeric" placeholder="元"></div>' +
+        "</div>" +
+        '<div style="display:flex;gap:10px;margin-top:12px;align-items:center;flex-wrap:wrap">' +
+          '<div class="pill sm acc" data-act="priceadd">抓取并添加</div>' +
+          '<div class="hint" style="font-size:11px;color:var(--text3)">按型号去 ZOL 搜同款再读参考价（约 5~20 秒）。' +
+          '搜不到就填「手动价」，会明确标成手动录入，不混进电商实时价。</div>' +
+        "</div>";
+      var tblCols = '<th>型号</th><th class="r">现价</th><th class="r">最低</th><th class="r">最高</th>' +
+        '<th class="c">涨跌</th><th class="c">价格性质</th><th>来源</th><th>更新</th>' +
+        (isCustom ? '<th class="c">操作</th>' : "");
       mount(head.replace("读取中…", esc(meta.updated || "—") + " · " + esc((cur.items || []).length) + " 项"),
         '<div style="display:grid;gap:var(--gap)">' +
-          card("板块", '<div class="chips">' + chips + "</div>", "", "") +
+          card("板块", '<div class="chips">' + chips + "</div>", "", esc((meta.custom_count || 0) + " 条自定义")) +
           card(esc(cur.name) + "行情",
-            '<div class="scroll" style="max-height:calc(100vh - 300px)"><table><thead><tr>' +
-            '<th>型号</th><th class="r">现价</th><th class="r">最低</th><th class="r">最高</th>' +
-            '<th class="c">涨跌</th><th class="c">价格性质</th><th>来源</th><th>更新</th></tr></thead><tbody>' +
-            rows + "</tbody></table></div>", "", (cur.items || []).length + " 项") +
+            '<div class="scroll" style="max-height:calc(100vh - 380px)"><table class="tight"><thead><tr>' +
+            tblCols + "</tr></thead><tbody>" +
+            (rows || '<tr><td colspan="9"><div class="empty">这个板块还没有条目，可以在下面「自定义行情」里加</div></td></tr>') +
+            "</tbody></table></div>", "", (cur.items || []).length + " 项") +
+          card("自定义行情 · 填型号自动抓价", form, "", "写进本机，不进仓库") +
           card("口径", '<p class="note">' +
             esc(meta.fresh || "") + "<br>" + esc(meta.live_note || meta.disclaimer || "") + "</p>", "", "") +
         "</div>");
@@ -437,24 +497,78 @@
     });
   }
 
+  function doPriceAdd() {
+    var nameEl = document.getElementById("pp-name");
+    var catEl = document.getElementById("pp-cat");
+    var manEl = document.getElementById("pp-manual");
+    var name = nameEl ? nameEl.value.trim() : "";
+    if (name.length < 3) { toast("型号至少写 3 个字，例如 RTX 5060 Ti", "err"); return; }
+    var payload = { name: name, cat: catEl ? catEl.value : "gpu", manual_price: manEl ? manEl.value.trim() : "" };
+    busy(true); progress(true, 0.12);
+    toast("正在按型号去 ZOL 搜同款价…");
+    api("/api/action/price_add", payload).then(function (r) {
+      progress(false); busy(false);
+      if (!r.ok) { toast(r.error || "添加失败", "err"); return; }
+      var it = r.item || {};
+      toast("已添加：" + (it.name || name) + " · " + money(it.cur) + "（" + (it.basis || "抓取") + "）");
+      S.priceCat = "我的自定义";
+      viewPrices();
+    }).catch(function (e) {
+      progress(false); busy(false);
+      toast("添加失败：" + e.message, "err");
+    });
+  }
+
+  function doPriceDel(name) {
+    if (!window.confirm("删除自定义行情「" + name + "」？内置行情不受影响。")) return;
+    api("/api/action/price_del", { name: name }).then(function (r) {
+      if (!r.ok) { toast(r.error || "删除失败", "err"); return; }
+      toast("已删除 " + name);
+      viewPrices();
+    }).catch(function (e) { toast("删除失败：" + e.message, "err"); });
+  }
+
   /* ---------------- 视图：外设 ---------------- */
+  var PERIPH_PARTS = ["CPU", "显卡", "主板", "内存", "硬盘", "电源", "散热器", "机箱",
+                      "显示器", "键盘", "鼠标", "耳机", "音箱", "摄像头", "其他"];
+
+  function periphForm() {
+    return '<div class="formgrid">' +
+      '<div class="field s2"><span>部件</span><select id="pf-part">' +
+        PERIPH_PARTS.map(function (p) { return '<option value="' + esc(p) + '">' + esc(p) + "</option>"; }).join("") +
+      "</select></div>" +
+      '<div class="field s4"><span>型号（必填）</span>' +
+        '<input id="pf-model" type="text" placeholder="例如 瓦尔基里 EL125 / 雷神 JQ27F210"></div>' +
+      '<div class="field s3"><span>规格摘要</span><input id="pf-spec" type="text" placeholder="例如 双塔6热管 · 260W · 157mm"></div>' +
+      '<div class="field"><span>自评（0~10）</span><input id="pf-score" type="text" inputmode="decimal" placeholder="可空"></div>' +
+      '<div class="field s2"><span>备注</span><input id="pf-note" type="text" placeholder="可空"></div>' +
+    "</div>" +
+    '<div style="display:flex;gap:10px;margin-top:12px;align-items:center;flex-wrap:wrap">' +
+      '<div class="pill sm acc" data-act="periphadd">保存到我的外设</div>' +
+      '<div class="hint" style="font-size:11px;color:var(--text3)">写在本机用户目录，随包的内置外设清单不会被改动。</div>' +
+    "</div>";
+  }
+
   function viewPeriphs() {
-    var head = '<h1>我的外设</h1><div class="grow"></div><div class="pill" data-act="report">⎙　生成报告</div>';
+    var head = '<h1>我的外设</h1><div class="grow"></div>' +
+      '<div class="pill" data-act="report">⎙　生成报告</div>';
     mount(head, '<div class="card"><div class="skel"></div></div>');
     api("/api/periphs").then(function (d) {
       var items = d.items || [];
       var cards = items.map(function (p) {
-        var sc = p.score == null ? 5 : Number(p.score);
-        var tone = sc >= 8 ? "pt ok" : sc >= 6 ? "pt acc" : sc >= 4.5 ? "pt warn" : "pt warn";
+        var sc = p.score == null ? null : Number(p.score);
+        var tone = sc == null ? "pt mut" : sc >= 8 ? "pt ok" : sc >= 6 ? "pt acc" : "pt warn";
         return '<div class="card"><div style="display:flex;align-items:center;gap:10px">' +
           '<b style="font-size:12.5px">' + esc(p.part) + "</b>" +
-          '<span class="grow"></span><span class="' + tone + '">' + sc.toFixed(1) + "</span></div>" +
+          (p.user ? '<span class="tag mut" style="font-size:10px;padding:2px 8px">自己加的</span>' : "") +
+          '<span class="grow"></span>' +
+          '<span class="' + tone + '">' + (sc == null ? "—" : sc.toFixed(1)) + "</span>" +
+          '<div class="del" data-delperiph="' + esc(String(p.i)) + '" title="删除这一条">✕</div></div>' +
           '<div style="margin-top:9px;font-size:13px;font-weight:700">' + esc(p.model) + "</div>" +
           '<div style="margin-top:4px;font-size:12px;color:var(--text2)">' + esc(p.spec) + "</div>" +
           (p.note ? '<p style="margin-top:9px;font-size:11.5px;color:var(--text2);line-height:1.65">' + esc(p.note) + "</p>" : "") +
           "</div>";
       }).join("");
-      /* 散热器信息可能是对象：以前直接 String() 会渲染成「[object Object]」 */
       var coolerTxt = "";
       if (typeof d.cooler === "string") coolerTxt = d.cooler;
       else if (d.cooler && typeof d.cooler === "object") {
@@ -471,10 +585,37 @@
           d.psu_watt ? '<span class="tag mut">电源 ' + d.psu_watt + "W</span>" : "",
           coolerTxt ? '<span class="tag mut">' + esc(String(coolerTxt).slice(0, 18)) + "</span>" : ""
         ]),
-        '<div class="grid g3">' + cards + "</div>");
+        '<div style="display:grid;gap:var(--gap)">' +
+          card("添加外设", periphForm(), "", "自己维护清单") +
+          (cards ? '<div class="grid g3">' + cards + "</div>"
+                 : card("清单", '<div class="empty">还没记录外设，用上面的表单加一条试试</div>')) +
+        "</div>");
     }).catch(function (e) {
       mount(head, card("外设", '<div class="empty">读取失败：' + esc(e.message) + "</div>"));
     });
+  }
+
+  function doPeriphAdd() {
+    function val(id) { var el = document.getElementById(id); return el ? el.value.trim() : ""; }
+    var payload = { part: val("pf-part"), model: val("pf-model"), spec: val("pf-spec"),
+                    score: val("pf-score"), note: val("pf-note") };
+    if (!payload.model) { toast("型号要填，不然记了也没用", "err"); return; }
+    api("/api/action/periph_add", payload).then(function (r) {
+      if (!r.ok) { toast(r.error || "保存失败", "err"); return; }
+      toast("已加入外设清单，共 " + r.total + " 项");
+      api("/api/bootstrap").then(function (b) { S.boot = b; });
+      viewPeriphs();
+    }).catch(function (e) { toast("保存失败：" + e.message, "err"); });
+  }
+
+  function doPeriphDel(idx) {
+    if (!window.confirm("从清单里删除这条外设？（随包内置清单不受影响）")) return;
+    api("/api/action/periph_del", { i: Number(idx) }).then(function (r) {
+      if (!r.ok) { toast(r.error || "删除失败", "err"); return; }
+      toast("已删除 " + (r.removed || ""));
+      api("/api/bootstrap").then(function (b) { S.boot = b; });
+      viewPeriphs();
+    }).catch(function (e) { toast("删除失败：" + e.message, "err"); });
   }
 
   /* ---------------- 视图：升级方案 ---------------- */
@@ -570,28 +711,37 @@
     mount(head, '<div class="card"><div class="skel"></div></div>');
     var q = "/api/db?cat=" + encodeURIComponent(S.db.cat) + "&q=" + encodeURIComponent(S.db.q);
     api(q).then(function (d) {
+      var catLabel = {};
+      (d.cats || []).forEach(function (c) { catLabel[c.key] = c.label; });
       var chips = (d.cats || []).map(function (c) {
         return '<div class="chip' + ((S.db.cat || "") === c.key ? " on" : "") + '" data-dbcat="' + esc(c.key) + '">' + esc(c.label) + "</div>";
       }).join("");
       var rows = (d.rows || []).map(function (r) {
-        return '<tr><td class="model">' + esc(r.model) + "</td><td>" + esc(r.vendor) + "</td>" +
-          '<td style="color:var(--text2)">' + esc(r.series || "—") + "</td>" +
-          '<td style="color:var(--text2)">' + esc(r.gen || "—") + "</td>" +
-          '<td class="c">' + esc(r.release || "—") + "</td>" +
-          '<td class="num">' + (r.headline == null ? "—" : Number(r.headline).toFixed(1)) + "</td>" +
-          '<td class="c"><span class="pt ' + (r.status === "ok" || r.status === "complete" ? "ok" : "warn") + '">' + esc(r.status || "—") + "</span></td></tr>";
+        var spec = [r.series, r.gen, r.release].filter(Boolean).join(" · ") ||
+          (r.spec || "—");
+        var src = r.src === "tier" ? "天梯目录" : "规格库";
+        var stTone = (r.status === "ok" || r.status === "complete" || r.src === "tier") ? "ok" : "warn";
+        return '<tr data-dbid="' + esc(r.id) + '">' +
+          '<td class="model">' + esc(r.model) + "</td>" +
+          '<td>' + esc(r.vendor || "—") + "</td>" +
+          '<td style="color:var(--text2)">' + esc(catLabel[r.cat] || r.cat || "—") + "</td>" +
+          '<td style="color:var(--text2)" class="wrap">' + esc(spec) + "</td>" +
+          '<td class="r num">' + (r.rank == null ? "—" : "第 " + r.rank) + "</td>" +
+          '<td class="c"><span class="pt ' + stTone + '">' + esc(src) + "</span></td>" +
+          '<td class="c"><span class="pt mut">详情</span></td></tr>';
       }).join("");
       var st = d.status || {};
       mount(withTags(head, [
           '<span class="tag' + (st.ok ? " ok" : " warn") + '">' + esc(st.message || "") + "</span>",
-          '<span class="tag mut">' + (st.records || 0) + " 条 · 成绩 " + (st.benchmark_results || 0) + "</span>"
+          '<span class="tag mut">' + (d.total || 0) + " 条 · 规格库 " + (st.records || 0) + " 条 · 成绩 " + (st.benchmark_results || 0) + "</span>"
         ]),
         '<div style="display:grid;gap:var(--gap)">' +
         card("分类", '<div class="chips">' + chips + "</div>", "", "") +
         card("硬件记录",
-          rows ? '<div class="scroll" style="max-height:calc(100vh - 320px)"><table><thead><tr>' +
-            '<th>型号</th><th>厂商</th><th>系列</th><th>架构/世代</th><th class="c">发布</th><th class="r">定位分</th><th class="c">完整度</th>' +
-            "</tr></thead><tbody>" + rows + "</tbody></table></div>" : '<div class="empty">没有匹配记录</div>', "", (d.rows || []).length + " 条") +
+          rows ? '<div class="scroll" style="max-height:calc(100vh - 320px)"><table class="tight rowclick"><thead><tr>' +
+            '<th>型号</th><th>厂商</th><th>分类</th><th>规格 / 世代</th><th class="r">天梯名次</th><th class="c">来源</th><th class="c">操作</th>' +
+            "</tr></thead><tbody>" + rows + "</tbody></table></div>" : '<div class="empty">没有匹配记录</div>',
+          '', (d.rows || []).length + " / " + (d.total || 0) + " 条 · 点行看详情") +
         "</div>");
       var inp = document.getElementById("dbq");
       if (inp) {
@@ -604,6 +754,22 @@
     });
   }
 
+  function showItem(id) {
+    openModal(modalHead("硬件详情", "读取中…"));
+    api("/api/db_item?id=" + encodeURIComponent(id)).then(function (d) {
+      if (!d.ok) { openModal(modalHead("硬件详情", "") + '<div class="empty">' + esc(d.error || "读取失败") + "</div>"); return; }
+      var raw = d.lines;
+      var lines = Array.isArray(raw) ? raw.join("\n") :
+        (typeof raw === "string" ? raw : (raw == null ? "" : String(raw)));
+      openModal(modalHead(d.title || "硬件详情",
+          esc([d.kind, d.vendor, d.cat].filter(Boolean).join(" · "))) +
+        "<pre>" + esc(lines) + "</pre>" +
+        '<div class="mfoot"><div class="pill sm" data-mclose="1">关闭</div></div>');
+    }).catch(function (e) {
+      openModal(modalHead("硬件详情", "") + '<div class="empty">读取失败：' + esc(e.message) + "</div>");
+    });
+  }
+
   /* ---------------- 视图：硬件天梯 ---------------- */
   function viewTier() {
     var head = '<h1>硬件天梯</h1><div class="grow"></div>' +
@@ -611,24 +777,26 @@
       '<div class="pill" data-act="tiersearch">搜索</div>';
     mount(head, '<div class="card"><div class="skel"></div></div>');
     var q = "/api/tier?cat=" + encodeURIComponent(S.tier.cat) +
-      "&q=" + encodeURIComponent(S.tier.q) + "&vendor=" + encodeURIComponent(S.tier.vendor);
+      "&q=" + encodeURIComponent(S.tier.q) + "&vendor=" + encodeURIComponent(S.tier.vendor) + "&limit=1200";
     api(q).then(function (d) {
       var chips = (d.cats || []).map(function (c) {
         return '<div class="chip' + (S.tier.cat === c.key ? " on" : "") + '" data-tiercat="' + esc(c.key) + '">' +
           esc(c.label) + " " + c.count + "</div>";
       }).join("");
       var fields = (d.fields || []).filter(function (f) { return f.key !== "rank" && f.key !== "name"; });
-      var cols = [{ t: "名次", c: true }, { t: "型号" }].concat(fields.map(function (f) { return { t: f.label, c: true }; }));
+      var nameField = (d.fields || []).filter(function (f) { return f.key === "name"; })[0] || { w: 240 };
+      var cols = [{ t: "名次", c: true, w: 56 }, { t: "型号", w: nameField.w || 240 }]
+        .concat(fields.map(function (f) { return { t: f.label, a: f.a, w: f.w || 80 }; }));
       var rows = (d.rows || []).map(function (r) {
-        var cells = ['<td class="c">' + esc(r.rank == null ? "—" : r.rank) + "</td>",
-                     '<td class="model">' + esc(r.name) + "</td>"];
+        var cells = ['<span class="mono">' + esc(r.rank == null ? "—" : r.rank) + "</span>",
+                     esc(r.name)];
         fields.forEach(function (f) {
           var v = r[f.key];
           if (v == null || v === "") v = "—";
           if (typeof v === "number" && v >= 10000) v = v.toLocaleString("en-US");
-          cells.push('<td class="c mono">' + esc(v) + "</td>");
+          cells.push('<span class="mono">' + esc(v) + "</span>");
         });
-        return cells;
+        return { attr: 'data-dbid="' + esc("tier|" + S.tier.cat + "|" + r.name) + '"', cells: cells };
       });
       var vend = ['<option value="">全部品牌</option>'].concat((d.vendors || []).map(function (v) {
         return '<option value="' + esc(v) + '"' + (S.tier.vendor === v ? " selected" : "") + ">" + esc(v) + "</option>";
@@ -642,10 +810,10 @@
           '<div class="chips" style="align-items:center">' + chips +
           '<span class="grow"></span><select id="tvendor">' + vend + "</select></div>", "", "") +
         card("榜单",
-          '<div class="scroll" style="max-height:calc(100vh - 320px)">' + table(cols, rows, "没有匹配型号") + "</div>",
-          "", (d.total || 0) + " 款") +
+          table(cols, rows, "没有匹配型号", "tight rowclick", "calc(100vh - 340px)"),
+          "", rows.length + " / " + (d.total || 0) + " 款 · 点行看详情") +
         card("口径", '<p class="note">' +
-          "分值为同项目内相对定位，不等于本机实测跑分；榜单为离线数据快照。收藏 / 联动对比 / 价格提醒仍在经典界面（启动加 --classic）。</p>", "", "") +
+          "分值为同项目内相对定位，不等于本机实测跑分；榜单为离线数据快照。点任意一行可看该型号的完整参数、价格快照与基准成绩。</p>", "", "") +
         "</div>");
       var inp = document.getElementById("tq");
       if (inp) inp.addEventListener("keydown", function (ev) {
@@ -665,10 +833,28 @@
     api("/api/perf").then(function (d) {
       if (!d.ok) { mount(head, card("性能评测", '<div class="empty">' + esc(d.error || "无数据") + "</div>")); return; }
       var comp = d.completeness || {};
-      function sideCard(title, s) {
+      function sideCard(title, s, ana) {
         if (!s) return card(title, '<div class="empty">该部件暂无基准数据</div>');
         // 有型号但本机没有对应公开成绩时，不摆一个空的「—」卡片，直接说清楚原因
         if (s.my == null) {
+          var t = s.tier;
+          var tierBlock = t && t.score != null ? (
+            '<div style="display:flex;align-items:baseline;gap:10px;margin-bottom:12px">' +
+              '<div class="big" style="font-size:30px">' + num(t.score) + "</div>" +
+              '<span class="eyebrow">' + esc(t.label || "公开榜单分") + "</span></div>" +
+            '<div class="chips" style="margin-bottom:12px">' +
+              '<span class="tag">公开榜单第 ' + esc(t.rank == null ? "—" : t.rank) + " / " + esc(t.total || "—") + " 名</span>" +
+              '<span class="tag mut">同款 ' + esc(t.name || s.model || "") + "</span>" +
+              (t.updated ? '<span class="tag mut">榜单更新 ' + esc(t.updated) + "</span>" : "") +
+            "</div>" +
+            '<div class="nextbox"><div class="nl">这是公开榜单数据，不是本机实测</div><p>' +
+            "本机没有这一项的实测成绩，这里显示的是同型号在硬件天梯里的公开聚合成绩（同项目内可横向比较）。" +
+            "想得到本机真实跑分，请用对应基准软件实测后再看排名。</p></div>"
+          ) : "";
+          if (tierBlock) {
+            return card(title + (s.model ? '　<span style="color:var(--text2);font-weight:400;font-size:11.5px">' + esc(s.model) + "</span>" : ""),
+              tierBlock, "", "公开榜单");
+          }
           return card(title + (s.model ? '　<span style="color:var(--text2);font-weight:400;font-size:11.5px">' + esc(s.model) + "</span>" : ""),
             '<div class="empty" style="text-align:left">本机这一项暂无公开基准成绩（' + esc(s.bench || "G3D / Cinebench") +
             "），本项不参与跑分排名。<br>整机评分与其余部件不受影响，成绩补录后会自动出现排名。</div>");
@@ -688,7 +874,8 @@
             (src ? '<span class="tag mut" title="' + esc(src) + '">来源 ' + esc(src.length > 14 ? src.slice(0, 14) + "…" : src) + "</span>" : "") +
             (s.median != null ? '<span class="tag mut">中位 ' + num(s.median) + "</span>" : "") +
             (s.best ? '<span class="tag mut">最强 ' + esc(s.best) + " " + num(s.best_score) + "</span>" : "") +
-          "</div>" + fams, "", "");
+          "</div>" + fams +
+          (ana ? '<div class="nextbox"><div class="nl">本机定位</div><p>' + esc(ana) + "</p></div>" : ""), "", "");
       }
       var bots = (d.bottlenecks || []).map(function (b) {
         var tone = b.status === "data_supported" ? "ok" : b.status === "risk" ? "warn" : "mut";
@@ -702,17 +889,24 @@
           (s.limits && s.limits.length ? '<p style="margin-top:6px;color:var(--text2)">限制：' + s.limits.map(esc).join("；") + "</p>" : "") +
           "</div>";
       }).join("");
+      var ana = d.analysis || {};
+      var stds = (d.standards || []).map(function (s) {
+        return '<div class="item"><div class="t"><b>' + esc(s.k) + "</b> · " + esc(s.t) +
+          "<br>" + esc(s.d) + "</div></div>";
+      }).join("");
       mount(withTags(head, [
           '<span class="tag' + (comp.ok === comp.total ? " ok" : "") + '">数据完整度 ' + esc(comp.label || "—") + "</span>",
           '<span class="tag mut">' + esc(d.resolution || "") + " · " + esc(d.usage || "") + "</span>",
           '<span class="tag mut">基准数据 ' + esc((d.dates || {}).at || "—") + "</span>"
         ]),
         '<div style="display:grid;gap:var(--gap)">' +
-        '<div class="grid g2">' + sideCard("处理器", d.cpu) + sideCard("显卡", d.gpu) + "</div>" +
+        '<div class="grid g2">' + sideCard("处理器", d.cpu, ana.cpu) + sideCard("显卡", d.gpu, ana.gpu) + "</div>" +
         '<div class="grid g2">' +
           card("数据支持的限制", bots ? bots : '<div class="empty">没有数据支持的限制</div>', "", (d.bottlenecks || []).length + " 条") +
           card("使用场景适配", scens ? '<div style="display:grid;gap:10px">' + scens + "</div>" : '<div class="empty">无</div>', "", (d.scenarios || []).length + " 项") +
         "</div>" +
+        card("评测项目与标准", stds ? '<div style="display:grid;gap:2px">' + stds + "</div>" : '<div class="empty">无</div>',
+          "", "口径固定 · 不混算") +
         card("口径", '<p class="note">' +
           (d.notes || []).map(esc).join("<br>") + "</p>", "", "") +
         "</div>");
@@ -730,7 +924,9 @@
   function render() {
     renderNav();
     (VIEWS[S.view] || viewOverview)();
+    setTimeout(fitZoom, 80);
   }
+  window.addEventListener("resize", function () { setTimeout(fitZoom, 60); });
 
   function go(view) {
     if (!VIEWS[view]) view = "overview";
@@ -835,10 +1031,98 @@
   function doUpdate() {
     toast("正在检查更新…");
     api("/api/action/update", {}).then(function (r) {
-      if (!r.ok) return toast("检查更新不可用：" + (r.error || ""), "err");
       var i = r.info || {};
-      toast("最新版本：" + (i.version || i.tag || "已是最新"));
+      if (!r.ok) {
+        var msg = String(r.error || r.message || "检查更新失败");
+        if (/403|rate|限流|请求过于频繁|Forbidden/i.test(msg)) {
+          openTokenDialog(msg);
+          return;
+        }
+        toast("检查更新失败：" + msg, "err");
+        return;
+      }
+      if (!i.newer) { toast("已是最新 " + (i.current || i.latest || "")); return; }
+      var latest = i.latest || "";
+      if (!window.confirm("发现新版本 " + latest + "（当前 " + (i.current || "") + "）。\n" +
+        "现在下载并热更新吗？更新完成后关掉本窗口重新打开即可生效。")) return;
+      api("/api/action/update", { mode: "apply" }).then(function (res) {
+        if (!res.ok) { toast(res.error || "更新失败", "err"); return; }
+        busy(true); progress(true, 0.05);
+        return poll(res.job, function (j) {
+          if (j.total) progress(true, Math.max(0.05, Math.min(0.95, j.done / j.total)));
+          if (j.msg) toast(j.msg);
+        }).then(function (j) {
+          progress(false); busy(false);
+          if (j.state === "error") { toast("更新失败：" + (j.error || ""), "err"); return; }
+          openModal(modalHead("更新完成", "") +
+            "<pre>" + esc((j.result && j.result.message) || j.msg || "已更新") + "</pre>" +
+            '<div class="mfoot"><div class="pill sm" data-mclose="1">知道了</div></div>');
+        });
+      });
     }).catch(function (e) { toast("检查更新失败：" + e.message, "err"); });
+  }
+
+  function openHelp() {
+    api("/api/settings").then(function (s) {
+      var tk = s && s.has_token
+        ? '<span class="tag ok">已配置 GitHub 令牌</span>'
+        : '<span class="tag warn">未配置令牌 · 匿名访问每小时只有 60 次，容易被限流</span>';
+      openModal(modalHead("帮助与设置", "快捷键 · 口径 · 本机设置") +
+        '<div class="item"><div class="t"><b>快捷键</b><br>' +
+          "F5 刷新行情 · Ctrl+R 生成报告 · Ctrl+U 检查更新 · Ctrl+1~8 切换页面 · Esc 关浮层<br>" +
+          "窗口右上角两颗圆钮分别是最小化、最大化（再点一次还原），也可以直接拖窗口边缘缩放。</div></div>" +
+        '<div class="item"><div class="t"><b>数据口径</b><br>' +
+          "行情按「电商在售挂价 → ZOL 参考报价 → 内置基线」取，缺价不硬刷；表里的数是参考量级，下单前以电商页面为准。" +
+          "天梯分数是同项目内相对定位，不是本机实测跑分。</div></div>" +
+        '<div class="item"><div class="t"><b>GitHub 令牌</b><br>' + tk +
+          '<br><span style="color:var(--text2)">只用于检查更新与读取发行版信息，保存在本机用户目录，不会上传。</span></div></div>' +
+        '<div class="mfoot"><div class="pill sm" data-act="showtoken">设置 / 更换令牌</div>' +
+        '<div class="pill sm" data-mclose="1">关闭</div></div>');
+    }).catch(function () {
+      openModal(modalHead("帮助", "") + '<div class="empty">读取设置失败，请稍后再试</div>');
+    });
+  }
+
+  function openTokenDialog(errText) {
+    api("/api/settings").then(function (s) {
+      openModal(modalHead("GitHub 访问受限", esc(String(errText || "").slice(0, 160))) +
+        '<p class="note">匿名访问 GitHub 接口每小时只有 60 次，很容易被限流。填一个只读令牌就能恢复正常（每小时 5000 次）。</p>' +
+        '<div class="formgrid" style="margin-top:12px">' +
+          '<div class="field s6"><span>GitHub 令牌（只会存在本机）</span>' +
+            '<input id="tk-input" type="password" placeholder="ghp_… 或 github_pat_…" autocomplete="off"></div>' +
+        "</div>" +
+        '<p class="hint" style="margin-top:10px">获取方式：登录 GitHub → Settings → Developer settings → ' +
+        'Personal access tokens → Tokens (classic) → Generate new token，<b>不用勾选任何权限</b>，' +
+        '生成后复制粘贴到这里即可。' + (s.has_token ? "<br>本机已有一个令牌：" + esc(s.token_masked || "") + "，可以留空直接测试。" : "") +
+        "</p>" +
+        '<div class="mfoot">' +
+          (s.has_token ? '<div class="pill sm" data-act="tokenclear">清除已存令牌</div>' : "") +
+          '<div class="pill sm" data-mclose="1">取消</div>' +
+          '<div class="pill sm acc" data-act="tokensave">保存并重试</div>' +
+        "</div>");
+    }).catch(function () {
+      openModal(modalHead("GitHub 访问受限", "") +
+        '<p class="note">' + esc(String(errText || "").slice(0, 160)) + "</p>" +
+        '<div class="mfoot"><div class="pill sm" data-mclose="1">关闭</div></div>');
+    });
+  }
+
+  function saveToken(clear) {
+    var el = document.getElementById("tk-input");
+    var tok = clear ? "__clear__" : (el ? el.value.trim() : "");
+    if (!clear && !tok) { toast("先粘贴令牌，或点取消", "err"); return; }
+    api("/api/action/settings", { github_token: tok }).then(function (r) {
+      if (!r.ok) { toast(r.error || "保存失败", "err"); return; }
+      closeModal();
+      toast(clear ? "已清除本机令牌" : "令牌已保存到本机，重新检查更新…");
+      setTimeout(doUpdate, 400);
+    }).catch(function (e) { toast("保存失败：" + e.message, "err"); });
+  }
+
+  function doWindow(op) {
+    api("/api/action/window", { op: op }).then(function (r) {
+      if (!r.ok) toast(r.error || "窗口操作不可用", "err");
+    }).catch(function (e) { toast("窗口操作失败：" + e.message, "err"); });
   }
 
   function doDetect() { runJob("/api/action/detect", "检测本机配置"); }
@@ -847,14 +1131,16 @@
   /* ---------------- 事件 ---------------- */
   document.addEventListener("click", function (ev) {
     var t = ev.target;
-    var el = t.closest ? t.closest("[data-view],[data-act],[data-shop],[data-cat],[data-dbcat],[data-tiercat],[data-budget],[data-usage]") : null;
+    var el = t.closest ? t.closest("[data-view],[data-act],[data-shop],[data-cat],[data-dbcat],[data-tiercat],[data-budget],[data-usage],[data-dbid],[data-delprice],[data-delperiph],[data-mclose]") : null;
     if (!el) return;
+    if (el.hasAttribute("data-mclose")) { ev.preventDefault(); return closeModal(); }
     if (el.dataset.view) return go(el.dataset.view);
     if (el.hasAttribute("data-shop")) return doShop(el.dataset.shop);
+    if (el.hasAttribute("data-delprice")) { ev.stopPropagation(); return doPriceDel(el.dataset.delprice); }
+    if (el.hasAttribute("data-delperiph")) { ev.stopPropagation(); return doPeriphDel(el.dataset.delperiph); }
+    if (el.hasAttribute("data-dbid")) return showItem(el.dataset.dbid);
     if (el.dataset.cat) { S.priceCat = el.dataset.cat; return viewPrices(); }
-    if (el.dataset.dbcat !== undefined && el.dataset.dbcat !== undefined && el.hasAttribute("data-dbcat")) {
-      S.db.cat = el.dataset.dbcat; return render();
-    }
+    if (el.hasAttribute("data-dbcat")) { S.db.cat = el.dataset.dbcat; return render(); }
     if (el.hasAttribute("data-tiercat")) { S.tier.cat = el.dataset.tiercat; S.tier.vendor = ""; return render(); }
     if (el.hasAttribute("data-budget")) { S.plan.budget = el.dataset.budget; return viewPlan(); }
     if (el.hasAttribute("data-usage")) { S.plan.usage = el.dataset.usage; return viewPlan(); }
@@ -862,14 +1148,29 @@
     if (act === "detect") return doDetect();
     if (act === "refresh") return doRefresh();
     if (act === "report") return doReport();
+    if (act === "priceadd") return doPriceAdd();
+    if (act === "priceform") {
+      var n = document.getElementById("pp-name");
+      if (n) { n.focus(); n.scrollIntoView({ block: "center" }); }
+      return;
+    }
+    if (act === "periphadd") return doPeriphAdd();
+    if (act === "tokensave") return saveToken(false);
+    if (act === "showtoken") return openTokenDialog("在 GitHub 设置页生成一个只读令牌（repo 只读权限即可）");
+    if (act === "tokenclear") return saveToken(true);
     if (act === "dbsearch") { var q1 = document.getElementById("dbq"); S.db.q = q1 ? q1.value.trim() : ""; return render(); }
     if (act === "tiersearch") { var q2 = document.getElementById("tq"); S.tier.q = q2 ? q2.value.trim() : ""; return render(); }
   });
 
+  document.addEventListener("click", function (ev) {
+    if (ev.target === MODAL) closeModal();
+  });
+
   document.addEventListener("keydown", function (ev) {
     var ctrl = ev.ctrlKey || ev.metaKey;
+    if (ev.key === "Escape") { closeModal(); return; }
     if (ev.key === "F5") { ev.preventDefault(); return doRefresh(); }
-    if (ev.key === "F1") { ev.preventDefault(); return toast("F5 刷行情 · Ctrl+R 出报告 · Ctrl+1~8 切页 · Ctrl+U 更新"); }
+    if (ev.key === "F1") { ev.preventDefault(); return openHelp(); }
     if (ctrl && (ev.key === "r" || ev.key === "R")) { ev.preventDefault(); return doReport(); }
     if (ctrl && (ev.key === "u" || ev.key === "U")) { ev.preventDefault(); return doUpdate(); }
     if (ctrl && ev.key >= "1" && ev.key <= "8") {
@@ -889,9 +1190,70 @@
     if (det) det.addEventListener("click", doDetect);
     var upd = document.getElementById("btnUpdate");
     if (upd) upd.addEventListener("click", doUpdate);
+    var mn = document.getElementById("btnMin");
+    if (mn) mn.addEventListener("click", function () { doWindow("min"); });
+    var mx = document.getElementById("btnMax");
+    if (mx) mx.addEventListener("click", function () { doWindow("toggle"); });
+    /* 双击顶栏空白处 = 最大化/还原；点在按钮或药丸上时不触发 */
+    var hdr = document.querySelector("header.hdr");
+    if (hdr) hdr.addEventListener("dblclick", function (ev) {
+      var t = ev.target;
+      if (t.closest && t.closest(".pill,.wbtn,input,select")) return;
+      doWindow("toggle");
+    });
+    /* 窗口被最大化后，提示图标跟着换一下，免得用户不知道现在能不能还原 */
+    if (S.boot && S.boot.window && S.boot.window.supported === false) {
+      if (mx) mx.style.display = "none";
+      if (mn) mn.style.display = "none";
+    }
   }
 
   /* ---------------- 启动 ---------------- */
+  function fitWindowOnce() {
+    try {
+      if (sessionStorage.getItem("pcinsight.fit")) return;
+      var boot = S.boot || {};
+      if (!(boot.window && boot.window.desktop_shell)) return;
+      sessionStorage.setItem("pcinsight.fit", "1");
+      var dpr = window.devicePixelRatio || 1;
+      fetch("/api/action/window?t=" + encodeURIComponent(S.token), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ op: "fitcss", dpr: dpr })
+      }).catch(function () {});
+    } catch (e) {}
+  }
+
+
+  /* 窗口比设计宽度窄时（高 DPI 屏常见），整体缩放一档，保证右侧按钮和表格不被裁掉 */
+  function fitZoom() {
+    var hero = document.querySelector(".hero");
+    if (hero) hero.style.setProperty("grid-template-columns", "repeat(5,minmax(0,1fr))", "important");
+    var hs = document.querySelectorAll(".hstat");
+    for (var k = 0; k < hs.length; k++) hs[k].style.setProperty("min-width", "0", "important");
+    var app = document.getElementById("app");
+    if (!app) return;
+    app.style.zoom = "";
+    var base = app.getBoundingClientRect().left;
+    var need = 0;
+    var kids = app.querySelectorAll("header, .rail, main, footer");
+    for (var i = 0; i < kids.length; i++) {
+      var rr = kids[i].getBoundingClientRect();
+      var inner = rr.right;
+      var sc = kids[i].scrollWidth || 0;
+      if (sc > rr.width) inner = rr.left + sc;      /* 内容横向溢出的部分也算进来 */
+      if (inner - base > need) need = inner - base;
+    }
+    var avail = window.innerWidth || 0;
+    if (!need || !avail) return;
+    /* #app 自带宽高 14px 的内边距，留一点余量再判断 */
+    var room = avail - 4;
+    if (need > room + 2) {
+      var z = Math.max(0.7, Math.min(1, room / need));
+      app.style.zoom = z.toFixed(3);
+    }
+  }
+
   function boot() {
     var p = new URLSearchParams(location.search);
     var t = p.get("t") || "";
@@ -914,6 +1276,7 @@
 
     api("/api/bootstrap").then(function (b) {
       S.boot = b;
+      fitWindowOnce();
       var brand = document.getElementById("brand");
       if (brand && b.name) brand.textContent = b.name + "　PCInsight";
       var tg = document.getElementById("tagline");

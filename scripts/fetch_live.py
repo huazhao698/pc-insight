@@ -44,6 +44,7 @@ TARGETS = {
     "RTX 5060 Ti 16G": ("/vga/index2130983.shtml", "/vga/s11070/", "5060 Ti GAMING OC 16G"),
     "RTX 5070 12G": ("/vga/index2140374.shtml", "/vga/s11071/", "星云"),
     "RTX 5070 Ti 16G": ("/vga/index2121275.shtml", "/vga/s11069/", "TUF"),
+    "RTX 4070 12G": ("/vga/index1406873.shtml", "/vga/", "4070 12G"),
     "RX 9070 16G": ("", "/vga/s11097/", "超合金PRO"),
     "RX 9070 XT 16G": ("/vga/index2141540.shtml", "/vga/s11098/", "超合金PRO"),
     "i5-14400F 散片": ("/cpu/index1972499.shtml", "/cpu/", "14400F"),

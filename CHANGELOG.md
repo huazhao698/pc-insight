@@ -1,3 +1,54 @@
+## v3.2.0（窗口 DPI 换算修右侧裁切 + 八个目录功能补齐 + 令牌限流提示）- 2026-12-28
+
+### 起因
+
+一轮集中反馈八条：窗口不能自行调整大小；GitHub 限流要有 GH_TOKEN 提示；天梯等表格表头与数据不对齐；实时行情要更多常见配置且允许用户自己加型号、程序自己抓价；「我的外设」不能自助添加；性能评测要有权威项目与标准；硬件数据库分类与数据要补、点某条要能看详情；公开仓库不得留任何个人 / 本机 / 电商登录信息。
+
+### 一、窗口：从「裁右边」到「可缩放」
+
+- 根因：`--window-size` 与 `--window-position` 都按 DIP 解释，而 `_work_area()` 给的是物理像素。125% 缩放下按物理值开窗，Chromium 再乘 1.25，CSS 视口只剩 1328/1168，布局最小宽度更大，右侧那颗「检查更新」胶囊与概览第 5 张统计卡就被窗口右缘切掉。
+- `_dpi_scale()` 改为先 `SetProcessDpiAwarenessContext(-4)`（退回 `shcore.SetProcessDpiAwareness(2)` → `SetProcessDPIAware`），再 `GetDpiForSystem()`，低于 96 时用屏幕 DC 的 `LOGPIXELSX` 兜底；`geometry()` 把物理工作区除以 scale 换成 DIP，按 1460×940 上限与 900 下限居中返回。实测窗口 1460×940 DIP（物理 1825×1175），顶栏与 5 张卡完整可见。
+- `enable_resize()` 置 `WS_THICKFRAME(0x40000) + WS_MAXIMIZEBOX(0x20000)` 并 `SWP_FRAMECHANGED`，启动后应用；实测 `GetWindowLongW(-16)` 含这两位，外部 `SetWindowPos` 到 1500×900 成功，四边可拖。顶栏两颗圆钮 = 最小化 / 最大化，双击切换。
+
+### 二、令牌限流
+
+- 检查更新遇 GitHub 403 不再只弹「失败」：新增 `openTokenDialog()`，说明限流是按 IP 60 次/小时、去哪申请 token、可存 `settings.json` 或三个环境变量之一；`POST /api/action/settings` 校验（长度 ≥20、不含空格、`__clear__` 清除）后原子写 `settings.json` 并注入进程环境，立即生效。
+- `F1` 帮助浮层显示当前令牌状态（`has_token` + 掩码），不显示明文。
+
+### 三、表格对齐
+
+- `table.fixed { table-layout: fixed }` + `colgroup` 显式列宽，`th.r/td.r`、`th.c/td.c` 带 `!important`；天梯改用后端 `FIELDS` 的 `w/a` 生成列宽，数字列右对齐、状态列居中。509 行 CPU 榜单实测表头与数据逐列同宽，不再错行。
+
+### 四、实时行情扩容与自助添加
+
+- 显卡新增 1 条真实核对条目：RTX 4070 12G / ¥5,000 / ZOL 参考报价，`live_url` 指向已核实的 ZOL 详情页，并同步登记到 `fetch_live.TARGETS`（后台刷新与一致性测试都过）。全库 41 → 42 项。
+- 新增「自定义行情」：`POST /api/action/price_add` 先 `price_live.resolve_url(name, cat, verify=True)` 再 `fetch_price`，成功则写 `user_prices.json` 并标「ZOL 实时价」；失败允许 20~500000 元手动价，标「用户手动录入」；`price_del` 删除。行情页末尾固定「我的自定义」分类，带 `custom` 标记与来源说明。
+- 反例留档：曾想把 `tier_prices.json` 直灌行情库扩 60 条，逐条核对发现大量同族最低价被当成具体 SKU 价（RX 7900 XT ¥2799、RTX 2070 Super ¥3549 之类），方案否决，只保留逐型号核实的条目——宁可少一条，不写错价。
+
+### 五、我的外设自助增删
+
+- `POST /api/action/periph_add`（部件 / 型号必填，长度上限 24 / 90，评分 0~10 可空，同部件同型号去重）与 `periph_del`（按序号或部件+型号）；写盘后清缓存，评分与报告立即生效。页面改成表单卡 + 卡片删除。
+- 同时修掉一个真 bug：`load_peripheral_doc/save_peripheral_doc` 原在 import 时把路径固化成真实 `%APPDATA%`，测试写进了用户真实外设文件。改为 `_data_root()/_periph_path()` 动态解析，测试数据隔离。
+
+### 六、硬件数据库合并与详情
+
+- `db_payload()` 把天梯 2000+ 行并入（`id=tier|cat|name`，带厂商 / 名次 / 得分 / 规格），与 `db|<id>` 行同表返回 `matched / total / shown`；`GET /api/db_item?id=...` 走天梯 `detail_lines()` 或 `get_hardware + benchmarks_for`，点行弹浮层看规格与成绩。
+- 天梯分页上限从硬编码 400 提到 800（路由可传 `limit`，最大 1200），CPU 509 条不再被截。
+
+### 七、性能评测标准与本机对榜
+
+- 新增 `PERF_STANDARDS`：CPU PassMark、显卡 3DMark Time Spy / Steel Nomad 2K、内存容量-频率-通道、硬盘顺序读写与剩余空间、整机核心评分权重，页内「评测项目与标准」卡逐条列出。
+- `_perf_analysis()` 给出分项结论与依据；本机无实测成绩时 `_tier_hit()` 用去掉 `(R)/(TM)/N-Core` 等后缀与厂牌前缀后的型号在天梯里找同款，挂「公开榜单」块并标名次 / 得分 / 更新时间，不冒充本机实测。
+
+### 八、更新链路修真空转
+
+- `/api/action/update` 原调用不存在的 `updater.check_latest`，检查更新永远空转；改调真实存在的 `updater.check(cur, with_asset=True)`，`mode:"apply"` 时起后台任务 `_run_update_job()` → `updater.update()`。
+
+### 九、隐私与仓库
+
+- 全仓源码 / 文档 / 数据扫描 `DESKTOP-<主机名>`、用户目录、手机号、`cookie` 关键字：无命中；仓库与发行包不含本机配置、登录态、个人路径。
+- 测试 27 项新增用例（tier 列宽对齐、db 合并天梯、db_item 详情、bootstrap window/settings、令牌往返、外设增删、perf 标准、自定义行情短名拒绝等），全量 698 passed。
+
 ## v3.1.1（修「文字看不清」的三个叠加根因 + 扫码登录回到网页面板 + 两处渲染 bug）- 2026-12-28
 
 ### 起因

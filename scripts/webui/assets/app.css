@@ -314,8 +314,8 @@ html[data-theme="light"] .hstat:hover{background:#fff;border-color:rgba(75,86,18
 .hstat .tx{min-width:0}
 .hstat .lb{font-size:11px;color:var(--text2);letter-spacing:.8px}
 .hstat .vl{font-size:12.5px;font-weight:700;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-@media (max-width:1380px){ .hero{grid-template-columns:repeat(3,minmax(0,1fr))} }
-@media (max-width:1080px){ .hero{grid-template-columns:repeat(2,minmax(0,1fr))} }
+@media (max-width:1700px){ .hero{grid-template-columns:repeat(3,minmax(0,1fr))} }
+@media (max-width:1180px){ .hero{grid-template-columns:repeat(2,minmax(0,1fr))} }
 
 /* ---------------- 卡片内部 ---------------- */
 h3.ct{font-size:13.5px;font-weight:800;margin-bottom:14px;display:flex;align-items:center;gap:9px;letter-spacing:.2px}
@@ -577,3 +577,111 @@ html[data-theme="light"] .sub{color:#3a4150}
 .card th{font-size:11.5px;letter-spacing:.25px}
 html[data-theme="light"] th{color:#2b3140}
 html[data-theme="dark"] th{color:#cdc8dd}
+
+/* ---------------- 窗口控制（最小化 / 最大化） ---------------- */
+.winctl{display:flex;gap:6px;align-items:center;flex:0 0 auto}
+.wbtn{width:33px;height:33px;border-radius:50%;display:grid;place-items:center;cursor:pointer;
+  background:var(--chip);border:1px solid var(--b2);color:var(--text2);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 4px 12px rgba(10,12,24,.16);
+  transition:all .16s ease}
+.wbtn:hover{color:var(--text);border-color:var(--b1);transform:translateY(-1px)}
+.wbtn:active{transform:scale(.94)}
+.wbtn svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:1.75;
+  stroke-linecap:round;stroke-linejoin:round}
+html[data-theme="light"] .wbtn{background:rgba(255,255,255,.92);border-color:rgba(96,110,160,.28)}
+html[data-theme="light"] .wbtn{color:#3a4150}
+
+/* ---------------- 表单（自定义行情 / 外设 / 令牌） ---------------- */
+.formgrid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;align-items:end}
+.formgrid .s2{grid-column:span 2}
+.formgrid .s3{grid-column:span 3}
+.formgrid .s4{grid-column:span 4}
+.formgrid .s6{grid-column:span 6}
+@media (max-width:1180px){
+  .formgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .formgrid .s2,.formgrid .s3,.formgrid .s4,.formgrid .s6{grid-column:span 2}
+}
+.field{display:flex;flex-direction:column;gap:6px;min-width:0}
+.field > span{font-size:11px;color:var(--text3);letter-spacing:.5px;font-weight:700}
+.field input[type=text],.field input[type=number],.field input[type=password],.field textarea{
+  height:34px;border-radius:14px;padding:0 13px;font-size:12.5px;font-family:var(--font);
+  color:var(--text);background:var(--chip);border:1px solid var(--b2);outline:none;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.12);transition:all .18s ease;min-width:0;width:100%}
+.field textarea{height:auto;min-height:62px;border-radius:18px;padding:9px 13px;resize:vertical;line-height:1.6}
+.field input:focus,.field textarea:focus{border-color:rgba(var(--c1),.60);
+  box-shadow:0 0 0 4px rgba(var(--c1),.16),inset 0 1px 0 rgba(255,255,255,.16)}
+.field input::placeholder,.field textarea::placeholder{color:var(--text3)}
+.field select{width:100%}
+html[data-theme="light"] .field input,html[data-theme="light"] .field textarea{background:rgba(255,255,255,.96)}
+html[data-theme="light"] .field > span{color:#4a5265}
+.pill.sm{height:30px;padding:0 13px;font-size:11.5px;border-radius:var(--r-pill)}
+.del{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;cursor:pointer;
+  font-size:12px;line-height:1;color:var(--text3);background:var(--chip);
+  border:1px solid var(--b2);flex:0 0 auto;transition:all .14s ease}
+.del:hover{color:#ff9f9f;border-color:rgba(255,140,140,.5);transform:scale(1.06)}
+html[data-theme="light"] .del{background:rgba(255,255,255,.9)}
+html[data-theme="light"] .del:hover{color:#b3312c;border-color:rgba(179,49,44,.4)}
+
+/* ---------------- 浮层（硬件详情 / 令牌设置） ---------------- */
+.modal{position:fixed;inset:0;z-index:140;display:none;place-items:center;padding:32px;
+  background:rgba(6,8,14,.56);-webkit-backdrop-filter:blur(7px);backdrop-filter:blur(7px)}
+.modal.show{display:grid}
+.modal .sheet{width:min(760px,94vw);max-height:min(80vh,760px);overflow:auto;
+  border-radius:26px;padding:22px 24px;position:relative;
+  background:linear-gradient(155deg,var(--g1),var(--g2));border:1px solid var(--b1);
+  box-shadow:0 42px 96px rgba(0,0,0,.56),inset 0 1px 0 rgba(255,255,255,.22)}
+html[data-theme="light"] .modal{background:rgba(38,46,66,.26)}
+html[data-theme="light"] .modal .sheet{background:linear-gradient(155deg,#ffffff,#f3f6ff);
+  border-color:rgba(90,110,160,.22);
+  box-shadow:0 30px 72px rgba(30,40,80,.22),inset 0 1px 0 #fff}
+.modal .mh{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.modal .mh b{font-size:14px;letter-spacing:.2px}
+.modal .msub{font-size:11.5px;color:var(--text2);margin-bottom:14px}
+.modal .x{margin-left:auto;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;
+  cursor:pointer;background:var(--chip);border:1px solid var(--b2);color:var(--text2);font-size:13px;
+  flex:0 0 auto;transition:all .15s ease}
+.modal .x:hover{color:var(--text);border-color:var(--b1)}
+.modal pre{margin:0;white-space:pre-wrap;word-break:break-word;font-size:12px;line-height:1.9;
+  color:var(--text2);font-family:var(--font);background:transparent}
+html[data-theme="light"] .modal pre{color:#333a49}
+.modal .mfoot{display:flex;gap:9px;margin-top:18px;justify-content:flex-end;align-items:center;
+  flex-wrap:wrap}
+.modal .hint{font-size:11px;color:var(--text3);line-height:1.7}
+html[data-theme="light"] .modal .hint{color:#4a5265}
+
+/* ---------------- 表格对齐补充 ---------------- */
+/* 宽表：列宽固定后表头与数据才严丝合缝；单元格不折行，宁可横向滚动 */
+table.fixed{table-layout:fixed}
+.tight td{white-space:nowrap}
+.tight td.wrap{white-space:normal}
+.rowclick tbody tr{cursor:pointer}
+th.r,td.r{text-align:right !important}
+th.c,td.c{text-align:center !important}
+td.r.num,td.num{font-variant-numeric:tabular-nums}
+
+/* ---------------- 窄视口自适应 ----------------
+   系统 DPI 125% 时，1460 物理宽的窗口只有 1168 CSS 像素；
+   这里把侧栏、按钮、内边距一起收一档，保证标题栏与表格在 1100~1300 之间也完整可读。 */
+@media (max-width:1700px){
+  :root{--rail:206px;--gap:10px}
+  #app{padding:10px;grid-template-rows:74px 1fr 32px}
+  header.hdr{gap:8px;padding:0 12px}
+  .logo{width:40px;height:40px;border-radius:13px;font-size:13px}
+  .title{font-size:16px}
+  .sub{font-size:11px}
+  .pill{height:32px;padding:0 12px;font-size:12px;gap:6px}
+  #live{max-width:250px}
+  .card{padding:16px 16px}
+  .navitem{padding:9px 12px;font-size:13px}
+}
+@media (max-width:1240px){
+  :root{--rail:186px}
+  #app{grid-template-rows:auto 1fr 32px}
+  header.hdr{flex-wrap:wrap;height:auto;min-height:64px;padding:10px 12px;gap:8px;align-items:center}
+  header.hdr .wordmark{flex:1 1 200px}
+  header.hdr .grow{display:none}
+  header.hdr .pill{height:30px;font-size:11.5px;padding:0 10px}
+  #live{display:none}
+  .pill .k{display:none}
+  table.fixed{table-layout:auto}
+}

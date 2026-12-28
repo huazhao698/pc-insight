@@ -6,7 +6,22 @@
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <title>电脑智评 PCInsight</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/assets/app.css">
+<link rel="stylesheet" href="/assets/app.css?v=320a">
+<style>
+/* 窄屏兜底：直接写在页面里，避免样式表缓存导致断点不生效 */
+@media (max-width:1800px){
+  .hero{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+  header.hdr{flex-wrap:wrap!important;height:auto!important;min-height:64px;padding:8px 12px!important;gap:8px!important}
+  header.hdr .grow{display:none!important}
+  header.hdr .pill{height:31px!important;font-size:12px!important;padding:0 12px!important}
+  #live{max-width:240px!important}
+  #app{grid-template-rows:auto 1fr 32px!important}
+}
+@media (max-width:1240px){
+  .hero{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  :root{--rail:186px}
+}
+</style>
 </head>
 <body>
 <div id="bg"><i></i><i></i><i></i></div>
@@ -26,6 +41,14 @@
     <div class="pill" id="btnDetect">↻　一键检测</div>
     <div class="pill" id="btnTheme">◐　主题</div>
     <div class="pill acc" id="btnUpdate">⇩　检查更新</div>
+    <div class="winctl">
+      <div class="wbtn" id="btnMin" title="最小化到任务栏">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg>
+      </div>
+      <div class="wbtn" id="btnMax" title="最大化 / 还原（双击顶栏空白处同样可以切换）">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2.6"/></svg>
+      </div>
+    </div>
   </header>
 
   <nav class="rail glass" id="nav"></nav>
@@ -40,6 +63,7 @@
   </footer>
 </div>
 
+<div id="modal" class="modal"><div class="sheet" id="sheet"></div></div>
 <div id="toast"><div class="box"></div></div>
 <div id="offline"><b>本地服务已断开</b><span id="offlineMsg">页面仍在，但后端已退出</span><span class="fix" id="offlineFix">重试</span></div>
 <script>
@@ -65,5 +89,5 @@
   });
 })();
 </script>
-<script src="/assets/app.js"></script></body>
+<script src="/assets/app.js?v=320a"></script></body>
 </html>

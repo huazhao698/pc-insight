@@ -17,6 +17,7 @@ import sys
 import tempfile
 import unittest
 import urllib.error
+import urllib.parse
 import urllib.request
 
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -195,6 +196,113 @@ class ServerTest(unittest.TestCase):
         self.assertTrue(data.get("ok"))
         self.assertTrue(data.get("rows"), "天梯 CPU 榜为空")
         self.assertIn("rank", data["rows"][0])
+        # 列宽/对齐要跟着字段一起下发，前端才能把表头和数据对齐
+        self.assertIn("w", data["fields"][0])
+        self.assertIn("a", data["fields"][0])
+
+    def test_db_merges_tier_catalog(self):
+        """数据库不能只有 34 条种子：天梯目录（2000+ 型号）要并进来，否则「品类不全」。"""
+        code, _, body = _get(self.port, "/api/db?cat=gpu", self.srv.token)
+        self.assertEqual(code, 200)
+        data = json.loads(body.decode("utf-8"))
+        rows = data.get("rows") or []
+        self.assertGreater(len(rows), 20, "显卡分类的合并结果太少")
+        self.assertTrue(any(r.get("src") == "tier" for r in rows), "没有并进天梯目录")
+        self.assertTrue(all(r.get("id") for r in rows), "每条都要有可点开的 id")
+        cats = {c["key"] for c in data.get("cats") or []}
+        self.assertIn("storage", cats)
+        self.assertIn("case", cats)
+        self.assertIn("motherboard", cats)
+
+    def test_db_item_tier_detail(self):
+        code, _, body = _get(self.port, "/api/db?cat=cpu", self.srv.token)
+        rows = json.loads(body.decode("utf-8"))["rows"]
+        tier = [r for r in rows if r.get("src") == "tier"]
+        self.assertTrue(tier, "没有天梯来源的记录")
+        code2, _, body2 = _get(self.port, "/api/db_item?id=" + urllib.parse.quote(tier[0]["id"]),
+                               self.srv.token)
+        self.assertEqual(code2, 200)
+        d = json.loads(body2.decode("utf-8"))
+        self.assertTrue(d.get("ok"), d.get("error"))
+        self.assertTrue(d.get("lines"), "详情要有内容")
+        self.assertIn(tier[0]["model"], d.get("title") or "")
+
+    def test_bootstrap_window_and_settings(self):
+        code, _, body = _get(self.port, "/api/bootstrap", self.srv.token)
+        d = json.loads(body.decode("utf-8"))
+        self.assertIn("window", d)
+        self.assertIn("supported", d["window"])
+        self.assertIn("settings", d)
+
+    def test_settings_token_roundtrip(self):
+        code, _, body = _get(self.port, "/api/settings", self.srv.token)
+        self.assertEqual(code, 200)
+        self.assertFalse(json.loads(body.decode("utf-8")).get("has_token"), "干净目录不该有令牌")
+        # 明显不像令牌的串必须拒绝，别把密码一类的东西存进来
+        code, _, body = _post(self.port, "/api/action/settings",
+                              {"github_token": "abc def"}, self.srv.token)
+        self.assertFalse(json.loads(body.decode("utf-8")).get("ok"))
+        good = "ghp_" + "a" * 36
+        code, _, body = _post(self.port, "/api/action/settings",
+                              {"github_token": good}, self.srv.token)
+        self.assertTrue(json.loads(body.decode("utf-8")).get("ok"))
+        code, _, body = _get(self.port, "/api/settings", self.srv.token)
+        d = json.loads(body.decode("utf-8"))
+        self.assertTrue(d.get("has_token"))
+        self.assertNotIn("a" * 36, d.get("token_masked") or "", "掩码不能回完整令牌")
+        os.environ.pop("PCINSIGHT_GH_TOKEN", None)
+        code, _, body = _post(self.port, "/api/action/settings",
+                              {"github_token": "__clear__"}, self.srv.token)
+        self.assertTrue(json.loads(body.decode("utf-8")).get("ok"))
+        code, _, body = _get(self.port, "/api/settings", self.srv.token)
+        self.assertFalse(json.loads(body.decode("utf-8")).get("has_token"))
+
+    def test_periph_add_and_delete(self):
+        before = json.loads(_get(self.port, "/api/periphs", self.srv.token)[2].decode("utf-8"))
+        n0 = len(before.get("items") or [])
+        payload = {"part": "散热器", "model": "测试用 EL125", "spec": "双塔6热管", "score": "8.5"}
+        code, _, body = _post(self.port, "/api/action/periph_add", payload, self.srv.token)
+        d = json.loads(body.decode("utf-8"))
+        self.assertTrue(d.get("ok"), d.get("error"))
+        after = json.loads(_get(self.port, "/api/periphs", self.srv.token)[2].decode("utf-8"))
+        self.assertEqual(len(after["items"]), n0 + 1)
+        mine = [x for x in after["items"] if x["model"] == "测试用 EL125"][0]
+        self.assertTrue(mine.get("user"))
+        code, _, body = _post(self.port, "/api/action/periph_add", payload, self.srv.token)
+        self.assertFalse(json.loads(body.decode("utf-8")).get("ok"), "同一条不该重复加进去")
+        code, _, body = _post(self.port, "/api/action/periph_del", {"i": mine["i"]}, self.srv.token)
+        self.assertTrue(json.loads(body.decode("utf-8")).get("ok"))
+        final = json.loads(_get(self.port, "/api/periphs", self.srv.token)[2].decode("utf-8"))
+        self.assertEqual(len(final["items"]), n0)
+
+    def test_perf_has_standards_and_analysis(self):
+        code, _, body = _get(self.port, "/api/perf", self.srv.token)
+        self.assertEqual(code, 200)
+        d = json.loads(body.decode("utf-8"))
+        if not d.get("ok"):
+            self.skipTest("无检测缓存时 perf 会如实报错：" + str(d.get("error"))[:60])
+        self.assertTrue(d.get("standards"), "缺少评测项目与标准")
+        self.assertIn("cpu", d.get("analysis") or {})
+        self.assertIn("gpu", d.get("analysis") or {})
+
+    def test_price_add_rejects_short_name(self):
+        code, _, body = _post(self.port, "/api/action/price_add", {"name": "a", "cat": "gpu"},
+                              self.srv.token)
+        self.assertEqual(code, 200)
+        self.assertFalse(json.loads(body.decode("utf-8")).get("ok"))
+
+    def test_price_del_missing(self):
+        code, _, body = _post(self.port, "/api/action/price_del", {"name": "不存在的型号"},
+                              self.srv.token)
+        self.assertFalse(json.loads(body.decode("utf-8")).get("ok"))
+
+    def test_window_api_shape(self):
+        code, _, body = _get(self.port, "/api/window", self.srv.token)
+        self.assertEqual(code, 200)
+        d = json.loads(body.decode("utf-8"))
+        self.assertIn("supported", d)
+        code, _, body = _post(self.port, "/api/action/window", {"op": "bogus"}, self.srv.token)
+        self.assertFalse(json.loads(body.decode("utf-8")).get("ok"))
 
 
 class ShellTest(unittest.TestCase):

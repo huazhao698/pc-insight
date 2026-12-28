@@ -1,9 +1,9 @@
-﻿# v3.1.1 安装包构建脚本
-# 前置：先运行 build.ps1 生成 release\v3.1.1\PCInsight.exe
-# 产物：release\v3.1.1\PCInsight-Setup.exe（单文件安装程序，内含主程序与卸载组件）
+﻿# v3.2.0 安装包构建脚本
+# 前置：先运行 build.ps1 生成 release\v3.2.0\PCInsight.exe
+# 产物：release\v3.2.0\PCInsight-Setup.exe（单文件安装程序，内含主程序与卸载组件）
 param(
   [string]$Python = "",
-  [string]$Tag = "v3.1.1"
+  [string]$Tag = "v3.2.0"
 )
 
 $ErrorActionPreference = 'Stop'

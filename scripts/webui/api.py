@@ -137,7 +137,7 @@ def _hostname():
 def data_cached():
     """(prices, periphs)，首次读内置数据，之后沿用内存里的（实时刷新会就地改）"""
     with _LOCK:
-        if _DATA["prices"] is not None:
+        if _DATA["prices"] is not None and _DATA["periphs"] is not None:
             return _DATA["prices"], _DATA["periphs"]
     prices, periphs = _app().load_builtin_data()
     with _LOCK:
@@ -264,6 +264,9 @@ def bootstrap():
         "core_avg": _core_avg(rows),
         "bottleneck": bottleneck,
         "periph_count": len(periphs or []),
+        "window": {"supported": os.name == "nt",
+                   "desktop_shell": bool(_app_window())},
+        "settings": {"has_token": bool(gh_token())},
         "price_meta": {
             "updated": meta.get("updated") or "",
             "live_fetched_at": meta.get("live_fetched_at") or "",
@@ -308,6 +311,19 @@ def prices_payload():
                 "nature": _nature(it),
             })
         cats.append({"name": c.get("name") or "", "items": items})
+    custom = []
+    for it in load_user_prices():
+        custom.append({"name": it.get("name") or "", "cur": it.get("cur"),
+                       "low": it.get("low"), "high": it.get("high"),
+                       "trend": it.get("trend") or "新", "status": it.get("status") or "用户添加",
+                       "source": it.get("source") or "", "basis": it.get("basis") or "",
+                       "zol_ref": None, "live_at": it.get("live_at") or "",
+                       "link": it.get("link") or "",
+                       "custom": True, "cat_label": it.get("cat_label") or "",
+                       "nature": {"label": "用户添加" if it.get("source") else "性质未标注",
+                                  "tone": "acc"}})
+    if custom:
+        cats.append({"name": "我的自定义", "items": custom, "custom": True})
     fresh = ""
     try:
         fresh = _br().price_freshness(prices)
@@ -318,7 +334,8 @@ def prices_payload():
                      "live_fetched_at": meta.get("live_fetched_at") or "",
                      "disclaimer": meta.get("disclaimer") or "",
                      "live_note": meta.get("live_note") or "",
-                     "fresh": fresh},
+                     "fresh": fresh,
+                     "custom_count": len(custom)},
             "cats": cats}
 
 
@@ -326,10 +343,11 @@ def prices_payload():
 def periphs_payload():
     _, periphs = data_cached()
     out = []
-    for p in periphs or []:
-        out.append({"part": p.get("part") or "", "model": p.get("model") or "",
+    for i, p in enumerate(periphs or []):
+        out.append({"i": i, "part": p.get("part") or "", "model": p.get("model") or "",
                     "spec": p.get("spec") or "",
-                    "score": p.get("score"), "note": p.get("note") or ""})
+                    "score": p.get("score"), "note": p.get("note") or "",
+                    "user": bool(p.get("user_added"))})
     psu = None
     try:
         psu = _br().get_max_psu_watt(periphs)
@@ -342,6 +360,76 @@ def periphs_payload():
         pass
     return {"ok": True, "items": out, "psu_watt": psu,
             "cooler": cooler if isinstance(cooler, (str, dict, type(None))) else None}
+
+
+def add_periph(payload):
+    """用户自己添加外设。写进 %APPDATA% 的用户覆盖层，不动随包内置库。"""
+    p = payload or {}
+    part = str(p.get("part") or "").strip()
+    model = str(p.get("model") or "").strip()
+    if not part or not model:
+        return {"ok": False, "error": "「部件」和「型号」至少要填一个，不然记录没法用"}
+    if len(part) > 24 or len(model) > 90:
+        return {"ok": False, "error": "部件或型号太长（部件 ≤24 字、型号 ≤90 字）"}
+    score = p.get("score")
+    if score not in (None, ""):
+        try:
+            score = round(float(score), 1)
+            if not (0 <= score <= 10):
+                return {"ok": False, "error": "评分要在 0 ~ 10 之间（可以不填）"}
+        except Exception:
+            return {"ok": False, "error": "评分不是数字（可以不填）"}
+    else:
+        score = None
+    app = _app()
+    _, periphs = data_cached()
+    items = [dict(x) for x in (periphs or [])]
+    for x in items:
+        if str(x.get("part")) == part and str(x.get("model")) == model:
+            return {"ok": False, "error": "这一条已经在列表里了（同部件同型号）"}
+    items.append({"part": part, "model": model,
+                  "spec": str(p.get("spec") or "").strip()[:120],
+                  "score": score,
+                  "note": str(p.get("note") or "").strip()[:300],
+                  "user_added": True})
+    try:
+        app.save_peripheral_doc(items)
+    except Exception as e:
+        return {"ok": False, "error": "写入外设文件失败：%s" % e}
+    with _LOCK:
+        _DATA["periphs"] = None
+    return {"ok": True, "total": len(items)}
+
+
+def del_periph(payload):
+    p = payload or {}
+    idx = p.get("i")
+    part = str(p.get("part") or "").strip()
+    model = str(p.get("model") or "").strip()
+    app = _app()
+    _, periphs = data_cached()
+    items = [dict(x) for x in (periphs or [])]
+    if idx not in (None, ""):
+        try:
+            i = int(idx)
+        except Exception:
+            return {"ok": False, "error": "序号不对"}
+        if i < 0 or i >= len(items):
+            return {"ok": False, "error": "这一条不存在（列表可能刚被改动，刷新看看）"}
+        gone = items.pop(i)
+        part, model = str(gone.get("part")), str(gone.get("model"))
+    else:
+        keep = [x for x in items if not (str(x.get("part")) == part and str(x.get("model")) == model)]
+        if len(keep) == len(items):
+            return {"ok": False, "error": "没有这条外设"}
+        items = keep
+    try:
+        app.save_peripheral_doc(items)
+    except Exception as e:
+        return {"ok": False, "error": "写入外设文件失败：%s" % e}
+    with _LOCK:
+        _DATA["periphs"] = None
+    return {"ok": True, "total": len(items), "removed": part + " " + model}
 
 
 # ------------------------------------------------------------------ 升级方案
@@ -418,7 +506,54 @@ def status_payload():
 
 
 # ------------------------------------------------------------------ 硬件数据库
-def db_payload(cat="", q=""):
+TIER_CAT_TO_DB = {"cpu": "cpu", "gpu": "gpu", "mbo": "motherboard",
+                  "mem": "ram", "psu": "psu", "cooler": "cooler"}
+DB_CAT_LABEL = (("", "全部"), ("cpu", "处理器"), ("gpu", "显卡"), ("motherboard", "主板"),
+                ("ram", "内存"), ("storage", "固态 / 硬盘"), ("psu", "电源"),
+                ("cooler", "散热器"), ("case", "机箱"))
+
+
+def _tier_spec_text(cat, row):
+    """把天梯行里的规格字段拼成一行摘要（详情面板里再给全量字段）。"""
+    td = _tier_data()
+    bits = []
+    for (key, label, _w, _a) in (td.FIELDS.get(cat) or []):
+        if key in ("name", "score", "rank"):
+            continue
+        v = row.get(key)
+        if v in (None, ""):
+            continue
+        if key in ("base", "boost", "clock", "freq"):
+            bits.append("%s %s" % (label, v))
+        else:
+            bits.append("%s %s" % (label, v))
+    return " · ".join(bits[:5])
+
+
+def _tier_catalog_rows(cat="", q=""):
+    """天梯目录（2000+ 条真实型号）作为数据库的补充来源，带名次与定位分。"""
+    td = _tier_data()
+    data = _tier_obj()
+    qn = (q or "").strip().lower()
+    rows = []
+    for tcat, dbcat in TIER_CAT_TO_DB.items():
+        if cat and dbcat != cat:
+            continue
+        for r in (data.cats.get(tcat) or []):
+            name = r.get("name") or ""
+            if qn and qn not in name.lower():
+                continue
+            rows.append({"id": "tier|%s|%s" % (tcat, name), "src": "tier", "cat": dbcat,
+                         "vendor": td._vendor_of(name), "model": name,
+                         "series": td.CAT_LABEL.get(tcat, ""),
+                         "gen": "", "release": str(r.get("year") or ""),
+                         "headline": r.get("score"), "conf": "公开目录",
+                         "status": "catalog", "rank": r.get("rank"),
+                         "spec": _tier_spec_text(tcat, r), "notes": ""})
+    return rows
+
+
+def db_payload(cat="", q="", limit=120):
     app = _app()
     dbp = db_path()
     import hardware_db
@@ -428,25 +563,102 @@ def db_payload(cat="", q=""):
         status = hardware_db.db_status(dbp)
     except Exception:
         status = {"ok": False}
-    cats = [{"key": "", "label": "全部"}, {"key": "cpu", "label": "处理器"},
-            {"key": "gpu", "label": "显卡"}, {"key": "mbo", "label": "主板"},
-            {"key": "mem", "label": "内存"}, {"key": "psu", "label": "电源"},
-            {"key": "cooler", "label": "散热器"}]
+    cats = [{"key": k, "label": v} for (k, v) in DB_CAT_LABEL]
     rows = []
     try:
-        rows = hq.search(dbp, category=(cat or None), model=(q or None), limit=80) or []
+        rows = hq.search(dbp, category=(cat or None), model=(q or None), limit=200) or []
     except Exception:
         rows = []
     out = []
     for r in rows:
-        out.append({"id": r.get("hardware_id") or "", "cat": r.get("category") or "",
+        out.append({"id": "db|" + (r.get("hardware_id") or ""), "src": "db",
+                    "cat": r.get("category") or "",
                     "vendor": r.get("vendor_name") or r.get("vendor_id") or "",
                     "model": r.get("model") or "", "series": r.get("series") or "",
                     "gen": r.get("generation") or "", "release": r.get("release_date") or "",
                     "headline": r.get("headline"), "conf": r.get("confidence") or "",
-                    "status": r.get("status_code") or "", "notes": r.get("notes") or ""})
+                    "status": r.get("status_code") or "", "rank": None,
+                    "spec": "", "notes": r.get("notes") or ""})
+    try:
+        out.extend(_tier_catalog_rows(cat, q))
+    except Exception:
+        pass
+    matched = len(out)
+    out = out[:max(20, min(int(limit or 120), 400))]
+    for r in out:
+        if not r.get("notes"):
+            r.pop("notes", None)
     return {"ok": True, "status": status, "cats": cats, "rows": out,
-            "cat": cat, "q": q}
+            "cat": cat, "q": q, "total": matched, "shown": len(out)}
+
+
+def db_item(item_id):
+    """单条硬件详情：db 记录给规格 + 基准成绩；天梯目录给全量参数 + 价格快照。"""
+    item_id = str(item_id or "")
+    if item_id.startswith("tier|"):
+        parts = item_id.split("|", 2)
+        if len(parts) != 3:
+            return {"ok": False, "error": "记录编号不对"}
+        tcat, name = parts[1], parts[2]
+        td = _tier_data()
+        data = _tier_obj()
+        row = None
+        for r in (data.cats.get(tcat) or []):
+            if (r.get("name") or "") == name:
+                row = r
+                break
+        if not row:
+            return {"ok": False, "error": "天梯里没有这条记录（数据可能已随版本更新，刷新重试）"}
+        row = dict(row)
+        row["cat"] = tcat
+        try:
+            lines = td.detail_lines(row, data)
+        except Exception as e:
+            return {"ok": False, "error": "生成详情失败：%s" % e}
+        return {"ok": True, "kind": "天梯目录", "title": name,
+                "vendor": td._vendor_of(name), "cat": td.CAT_LABEL.get(tcat, ""),
+                "lines": lines}
+    if item_id.startswith("db|"):
+        hid = item_id[3:]
+        dbp = db_path()
+        from hardware_db import query as hq
+        try:
+            d = hq.get_hardware(dbp, hid)
+        except Exception as e:
+            return {"ok": False, "error": "读库失败：%s" % e}
+        if not d:
+            return {"ok": False, "error": "数据库里没有这条记录"}
+        lines = ["【%s】%s %s" % (d.get("category"), d.get("vendor_name") or "", d.get("model") or "")]
+        lines.append("")
+        for k, label in (("series", "系列"), ("generation", "世代"), ("release_date", "发布"),
+                         ("confidence", "置信度"), ("status", "完整度"), ("notes", "备注")):
+            if d.get(k):
+                lines.append("  %s：%s" % (label, d.get(k)))
+        specs = d.get("specs") or {}
+        if specs:
+            lines.append("")
+            lines.append("— 规格 —")
+            for k, v in specs.items():
+                if k == "hardware_id" or v in (None, ""):
+                    continue
+                lines.append("  %s：%s" % (k, v))
+        try:
+            b = hq.benchmarks_for(dbp, hid, include_test=False)
+            groups = b.get("groups") or []
+            if groups:
+                lines.append("")
+                lines.append("— 基准成绩（同一基准同一版本内比较）—")
+                for g in groups[:6]:
+                    for rec in (g.get("records") or [])[:2]:
+                        lines.append("  %s %s（%s）：%s %s [%s]" % (
+                            g.get("benchmark_name") or "", g.get("test_version") or "",
+                            rec.get("test_platform") or "—", rec.get("score"),
+                            g.get("unit") or "", rec.get("confidence_label") or ""))
+        except Exception:
+            pass
+        return {"ok": True, "kind": "数据库", "title": "%s %s" % (d.get("vendor_name") or "", d.get("model") or ""),
+                "vendor": d.get("vendor_name") or "", "cat": d.get("category") or "",
+                "lines": lines}
 
 
 # ------------------------------------------------------------------ 硬件天梯
@@ -472,10 +684,335 @@ def reset_caches():
         _CFG.update({"cfg": None, "at": "", "source": ""})
 
 
-def tier_payload(cat="cpu", q="", vendor=""):
+# ------------------------------------------------------------------ 窗口控制
+def _dpi_aware():
+    """让本进程按物理像素操作窗口。
+
+    打包后的进程默认是 DPI 不感知的，SetWindowPos 传进去的宽高会被系统按 125% 缩放成
+    0.8 倍（1460 变成 1168），窗口永远缩不到想要的尺寸。这里显式切到 per-monitor v2，
+    失败再退回 system aware；只影响坐标换算，不影响 Edge 子进程。
+    """
+    if os.name != "nt":
+        return False
+    import ctypes
+    u = ctypes.windll.user32
+    try:
+        if hasattr(u, "SetProcessDpiAwarenessContext"):
+            if u.SetProcessDpiAwarenessContext(ctypes.c_void_p(-4)):
+                return True
+    except Exception:
+        pass
+    try:
+        return bool(u.SetProcessDPIAware())
+    except Exception:
+        return False
+
+
+def _sys_scale():
+    """系统 DPI 缩放比（96=100%）。进程仍不感知 DPI 时，SetWindowPos 的坐标会被系统按此缩放。"""
+    if os.name != "nt":
+        return 1.0
+    try:
+        import ctypes
+        u = ctypes.windll.user32
+        dpi = 0
+        try:
+            dpi = int(u.GetDpiForSystem())
+        except Exception:
+            dpi = 0
+        if not dpi:
+            hdc = u.GetDC(0)
+            dpi = int(ctypes.windll.gdi32.GetDeviceCaps(hdc, 88)) or 96
+            u.ReleaseDC(0, hdc)
+        return max(0.5, min(4.0, dpi / 96.0))
+    except Exception:
+        return 1.0
+
+
+def _app_window():
+    """找本程序的 Chromium 应用窗口（标题含「电脑智评」），返回 HWND 或 0。"""
+    if os.name != "nt":
+        return 0
+    import ctypes
+    try:
+        import ctypes.wintypes as wt
+    except Exception:
+        return 0
+    u = ctypes.windll.user32
+    found = []
+
+    def _cb(hwnd, _lp):
+        try:
+            if not u.IsWindowVisible(hwnd):
+                return True
+            cls = ctypes.create_unicode_buffer(64)
+            u.GetClassNameW(hwnd, cls, 64)
+            if cls.value != "Chrome_WidgetWin_1":
+                return True
+            n = u.GetWindowTextLengthW(hwnd)
+            if n <= 0:
+                return True
+            buf = ctypes.create_unicode_buffer(n + 1)
+            u.GetWindowTextW(hwnd, buf, n + 1)
+            if "电脑智评" in (buf.value or ""):
+                found.append(int(hwnd))
+        except Exception:
+            pass
+        return True
+
+    try:
+        u.EnumWindows(ctypes.WINFUNCTYPE(wt.BOOL, wt.HWND, wt.LPARAM)(_cb), 0)
+    except Exception:
+        return 0
+    return found[0] if found else 0
+
+
+def _is_maximized():
+    h = _app_window()
+    if not h:
+        return False
+    try:
+        import ctypes
+        return bool(ctypes.windll.user32.IsZoomed(h))
+    except Exception:
+        return False
+
+
+def window_payload():
+    return {"ok": True, "supported": os.name == "nt",
+            "hwnd": _app_window(), "maximized": _is_maximized()}
+
+
+def window_action(op, dpr=None):
+    """最小化 / 最大化 / 还原 / 居中 / 按页面缩放对齐尺寸。窗口不在（例如浏览器直接打开）时如实回报。"""
+    if os.name != "nt":
+        return {"ok": False, "error": "窗口控制只在 Windows 桌面外壳里可用"}
+    h = _app_window()
+    if not h:
+        return {"ok": False, "error": "没找到程序窗口（也可能是用浏览器直接打开的页面）"}
+    try:
+        import ctypes
+        import ctypes.wintypes as wt
+        aware = _dpi_aware()
+        u = ctypes.windll.user32
+        sc = 1.0 if aware else _sys_scale()   # 进程不感知 DPI 时坐标要先放大，系统再缩回去
+        if op == "min":
+            u.ShowWindow(h, 6)
+        elif op == "max":
+            u.ShowWindow(h, 3)
+        elif op == "restore":
+            u.ShowWindow(h, 9)
+        elif op == "toggle":
+            u.ShowWindow(h, 9 if u.IsZoomed(h) else 3)
+        elif op == "fitcss":
+            # 浏览器缩放（Ctrl +/-）会改写 CSS 视口宽度；按页面实际的 devicePixelRatio 反算物理尺寸，
+            # 保证布局拿到设计宽度 1460，不会把右上角按钮裁掉。
+            try:
+                k = float(dpr or 0)
+            except Exception:
+                k = 0.0
+            if not (0.5 <= k <= 4.0):
+                return {"ok": False, "error": "缩放比不合理：%s" % dpr}
+            r = wt.RECT()
+            u.SystemParametersInfoW(0x0030, 0, ctypes.byref(r), 0)
+            area_w, area_h = r.right - r.left, r.bottom - r.top
+            left, top = r.left, r.top
+            if sc != 1.0:                      # 系统给的是逻辑坐标，换算回物理像素再算布局
+                area_w, area_h = int(area_w * sc), int(area_h * sc)
+                left, top = int(left * sc), int(top * sc)
+            cw = int(min(max(980, 1460 * k), area_w - 16))
+            chh = int(min(max(680, 920 * k), area_h - 16))
+            x = left + max(0, (area_w - cw) // 2)
+            y = top + max(0, (area_h - chh) // 2)
+            if u.IsZoomed(h):
+                u.ShowWindow(h, 9)
+            u.SetWindowPos(h, 0, int(x * sc), int(y * sc), int(cw * sc), int(chh * sc),
+                           0x0004 | 0x0010)
+            return {"ok": True, "op": op, "size": [cw, chh], "dpr": k,
+                    "maximized": _is_maximized()}
+        elif op == "center":
+            r = wt.RECT()
+            u.SystemParametersInfoW(0x0030, 0, ctypes.byref(r), 0)
+            w, hh = r.right - r.left, r.bottom - r.top
+            left, top = r.left, r.top
+            if sc != 1.0:
+                w, hh = int(w * sc), int(hh * sc)
+                left, top = int(left * sc), int(top * sc)
+            cw = int(min(1360, max(980, w * 0.76)))
+            ch = int(min(880, max(680, hh * 0.84)))
+            x = left + max(0, (w - cw) // 2)
+            y = top + max(0, (hh - ch) // 2)
+            u.ShowWindow(h, 9)
+            u.SetWindowPos(h, 0, int(x * sc), int(y * sc), int(cw * sc), int(ch * sc), 0x0004)
+        else:
+            return {"ok": False, "error": "未知窗口操作 %s" % op}
+    except Exception as e:
+        return {"ok": False, "error": "%s: %s" % (type(e).__name__, e)}
+    return {"ok": True, "op": op, "maximized": _is_maximized()}
+
+
+# ------------------------------------------------------------------ 本机设置（GitHub 令牌等）
+def settings_path():
+    return os.path.join(data_dir(), "settings.json")
+
+
+def _read_settings():
+    try:
+        with open(settings_path(), "r", encoding="utf-8-sig") as f:
+            doc = json.load(f)
+        return doc if isinstance(doc, dict) else {}
+    except Exception:
+        return {}
+
+
+def _write_settings(doc):
+    d = data_dir()
+    os.makedirs(d, exist_ok=True)
+    p = settings_path()
+    tmp = p + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(doc, f, ensure_ascii=False, indent=2)
+    os.replace(tmp, p)
+    return p
+
+
+def gh_token():
+    """令牌优先级：本机设置 → 环境变量（与 updater 的变量名一致）。"""
+    tok = str(_read_settings().get("github_token") or "").strip()
+    if tok:
+        return tok
+    for k in ("PCINSIGHT_GH_TOKEN", "GH_TOKEN", "GITHUB_TOKEN"):
+        v = str(os.environ.get(k) or "").strip()
+        if v:
+            return v
+    return ""
+
+
+def settings_payload():
+    doc = _read_settings()
+    tok = str(doc.get("github_token") or "")
+    masked = ""
+    if tok:
+        masked = (tok[:4] + "…" + tok[-4:]) if len(tok) >= 12 else "已保存"
+    return {"ok": True, "has_token": bool(tok), "token_masked": masked,
+            "path": settings_path(),
+            "help": "受限流时在 https://github.com/settings/tokens 建一个只读令牌（无需勾选任何权限），"
+                    "粘贴到「设置令牌」里保存即可，令牌只存在本机，不会上传到任何地方。"}
+
+
+def save_settings(payload):
+    p = payload or {}
+    doc = _read_settings()
+    tok = str(p.get("github_token") or "").strip()
+    if tok == "__clear__":
+        doc.pop("github_token", None)
+    elif tok:
+        if len(tok) < 20 or " " in tok:
+            return {"ok": False, "error": "这个令牌看起来不对（GitHub 令牌通常 40 位以上，且不含空格）"}
+        doc["github_token"] = tok
+    if "gh_token_hint_seen" in p:
+        doc["gh_token_hint_seen"] = bool(p.get("gh_token_hint_seen"))
+    try:
+        path = _write_settings(doc)
+    except Exception as e:
+        return {"ok": False, "error": "写入设置失败：%s" % e}
+    if doc.get("github_token"):
+        os.environ["PCINSIGHT_GH_TOKEN"] = doc["github_token"]
+    return {"ok": True, "path": path, "has_token": bool(doc.get("github_token"))}
+
+
+# ------------------------------------------------------------------ 自定义行情（用户添加的型号）
+def user_prices_path():
+    return os.path.join(data_dir(), "user_prices.json")
+
+
+def load_user_prices():
+    try:
+        with open(user_prices_path(), "r", encoding="utf-8-sig") as f:
+            doc = json.load(f)
+        items = doc.get("items") if isinstance(doc, dict) else None
+        return items if isinstance(items, list) else []
+    except Exception:
+        return []
+
+
+def save_user_prices(items):
+    d = data_dir()
+    os.makedirs(d, exist_ok=True)
+    p = user_prices_path()
+    tmp = p + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump({"items": items,
+                   "updated": time.strftime("%Y-%m-%d %H:%M:%S")}, f,
+                  ensure_ascii=False, indent=2)
+    os.replace(tmp, p)
+    return p
+
+
+PRICE_CATS = (("gpu", "显卡"), ("cpu", "CPU"), ("mem", "内存"), ("ssd", "固态硬盘"),
+              ("psu", "电源"), ("cooler", "散热器"), ("", "其他 / 不确定"))
+
+
+def add_custom_price(name, cat="", manual=None):
+    """按型号名去 ZOL 搜同款并抓参考价；抓不到时允许手动价（会明确标注口径）。"""
+    name = str(name or "").strip()
+    if not name or len(name) < 3:
+        return {"ok": False, "error": "型号名太短，至少填 3 个字（例如「RTX 5060 Ti 16G」）"}
+    cat = str(cat or "").strip()
+    if cat not in dict(PRICE_CATS):
+        return {"ok": False, "error": "分类不认识"}
+    now = time.strftime("%Y-%m-%d %H:%M:%S")
+    item = {"name": name, "cat": cat,
+            "cat_label": dict(PRICE_CATS).get(cat, "其他"),
+            "cur": None, "low": None, "high": None, "trend": "新",
+            "status": "用户添加", "source": "", "basis": "",
+            "link": "", "live_at": "", "custom": True}
+    try:
+        import price_live
+        url = price_live.resolve_url(name, cat, verify=True)
+        if url:
+            got = price_live.fetch_price(url)
+            if got and got.get("price"):
+                item.update({"cur": int(got["price"]), "source": "ZOL 参考报价（实时抓取）",
+                             "basis": "ZOL 参考报价", "link": url,
+                             "live_at": str(got.get("at") or now)})
+    except Exception as e:
+        item["fetch_error"] = "%s: %s" % (type(e).__name__, e)
+    if item["cur"] is None and manual:
+        try:
+            v = int(float(str(manual).replace(",", "")))
+            if 20 <= v <= 500000:
+                item.update({"cur": v, "source": "用户手动录入",
+                             "basis": "手动录入", "live_at": now})
+            else:
+                return {"ok": False, "error": "手动价格不像真实数字（20 ~ 500000 元之间）"}
+        except Exception:
+            return {"ok": False, "error": "手动价格不是数字"}
+    if item["cur"] is None:
+        return {"ok": False,
+                "error": "没在 ZOL 搜到「%s」的报价。可能是型号写法不同（可先在硬件天梯 / 数据库里搜到准确名称），"
+                         "也可以直接填一个手动参考价再添加。" % name}
+    items = [x for x in load_user_prices() if str(x.get("name")) != name]
+    items.append(item)
+    save_user_prices(items)
+    return {"ok": True, "item": item, "total": len(items)}
+
+
+def del_custom_price(name):
+    name = str(name or "").strip()
+    items = load_user_prices()
+    keep = [x for x in items if str(x.get("name")) != name]
+    if len(keep) == len(items):
+        return {"ok": False, "error": "没有这条自定义行情"}
+    save_user_prices(keep)
+    return {"ok": True, "total": len(keep)}
+
+
+def tier_payload(cat="cpu", q="", vendor="", limit=800):
     td = _tier_data()
     data = _tier_obj()
-    fields = [{"key": k, "label": lab} for (k, lab, _w, _a) in td.FIELDS.get(cat) or []]
+    fields = [{"key": k, "label": lab, "w": w, "a": a}
+              for (k, lab, w, a) in td.FIELDS.get(cat) or []]
     cats = [{"key": c, "label": td.CAT_LABEL[c], "count": len(data.cats.get(c) or [])}
             for c in td.CATS]
     rows = data.cats.get(cat) or []
@@ -494,7 +1031,11 @@ def tier_payload(cat="cpu", q="", vendor=""):
             continue
         picked.append(r)
     out = []
-    for r in picked[:400]:
+    try:
+        cap = max(50, min(int(limit or 800), 1200))
+    except Exception:
+        cap = 800
+    for r in picked[:cap]:
         item = {"rank": r.get("rank"), "name": r.get("name") or "",
                 "vendor": td._vendor_of(r.get("name") or "")}
         for f in fields:
@@ -510,6 +1051,46 @@ def tier_payload(cat="cpu", q="", vendor=""):
 
 
 # ------------------------------------------------------------------ 性能评测
+def _tier_hit(model, cat):
+    """按型号名在天梯里找同款，返回公开榜单成绩（不是本机实测）。找不到给 None。"""
+    model = str(model or "")
+    if not model or cat not in ("cpu", "gpu"):
+        return None
+    def norm(x):
+        x = str(x or "")
+        for junk in ("(R)", "(TM)", "(r)", "(tm)", " Processor", " processor", " 8-Core", " 16-Core",
+                     " 24-Core", " 32-Core", " 20-Core", " 12-Core", " 6-Core", " 4-Core", " 10-Core", " 14-Core"):
+            x = x.replace(junk, "")
+        x = x.replace("Intel Core ", "Intel ").replace("AMD ", "")
+        return " ".join(x.split()).lower()
+    nm = norm(model)
+    best = None
+    try:
+        data = _tier_obj()
+        rows = data.cats.get(cat) or []
+    except Exception:
+        return None
+    for r in rows:
+        rn = norm(r.get("name"))
+        if not rn:
+            continue
+        if nm == rn or nm.startswith(rn + " ") or (" " + rn + " ") in (" " + nm + " "):
+            if best is None or len(rn) > len(best[0]):
+                best = (rn, r)
+    if not best:
+        return None
+    r = best[1]
+    try:
+        td = _tier_data()
+        label = td.SCORE_LABEL.get(cat, "定位分")
+        total = len(rows)
+        return {"score": r.get("score"), "label": label, "rank": r.get("rank"),
+                "total": total, "name": r.get("name"), "cat": cat,
+                "updated": getattr(data, "updated_at", "")}
+    except Exception:
+        return None
+
+
 def _perf_side(side):
     """把 perf_eval 的单侧结果压平成界面需要的形状。
 
@@ -561,6 +1142,49 @@ def _perf_side(side):
             "source_url": side.get("source_url") or ""}
 
 
+def _perf_analysis(side, label):
+    """把一侧的数据压成一句可核对的结论（不编造分数，只说样本位置）。"""
+    if not isinstance(side, dict) or side.get("my") is None:
+        return ""
+    n = side.get("n") or 0
+    rank = side.get("rank")
+    beat = side.get("beat")
+    gap = side.get("gap")
+    pos = side.get("pos") or ""
+    bits = ["%s %s 分（%s）" % (label, num_or_dash(side.get("my")), side.get("bench") or "公开基准")]
+    if rank and n:
+        bits.append("在同一基准、同版本的 %d 条公开样本里排第 %d" % (n, rank))
+    if beat is not None:
+        bits.append("超过 %.1f%% 的样本" % float(beat) if isinstance(beat, (int, float)) else "")
+    if gap is not None:
+        bits.append("距最强样本还差 %.1f%%" % float(gap))
+    if pos:
+        bits.append(pos)
+    return "；".join([b for b in bits if b])
+
+
+def num_or_dash(v):
+    try:
+        f = float(v)
+    except Exception:
+        return "—"
+    return ("%.1f" % f).rstrip("0").rstrip(".") if abs(f) < 1000 else "{:,.0f}".format(f)
+
+
+PERF_STANDARDS = [
+    {"k": "处理器", "t": "PassMark CPU Mark 公开成绩",
+     "d": "单核 / 多核分项，同一测试版本内比较；不同版本不混算。样本含桌面主流型号，排名按同项目内位置给出。"},
+    {"k": "显卡", "t": "3DMark Time Spy / Steel Nomad 图形分",
+     "d": "以 2560×1440 为默认分辨率口径；光追分与光栅分分开看，不合成一个「综合分」。"},
+    {"k": "内存", "t": "容量 + 频率 + 通道",
+     "d": "先看总量是否够用（游戏 16G 起、AI 生图 32G 起），再看是否双通道满配与频率档位。"},
+    {"k": "硬盘", "t": "顺序读写 + 系统盘余量",
+     "d": "系统盘剩余低于 10% 会拖慢读写与更新；机械盘只作仓库盘，不作系统盘。"},
+    {"k": "整机", "t": "核心评分（0~10）",
+     "d": "CPU / 显卡 / 内存 / 硬盘四项按权重折算，缺项不参与；分数用于横向比较，不等于游戏帧数。"},
+]
+
+
 def perf_payload():
     app = _app()
     cfg, _, _ = cfg_cached()
@@ -584,12 +1208,19 @@ def perf_payload():
         ev = perf_eval.evaluate_config(dbp, cfg, usage="游戏", resolution="2560×1440", live=live) or {}
     except Exception as e:
         return {"ok": False, "error": "%s: %s" % (type(e).__name__, e), "dates": dates}
+    cpu = _perf_side(ev.get("cpu"))
+    gpu = _perf_side(ev.get("gpu"))
+    for side, cat in ((cpu, "cpu"), (gpu, "gpu")):
+        if side and side.get("my") is None:
+            side["tier"] = _tier_hit(side.get("model"), cat)
     return {"ok": True, "dates": dates,
             "resolution": ev.get("resolution") or "",
             "usage": ev.get("usage") or "",
             "completeness": ev.get("completeness") or {},
-            "cpu": _perf_side(ev.get("cpu")),
-            "gpu": _perf_side(ev.get("gpu")),
+            "cpu": cpu, "gpu": gpu,
+            "analysis": {"cpu": _perf_analysis(cpu, "处理器"),
+                         "gpu": _perf_analysis(gpu, "显卡")},
+            "standards": PERF_STANDARDS,
             "ram": ev.get("ram") or {}, "storage": ev.get("storage") or {},
             "bottlenecks": ev.get("bottlenecks") or [],
             "scenarios": ev.get("scenarios") or [],
@@ -665,6 +1296,32 @@ def _run_refresh_job(jid):
 def _spawn(fn, jid):
     t = threading.Thread(target=fn, args=(jid,), name="job-" + jid, daemon=True)
     t.start()
+
+
+def _run_update_job(jid, token=""):
+    """页面里点「立即更新」：后台查 + 下载 + 校验 + 热覆盖，不阻塞其它页面。"""
+    try:
+        import updater
+        if token:
+            os.environ["PCINSIGHT_GH_TOKEN"] = token
+        cur = str(getattr(_app(), "VERSION", "") or "")
+        exe = updater.current_exe()
+        if not exe:
+            raise RuntimeError("当前是源码运行，没有可覆盖的 exe；请用安装版")
+        _job_set(jid, state="run", msg="正在检查并下载…", done=0, total=0)
+
+        def _prog(done, total):
+            pct = int((done or 0) * 100 / total) if total else 0
+            _job_set(jid, done=int(done or 0), total=int(total or 0),
+                     msg=("已下载 %d%%" % pct) if total else "下载中…")
+
+        res = updater.update(cur, exe, progress=_prog)
+        msg = res.get("message") or ""
+        if res.get("updated"):
+            msg += "（重启程序后生效，旧文件保留为 .old）"
+        _job_set(jid, state="done", msg=msg, result=res, done=1, total=1)
+    except Exception as e:
+        _job_set(jid, state="error", error="%s: %s" % (type(e).__name__, e))
 
 
 # ------------------------------------------------------------------ 报告
@@ -796,9 +1453,16 @@ def handle_get(path, query):
     if path == "/api/status":
         return 200, status_payload()
     if path == "/api/db":
-        return 200, db_payload(q1("cat"), q1("q"))
+        return 200, db_payload(q1("cat"), q1("q"), q1("limit", "120") or "120")
+    if path == "/api/db_item":
+        return 200, db_item(q1("id"))
+    if path == "/api/window":
+        return 200, window_payload()
+    if path == "/api/settings":
+        return 200, settings_payload()
     if path == "/api/tier":
-        return 200, tier_payload(q1("cat", "cpu") or "cpu", q1("q"), q1("vendor"))
+        return 200, tier_payload(q1("cat", "cpu") or "cpu", q1("q"), q1("vendor"),
+                                 q1("limit", "800") or "800")
     if path == "/api/perf":
         return 200, perf_payload()
     if path == "/api/login":
@@ -868,8 +1532,35 @@ def handle_post(path, payload):
     if path == "/api/action/update":
         try:
             import updater
-            info = updater.check_latest() if hasattr(updater, "check_latest") else None
-            return 200, {"ok": True, "info": info}
+            tok = gh_token()
+            if tok:
+                os.environ["PCINSIGHT_GH_TOKEN"] = tok
+            mode = str((payload or {}).get("mode") or "check")
+            if mode == "apply":
+                jid = _job_new("update")
+                _spawn(lambda j: _run_update_job(j, tok), jid)
+                return 200, {"ok": True, "job": jid}
+            cur = str(getattr(_app(), "VERSION", "") or "")
+            info = updater.check(cur, with_asset=True)
+            return 200, {"ok": bool(info.get("ok")), "info": info, "current": cur,
+                         "message": info.get("message") or "",
+                         "error": info.get("message") if not info.get("ok") else "",
+                         "has_token": bool(tok)}
         except Exception as e:
-            return 200, {"ok": False, "error": "%s: %s" % (type(e).__name__, e)}
+            return 200, {"ok": False, "error": "%s: %s" % (type(e).__name__, e),
+                         "has_token": bool(gh_token())}
+    if path == "/api/action/window":
+        _pl = payload or {}
+        return 200, window_action(str(_pl.get("op") or "toggle"), _pl.get("dpr"))
+    if path == "/api/action/settings":
+        return 200, save_settings(payload or {})
+    if path == "/api/action/price_add":
+        p = payload or {}
+        return 200, add_custom_price(p.get("name"), p.get("cat"), p.get("manual_price"))
+    if path == "/api/action/price_del":
+        return 200, del_custom_price((payload or {}).get("name"))
+    if path == "/api/action/periph_add":
+        return 200, add_periph(payload or {})
+    if path == "/api/action/periph_del":
+        return 200, del_periph(payload or {})
     return 404, {"ok": False, "error": "未知动作 %s" % path}
