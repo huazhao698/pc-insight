@@ -25,7 +25,11 @@
 ### 四、测试与产物
 
 - 新增外壳隔离测试：断言专用 profile 为绝对路径、页面走 `--app=`、URL 不作裸位置参数、不带远程调试端口。全量回归 704 passed / 20 subtests。
-- 产物：`PCInsight.exe` 13,162,354 B；`PCInsight-Setup.exe` 23,293,218 B，64 位 SHA256 随 Release 附件公布。
+- 产物：`PCInsight.exe` 13,161,417 B；`PCInsight-Setup.exe` 23,292,587 B，64 位 SHA256 随 Release 附件公布。
+
+### 五、CI 工作区隔离修复
+
+- 性能评测接口原先直接取随包目录的 `data/hardware.db`，在干净克隆上会被 SQLite 连接建成空库；改为统一走隔离的用户/临时数据库路径（`db_path()`），测试不再在仓库目录生成 `hardware.db`，CI「测试不应改动工作区」门禁通过。
 
 ## v3.2.0（窗口 DPI 换算修右侧裁切 + 八个目录功能补齐 + 令牌限流提示）- 2026-12-28
 

@@ -1190,7 +1190,7 @@ def perf_payload():
     cfg, _, _ = cfg_cached()
     if not cfg:
         return {"ok": False, "error": "尚未检测本机配置"}
-    dbp = app.resource_path(os.path.join("data", "hardware.db"))
+    dbp = db_path()
     from hardware_db import perf_eval
     dates = {}
     try:
