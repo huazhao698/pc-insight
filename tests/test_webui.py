@@ -312,6 +312,43 @@ class ShellTest(unittest.TestCase):
         if exe:
             self.assertTrue(os.path.isfile(exe))
 
+    def test_launch_isolated_dedicated_profile(self):
+        """外壳必须用专用 user-data-dir 起独立应用窗口，页面不落到主浏览器。"""
+        captured = {}
+
+        class FakeProc:
+            def poll(self):
+                return None
+            def terminate(self):
+                pass
+
+        def fake_popen(args, creationflags=0, **kw):
+            captured["args"] = list(args)
+            return FakeProc()
+
+        old_popen = web_shell.subprocess.Popen
+        old_find = web_shell.find_browser
+        try:
+            web_shell.subprocess.Popen = fake_popen
+            web_shell.find_browser = lambda: r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"
+            prof = os.path.join(os.environ.get("LOCALAPPDATA", "."), "PCInsight", "webprofile-test")
+            web_shell.launch("http://127.0.0.1:9999/?t=abc", prof)
+        finally:
+            web_shell.subprocess.Popen = old_popen
+            web_shell.find_browser = old_find
+
+        args = captured["args"]
+        joined = " ".join(args)
+        # 专用 profile 绝对路径
+        prof_arg = next((a for a in args if a.startswith("--user-data-dir=")), "")
+        self.assertTrue(prof_arg, "缺少 --user-data-dir")
+        self.assertTrue(os.path.isabs(prof_arg.split("=", 1)[1]))
+        self.assertIn("--app=http://127.0.0.1:9999/?t=abc", args)
+        # URL 不能作为裸位置参数转发到主浏览器
+        self.assertNotIn("http://127.0.0.1:9999/?t=abc", [a for a in args if not a.startswith("--")])
+        self.assertIn("--profile-directory=Default", args)
+        self.assertNotIn("--remote-debugging-port", joined)
+
     def test_geometry_fits_screen(self):
         """窗口几何必须落在可用区域内，且随 DPI 换算成 DIP。
 

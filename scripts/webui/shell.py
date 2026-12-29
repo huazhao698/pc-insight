@@ -19,6 +19,7 @@ Edge 159 起启动时会做一次 compat-layer relaunch —— 命令里多了
 - 复用的前提是 /api/ping 通过；旧端口已死则关掉残留窗口再起新服务。
 """
 import ctypes
+import ctypes.wintypes as wt
 import json
 import os
 import subprocess
@@ -338,8 +339,55 @@ def geometry():
     return width, height, x, y
 
 
+def _own_window_pids(handles):
+    """从本应用窗口句柄反查所属进程 PID（只认标题+类名命中的窗口）。
+
+    用途：收尾时只关我们自己的窗口与它所属的浏览器进程，绝不按进程名去遍历
+    整台机器上的 Edge / Chrome，更不会向用户日常浏览器的窗口发关闭指令。
+    """
+    u = _win_api()
+    if u is None:
+        return []
+    pids = []
+    for h in handles or []:
+        try:
+            pid = wt.DWORD(0)
+            u.GetWindowThreadProcessId(int(h), ctypes.byref(pid))
+            if pid.value:
+                pids.append(int(pid.value))
+        except Exception:
+            pass
+    return list(dict.fromkeys(pids))
+
+
+def _terminate_pids(pids, wait=1.0):
+    """只终止传入的、确属本应用自己的 PID，逐个失败静默跳过。"""
+    u = _win_api()
+    if u is None:
+        return
+    for pid in pids:
+        try:
+            h = u.OpenProcess(0x0001, False, pid)   # PROCESS_TERMINATE
+            if h:
+                try:
+                    u.TerminateProcess(h, 0)
+                finally:
+                    u.CloseHandle(h)
+        except Exception:
+            pass
+
+
 def launch(url, profile_dir, log=None):
-    """起一个应用窗口，返回 Popen；浏览器缺失时返回 None。"""
+    """起一个应用窗口，返回 Popen；浏览器缺失时返回 None。
+
+    隔离口径（v3.2.1 加固）：
+    - 专用 `--user-data-dir` 必须是绝对路径，且 `--profile-directory=Default`，
+      与用户日常 Edge/Chrome 的默认配置完全分开，进程、Cookie、会话互不共享；
+    - `--app=` 模式无地址栏 / 标签栏，窗口本身就是独立应用窗口；
+    - 不传任何会把页面转发到已存在主浏览器的位置参数；
+    - 启动失败（找不到浏览器）返回 None，由上层回退经典界面，绝不调用
+      系统默认浏览器打开页面。
+    """
     exe = find_browser()
     if not exe:
         return None
@@ -348,10 +396,12 @@ def launch(url, profile_dir, log=None):
         os.makedirs(profile_dir, exist_ok=True)
     except Exception:
         pass
+    prof_abs = os.path.abspath(profile_dir)
     args = [
         exe,
         "--app=" + url,
-        "--user-data-dir=" + profile_dir,
+        "--user-data-dir=" + prof_abs,
+        "--profile-directory=Default",
         "--window-size=%d,%d" % (w, h),
         "--window-position=%d,%d" % (x, y),
         "--no-first-run",
@@ -362,12 +412,13 @@ def launch(url, profile_dir, log=None):
         "--disable-sync",
         "--disable-extensions",
         "--metrics-recording-only",
+        "--disable-session-crashed-bubble",
     ]
     flags = 0
     if os.name == "nt":
         flags = 0x08000000  # CREATE_NO_WINDOW：不额外弹控制台
     if log:
-        log.info("启动外壳：%s", " ".join(args[:3]))
+        log.info("启动独立外壳：%s profile=%s", os.path.basename(exe), prof_abs)
     return subprocess.Popen(args, creationflags=flags)
 
 
@@ -401,7 +452,8 @@ def run(server, profile_dir, log=None):
             time.sleep(0.4)
         return 0
 
-    # 2) 上一轮窗口还留着但后端已死：先关掉，免得用户看到一堆「读取失败」
+    # 2) 上一轮窗口还留着但后端已死：先关掉，免得用户看到「读取失败」
+    #    只关标题+类名命中本应用的窗口；不会碰用户日常浏览器的任何窗口。
     stale = find_windows()
     if stale:
         _log("关闭上一轮残留窗口 %d 个", len(stale))
@@ -409,6 +461,7 @@ def run(server, profile_dir, log=None):
         deadline = time.time() + 4.0
         while time.time() < deadline and find_windows():
             time.sleep(0.25)
+        _terminate_pids(_own_window_pids(stale))
 
     port = server.start()
     _write_session(port, server.token)
@@ -449,8 +502,17 @@ def run(server, profile_dir, log=None):
     except KeyboardInterrupt:
         pass
     finally:
+        # 收尾只针对自己的窗口：先 WM_CLOSE，再只终止本应用窗口所属 PID。
+        # 不去按 msedge.exe / chrome.exe 进程名遍历，避免误伤用户日常浏览器。
         try:
-            if proc.poll() is None:
+            own_wins = find_windows()
+            close_windows(own_wins)
+            time.sleep(0.6)
+            _terminate_pids(_own_window_pids(own_wins))
+        except Exception:
+            pass
+        try:
+            if proc is not None and proc.poll() is None:
                 proc.terminate()
         except Exception:
             pass

@@ -46,6 +46,7 @@ SHOP_QUERY = {
     "RTX 5060 Ti 8G": "RTX 5060 Ti 8G 显卡",
     "RTX 5060 Ti 16G": "RTX 5060 Ti 16G 显卡",
     "RTX 5070 12G": "RTX 5070 12G 显卡",
+    "RTX 4070 12G": "RTX 4070 12G 显卡",
     "RTX 5070 Ti 16G": "RTX 5070 Ti 16G 显卡",
     "RX 9070 16G": "RX 9070 16G 显卡",
     "RX 9070 XT 16G": "RX 9070 XT 16G 显卡",

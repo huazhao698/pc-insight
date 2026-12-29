@@ -14,16 +14,16 @@
 
 Windows 本机硬件检测与配置评测工具：一键读取 CPU / 显卡 / 内存 / 主板 / 硬盘 / 显示器，给出 12 项分项评分与升级建议，内置六类硬件天梯、7 类 42 项 DIY 行情（含电源）与价格快照，可导出完整 HTML 报告。全部在本机运行、不上传数据；淘宝 / 京东比价是可选的本地登录，凭据只留在本机。
 
-> 版本 **v3.2.0** · 许可证 **GPL-3.0** · 平台 **Windows 10 / 11（x64）** · 运行时只用 Python 标准库
+> 版本 **v3.2.1** · 许可证 **GPL-3.0** · 平台 **Windows 10 / 11（x64）** · 运行时只用 Python 标准库
 
 ## 下载最新版
 
-当前最新版 **v3.2.0**（第 34 次构建 · 2026-12-28，窗口按 DPI 换算后不再被裁右边、可自由拖拽缩放；新增「自定义行情」按型号自动抓价与「我的外设」自助增删、硬件数据库恢复点击详情、性能评测补权威标准与本机对榜、顶栏可一键置顶/最大化）。两个文件任选其一，都是同一个程序：
+当前最新版 **v3.2.1**（第 35 次构建 · 2026-12-29，外壳隔离加固：本程序始终用独立专用配置的应用窗口运行，启动、关窗、退出全过程都不触碰用户日常浏览器与其他程序；补齐行情项 RTX 4070 12G 的抓取目标）。两个文件任选其一，都是同一个程序：
 
 | 文件 | 适合谁 | 大小 | SHA256（前 16 位） | 下载 |
 | --- | --- | --- | --- | --- |
-| `PCInsight-Setup.exe` | 首次安装，带开始菜单与卸载项 | 23.3 MB | `B75535FB287D89AF` | **[下载安装包](https://github.com/huazhao698/pc-insight/releases/latest/download/PCInsight-Setup.exe)** |
-| `PCInsight.exe` | 免安装，双击即用，可放任意目录 | 13.2 MB | `2E0BA13F9DE0B19D` | **[下载单文件 exe](https://github.com/huazhao698/pc-insight/releases/latest/download/PCInsight.exe)** |
+| `PCInsight-Setup.exe` | 首次安装，带开始菜单与卸载项 | 23.3 MB | `B08D6C12A7A444DE` | **[下载安装包](https://github.com/huazhao698/pc-insight/releases/latest/download/PCInsight-Setup.exe)** |
+| `PCInsight.exe` | 免安装，双击即用，可放任意目录 | 13.2 MB | `EB81FBF5A8DC475E7` | **[下载单文件 exe](https://github.com/huazhao698/pc-insight/releases/latest/download/PCInsight.exe)** |
 
 - 上面两个链接始终指向 **最新一次发布**，不必回来看版本号。
 - 想核对完整哈希：[Releases 页面](https://github.com/huazhao698/pc-insight/releases) 当前版本附件下公布了 64 位 SHA256。
@@ -47,9 +47,9 @@ Windows 本机硬件检测与配置评测工具：一键读取 CPU / 显卡 / �
 
 | 指标 | 数值 | 说明 |
 | --- | --- | --- |
-| 发行版本 | v3.2.0（窗口 DPI 适配 + 自定义行情/外设自助 + 数据库详情恢复 · 第 34 次构建 2026-12-28） | 单 EXE + 安装包，未做代码签名；下载入口见 [下载最新版](#下载最新版) |
+| 发行版本 | v3.2.1（外壳独立窗口隔离加固 · 第 35 次构建 2026-12-29） | 单 EXE + 安装包，未做代码签名；下载入口见 [下载最新版](#下载最新版) |
 | 代码规模 | 98 个 Python 文件 · 28,026 行 | `scripts/` 50 个 18,294 行 + `tests/` 47 个 9,362 行 + 安装器 370 行 |
-| 测试 | 692 条用例 + 20 个子测试 · 38 个测试文件 | CI：Windows + Python 3.12，含干净克隆门禁 |
+| 测试 | 704 条用例 + 20 个子测试 · 38 个测试文件 | CI：Windows + Python 3.12，含干净克隆门禁 |
 | 硬件天梯 | 6 类 2116 行 | CPU 509 / 显卡 513 / 主板 406 / 内存 289 / 电源 249 / 散热器 150 |
 | 实时行情 | 7 类 42 项 | 显卡 11 / CPU 12 / 内存 5 / 固态 3 / **电源 5** / 风冷 4 / 二手 2；31 项带已核实 ZOL 详情页可后台实时刷新，另 7 项有太平洋对照价；登录淘宝 / 京东后可再抓 39 项目标的当日实时零售价（二手两档走闲鱼口径，不抓电商） |
 | 价格快照 | 609 条 | 2026-12-13 采集，页面明确标注「非实时」；展示时并入本机电商实时价与本机行情库（同日电商价优先） |
@@ -276,7 +276,7 @@ v3 起打包入口是 `scripts/app_v3.py`，并把 `scripts/webui/assets` 作为
 python -m pytest tests -q
 ```
 
-当前基线：**692 passed / 20 subtests**（38 个测试文件，约 75 秒）。20 个 subtests 来自 `tests/test_universal.py` 的 `unittest` 子测试，单独计数，不并入 passed。测试覆盖缺价口径、价格性质门禁、桥接表、型号匹配、报告章节顺序、GUI 隔离读写，以及升级方案的插槽校验、在线基准/在线比价取数路径与磁盘健康度/剩余空间规则。
+当前基线：**704 passed / 20 subtests**（38 个测试文件，约 82 秒）。20 个 subtests 来自 `tests/test_universal.py` 的 `unittest` 子测试，单独计数，不并入 passed。测试覆盖缺价口径、价格性质门禁、桥接表、型号匹配、报告章节顺序、GUI 隔离读写，以及升级方案的插槽校验、在线基准/在线比价取数路径与磁盘健康度/剩余空间规则。
 
 每次 push 与 PR 都会在 GitHub Actions（Windows + Python 3.12）上跑同一套用例（`.github/workflows/tests.yml`），并额外校验两件事：干净克隆里没有 `data/hardware.db` 与私有配置；跑完也不会在仓库里留下 `data/hardware.db`、不改动任何被跟踪文件。
 
@@ -350,7 +350,7 @@ GNU General Public License v3.0，见 [LICENSE](LICENSE)。衍生作品须同样
 
 **PCInsight** is a local Windows hardware inspection and review tool. It detects CPU, GPU, memory, mainboard, storage and display, scores 12 categories, suggests upgrades against your budget and use case, and ships with six hardware tier lists, DIY price snapshots and a full offline HTML report.
 
-- Download the latest build: [PCInsight.exe](https://github.com/huazhao698/pc-insight/releases/latest/download/PCInsight.exe) (single file, 13.1 MB) · [PCInsight-Setup.exe](https://github.com/huazhao698/pc-insight/releases/latest/download/PCInsight-Setup.exe) (installer, 23.2 MB).
+- Download the latest build: [PCInsight.exe](https://github.com/huazhao698/pc-insight/releases/latest/download/PCInsight.exe) (single file, 13.2 MB) · [PCInsight-Setup.exe](https://github.com/huazhao698/pc-insight/releases/latest/download/PCInsight-Setup.exe) (installer, 23.3 MB).
 - Install: download `PCInsight-Setup.exe` from [Releases](https://github.com/huazhao698/pc-insight/releases/latest) and pick a directory (default `D:\PCInsight`). Upgrading is a plain overwrite install — local data under `%APPDATA%\pc_config_helper` is kept.
 - From source: `python -m pip install -r requirements.txt`, then `python scripts\app.py` (Windows + Python 3.12).
 - Build: `build.ps1` for the exe, `build_installer.ps1` for the installer (see `BUILD.md`).
