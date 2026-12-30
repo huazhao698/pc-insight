@@ -393,9 +393,13 @@
       "</div>");
 
     var rowsHtml = rows.map(function (r) {
+      var note = esc(r.note);
+      if (r.score == null && /规格缺少/.test(String(r.note || ""))) {
+        note += ' <a href="javascript:void(0)" data-view="periphs" style="color:var(--accent);white-space:nowrap">去联网补全 →</a>';
+      }
       return "<tr><td>" + esc(r.part) + '</td><td class="model">' + esc(r.model) + "</td>" +
         '<td class="num">' + (r.score == null ? "—" : Number(r.score).toFixed(1)) + "</td>" +
-        '<td style="color:var(--text2)">' + esc(r.note) + "</td></tr>";
+        '<td style="color:var(--text2)">' + note + "</td></tr>";
     }).join("");
     var detail = card("评测明细",
       '<div class="scroll" style="max-height:330px"><table><thead><tr><th>部件</th><th>型号 / 参数</th><th class="r">评分</th><th>说明</th></tr></thead><tbody>' +
@@ -567,6 +571,7 @@
 
   function viewPeriphs() {
     var head = '<h1>我的外设</h1><div class="grow"></div>' +
+      '<div class="pill acc" data-act="enrichall">⇄　一键联网补全</div>' +
       '<div class="pill" data-act="report">⎙　生成报告</div>';
     mount(head, '<div class="card"><div class="skel"></div></div>');
     api("/api/periphs").then(function (d) {
@@ -591,6 +596,17 @@
           noteTxt += '<p style="margin-top:6px;font-size:11px;color:var(--text3);line-height:1.6">备注：' +
             esc(p.user_note) + "</p>";
         }
+        var srcLine = "";
+        if (p.spec_source && p.spec_source.from) {
+          srcLine = '<div style="margin-top:6px;font-size:10.5px;color:var(--text3);line-height:1.6">规格来源：' +
+            esc(p.spec_source.from) + (p.spec_source.at ? "（" + esc(String(p.spec_source.at).slice(0, 16)) + "）" : "") +
+            "</div>";
+        }
+        var lookupBtn = p.auto ? "" :
+          '<div style="display:flex;gap:8px;margin-top:10px;align-items:center;flex-wrap:wrap">' +
+            '<div class="pill sm" data-lookup="' + esc(String(p.i)) + '">⇄ 联网补全规格</div>' +
+            '<span style="font-size:10.5px;color:var(--text3)">全网检索规格并给出依据，确认后才回填</span>' +
+          "</div>";
         return '<div class="card"><div style="display:flex;align-items:center;gap:10px">' +
           '<b style="font-size:12.5px">' + esc(p.part) + "</b>" + srcTag +
           '<span class="grow"></span>' +
@@ -601,7 +617,7 @@
           "</div>" +
           '<div style="margin-top:9px;font-size:13px;font-weight:700">' + esc(p.model) + "</div>" +
           '<div style="margin-top:4px;font-size:12px;color:var(--text2)">' + esc(p.spec) + "</div>" +
-          selfTxt + noteTxt +
+          srcLine + selfTxt + noteTxt + lookupBtn +
           "</div>";
       }).join("");
       var coolerTxt = "";
@@ -626,6 +642,15 @@
           (cards ? '<div class="grid g3">' + cards + "</div>"
                  : card("清单", '<div class="empty">还没有外设记录：系统检测到的显示器/网卡会自动出现在这里；电源、机箱、散热器等检测不到的用上面的表单录入</div>')) +
         "</div>");
+      /* 有「未评级」的手动外设时，自动在后台联网补全一次（同一组待补项每个会话只自动试一次，避免反复请求） */
+      var unrated = items.filter(function (p) { return !p.auto && p.score == null; });
+      if (unrated.length) {
+        var sig = unrated.map(function (p) { return String(p.part) + "|" + String(p.model); }).join(";");
+        if (sessionStorage.getItem("pcinsight.autospec") !== sig) {
+          sessionStorage.setItem("pcinsight.autospec", sig);
+          setTimeout(function () { doEnrichAll(true); }, 350);
+        }
+      }
     }).catch(function (e) {
       mount(head, card("外设", '<div class="empty">读取失败：' + esc(e.message) + "</div>"));
     });
@@ -652,6 +677,115 @@
       api("/api/bootstrap").then(function (b) { S.boot = b; });
       viewPeriphs();
     }).catch(function (e) { toast("删除失败：" + e.message, "err"); });
+  }
+
+  /* 联网补全：查到的规格必须先展示证据，用户点「采用并回填」才写入 */
+  function doPeriphLookup(i, force) {
+    toast(force ? "正在重新联网核对规格…" : "正在联网核对规格…");
+    api("/api/action/periph_lookup", { i: Number(i), force: !!force }).then(function (r) {
+      if (!r.ok) { toast(r.error || "联网查询失败", "err"); return; }
+      openLookupResult(r);
+    }).catch(function (e) { toast("联网查询失败：" + e.message, "err"); });
+  }
+
+  function openLookupResult(r) {
+    var i = r.i;
+    var body = '<p class="note">' + esc(r.message || "") + "</p>";
+    if (r.found && r.spec) {
+      body += '<div style="margin-top:10px"><div class="eyebrow">联网查到的规格</div>' +
+        '<div style="margin-top:4px;font-size:13px;font-weight:700">' + esc(r.spec) + "</div></div>";
+      var fields = r.fields || {};
+      body += '<div style="margin-top:10px;display:grid;gap:8px">' + Object.keys(fields).map(function (k) {
+        var f = fields[k] || {};
+        var ev = (f.evidence || [])[0] || {};
+        var cf = f.confidence === "high"
+          ? '<span class="tag ok" style="font-size:10px;padding:2px 8px">多源一致</span>'
+          : '<span class="tag mut" style="font-size:10px;padding:2px 8px">单一来源</span>';
+        return '<div class="item"><div class="t">' + cf + " <b>" + esc(f.display || "") + "</b>" +
+          (ev.site ? ' <span class="tag mut" style="font-size:10px;padding:2px 8px">' + esc(ev.site) + "</span>" : "") +
+          '<div style="margin-top:4px;font-size:11px;color:var(--text2);line-height:1.6">' +
+          esc(String(ev.text || "").slice(0, 190)) + "</div></div></div>";
+      }).join("") + "</div>";
+      var merged = r.merged_spec || r.spec;
+      body += '<div class="item" style="margin-top:8px"><div class="t"><b>回填后规格：</b>' + esc(merged) + "</div></div>";
+      if (r.sources && r.sources.length) {
+        body += '<div class="eyebrow" style="margin-top:10px">检索到的来源（' + r.sources.length + " 条）</div>" +
+          '<div style="margin-top:4px;max-height:112px;overflow:auto;font-size:11px;color:var(--text2);line-height:1.7">' +
+          r.sources.slice(0, 6).map(function (s) {
+            var u = String(s.url || "");
+            var t = esc(String(s.title || s.site || u).slice(0, 76));
+            if (u && /^https?:\/\//i.test(u)) {
+              return '<div><a href="' + esc(u) + '" target="_blank" rel="noopener" style="color:var(--accent)">' +
+                t + "</a>" + (s.site ? " · " + esc(s.site) : "") + "</div>";
+            }
+            return "<div>" + t + (s.site ? " · " + esc(s.site) : "") + "</div>";
+          }).join("") + "</div>";
+      }
+      body += '<div class="mfoot">' +
+        '<div class="pill sm" data-mclose="1">取消</div>' +
+        (i != null ? '<div class="pill sm" data-lookupretry="' + esc(String(i)) + '">↻ 重新联网</div>' : "") +
+        (i != null ? '<div class="pill sm acc" data-lookupapply="' + esc(String(i)) + '" data-spec="' + esc(r.spec) + '">采用并回填</div>' : "") +
+        "</div>";
+    } else {
+      body += '<p class="hint" style="margin-top:10px">没查到时不会改动现有规格，也不会给猜测值。可以补全型号（品牌 + 完整型号编号，如 EL125 / JQ27F210）后再试。</p>' +
+        '<div class="mfoot">' +
+        (i != null ? '<div class="pill sm" data-lookupretry="' + esc(String(i)) + '">↻ 重新联网</div>' : "") +
+        '<div class="pill sm" data-mclose="1">关闭</div></div>';
+    }
+    openModal(modalHead("联网补全 · " + esc(r.part || ""), esc(r.model || "")) + body);
+  }
+
+  function doPeriphApply(i, spec) {
+    api("/api/action/periph_apply", { i: Number(i), spec: String(spec || "") }).then(function (r) {
+      if (!r.ok) { toast(r.error || "回填失败", "err"); return; }
+      closeModal();
+      toast("已回填规格：" + String(r.query_spec || r.spec || "").slice(0, 42));
+      api("/api/bootstrap").then(function (b) { S.boot = b; }).catch(function () {});
+      viewPeriphs();
+    }).catch(function (e) { toast("回填失败：" + e.message, "err"); });
+  }
+
+  var _enrichBusy = false;
+  function doEnrichAll(silent) {
+    if (_enrichBusy) return;
+    _enrichBusy = true;
+    busy(true); progress(true, 0.05);
+    toast(silent ? "检测到规格不全的外设，正在自动联网补全…" : "正在联网补全全部外设规格…");
+    api("/api/action/periph_enrich", { only_unrated: !!silent }).then(function (r) {
+      if (!r.ok) throw new Error(r.error || "启动失败");
+      return poll(r.job, function (j) {
+        if (j.total) progress(true, Math.max(0.08, j.done / j.total));
+        if (j.msg) toast(j.msg);
+      });
+    }).then(function (j) {
+      _enrichBusy = false;
+      progress(false); busy(false);
+      if (j.state === "error") { toast("联网补全失败：" + (j.error || ""), "err"); return; }
+      var res = (j.result && j.result.items) || [];
+      var filled = (j.result && j.result.filled) || 0;
+      if (silent) {
+        toast(filled ? ("已自动联网补全 " + filled + " 项外设规格并重新评级") : (j.msg || "联网补全完成"));
+        api("/api/bootstrap").then(function (b) { S.boot = b; }).catch(function () {});
+        if (S.view === "periphs") viewPeriphs();
+        return;
+      }
+      var lines = res.map(function (x) {
+        var ok = x.spec ? '<span style="color:var(--ok)">已回填</span>' : '<span style="color:var(--text3)">未改动</span>';
+        return "<div style=\"margin-top:6px;font-size:12px;line-height:1.6\"><b>" + esc(x.part || "") + " " +
+          esc(x.model || "") + "</b>　" + ok + "<br><span style=\"color:var(--text2);font-size:11px\">" +
+          esc(x.spec || x.message || "") + "</span></div>";
+      }).join("");
+      openModal(modalHead("一键联网补全", esc(j.msg || "")) +
+        (lines || '<div class="empty">没有可联网补全的手动外设项</div>') +
+        '<div class="mfoot"><div class="pill sm" data-act="openperiphs">打开我的外设</div>' +
+        '<div class="pill sm acc" data-mclose="1">知道了</div></div>');
+      api("/api/bootstrap").then(function (b) { S.boot = b; }).catch(function () {});
+      if (S.view === "periphs") viewPeriphs();
+    }).catch(function (e) {
+      _enrichBusy = false;
+      progress(false); busy(false);
+      toast("联网补全失败：" + e.message, "err");
+    });
   }
 
   /* ---------------- 视图：升级方案 ---------------- */
@@ -1176,20 +1310,34 @@
     }).then(function () {
       return api("/api/bootstrap");
     }).then(function (b) {
-      if (b) { S.boot = b; render(); if (b.source === "detect") toast("已更新为本次实测结果"); }
+      if (b) { S.boot = b; render(); if (b.source === "detect") toast("已更新为本次实测结果"); maybeAutoEnrich(b); }
     }).catch(function () {});
+  }
+
+  /* 启动后有未评级的手动外设时，后台自动联网补全一次（每个会话一次） */
+  function maybeAutoEnrich(b) {
+    if (!b || !b.unrated_periphs) return;
+    var sig = "u" + b.unrated_periphs;
+    try {
+      if (sessionStorage.getItem("pcinsight.autospec_boot") === sig) return;
+      sessionStorage.setItem("pcinsight.autospec_boot", sig);
+    } catch (e) { return; }
+    setTimeout(function () { doEnrichAll(true); }, 600);
   }
 
   /* ---------------- 事件 ---------------- */
   document.addEventListener("click", function (ev) {
     var t = ev.target;
-    var el = t.closest ? t.closest("[data-view],[data-act],[data-shop],[data-cat],[data-dbcat],[data-tiercat],[data-budget],[data-usage],[data-dbid],[data-delprice],[data-delperiph],[data-mclose]") : null;
+    var el = t.closest ? t.closest("[data-view],[data-act],[data-shop],[data-cat],[data-dbcat],[data-tiercat],[data-budget],[data-usage],[data-dbid],[data-delprice],[data-delperiph],[data-lookup],[data-lookupapply],[data-lookupretry],[data-mclose]") : null;
     if (!el) return;
     if (el.hasAttribute("data-mclose")) { ev.preventDefault(); return closeModal(); }
     if (el.dataset.view) return go(el.dataset.view);
     if (el.hasAttribute("data-shop")) return doShop(el.dataset.shop);
     if (el.hasAttribute("data-delprice")) { ev.stopPropagation(); return doPriceDel(el.dataset.delprice); }
     if (el.hasAttribute("data-delperiph")) { ev.stopPropagation(); return doPeriphDel(el.dataset.delperiph); }
+    if (el.hasAttribute("data-lookup")) { ev.stopPropagation(); return doPeriphLookup(el.dataset.lookup, false); }
+    if (el.hasAttribute("data-lookupretry")) { ev.stopPropagation(); return doPeriphLookup(el.dataset.lookupretry, true); }
+    if (el.hasAttribute("data-lookupapply")) { ev.stopPropagation(); return doPeriphApply(el.dataset.lookupapply, el.dataset.spec); }
     if (el.hasAttribute("data-dbid")) return showItem(el.dataset.dbid);
     if (el.dataset.cat) { S.priceCat = el.dataset.cat; return viewPrices(); }
     if (el.hasAttribute("data-dbcat")) { S.db.cat = el.dataset.dbcat; return render(); }
@@ -1207,6 +1355,8 @@
       return;
     }
     if (act === "periphadd") return doPeriphAdd();
+    if (act === "enrichall") return doEnrichAll();
+    if (act === "openperiphs") { closeModal(); return go("periphs"); }
     if (act === "tokensave") return saveToken(false);
     if (act === "showtoken") return openTokenDialog("在 GitHub 设置页生成一个只读令牌（repo 只读权限即可）");
     if (act === "tokenclear") return saveToken(true);
@@ -1338,6 +1488,7 @@
       setOffline(false);
       render();
       if (b.stale || b.source === "failed") autoRedetect();
+      maybeAutoEnrich(b);
     }).catch(function (e) {
       var msg = String((e && e.message) || e);
       if (/Failed to fetch|NetworkError|Load failed/i.test(msg)) {

@@ -48,7 +48,7 @@ UA = {
 
 # 天梯分类 -> ZOL 详情页路径段；不确定的留空表示不限制
 CAT_PATH = {"cpu": "cpu", "gpu": "vga", "mbo": "motherboard", "mem": "memory",
-            "psu": "power", "ssd": "ssd", "cooler": "cooler"}
+            "psu": "power", "ssd": "ssd", "cooler": "cooler", "case": "case", "lcd": "lcd"}
 
 GAP = 4.0
 TIMEOUT = 12
@@ -110,21 +110,33 @@ def resolve_url(name, cat="", verify=True):
     toks = _tokens(name)
     if not toks:
         return None
-    try:
-        html = _dec(_get(SEARCH % urllib.parse.quote(str(name))))
-    except Exception:
-        # 批量采集里每个型号都可能失败一次，首次留堆栈，其余靠 price_errors.json 追溯
-        log_once("price_live:search", "ZOL 搜索页请求失败，判定未收录", exc_info=True)
+    # ZOL 搜索页按 GBK 解码查询词：中文词用 UTF-8 编码去查会返回空结果（中文型号永远搜不到）
+    htmls = []
+    for enc in ("gbk", "utf-8"):
+        try:
+            q = urllib.parse.quote(str(name), encoding=enc)
+        except Exception:
+            continue
+        try:
+            htmls.append(_dec(_get(SEARCH % q)))
+        except Exception:
+            # 批量采集里每个型号都可能失败一次，首次留堆栈，其余靠 price_errors.json 追溯
+            log_once("price_live:search", "ZOL 搜索页请求失败，判定未收录", exc_info=True)
+            continue
+        if "detail.zol.com.cn" in htmls[-1]:
+            break
+    if not htmls:
         return None
     want_cat = CAT_PATH.get(cat, "")
     cands = []
-    for m in re.finditer(r'href="(?:https?:)?//detail\.zol\.com\.cn/([a-z]+)/index(\d+)\.shtml"', html):
-        path_cat, idx = m.group(1), m.group(2)
-        if want_cat and path_cat != want_cat:
-            continue
-        url = "%s/%s/index%s.shtml" % (ZOL, path_cat, idx)
-        if url not in cands:
-            cands.append(url)
+    for html in htmls:
+        for m in re.finditer(r'href="(?:https?:)?//detail\.zol\.com\.cn/([a-z]+)/index(\d+)\.shtml"', html):
+            path_cat, idx = m.group(1), m.group(2)
+            if want_cat and path_cat != want_cat:
+                continue
+            url = "%s/%s/index%s.shtml" % (ZOL, path_cat, idx)
+            if url not in cands:
+                cands.append(url)
     for url in cands[:3]:
         if not verify:
             return url

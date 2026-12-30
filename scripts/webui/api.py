@@ -277,6 +277,10 @@ def bootstrap():
         shown_periphs = _app().combined_peripherals(cfg, periphs) if cfg else list(periphs or [])
     except Exception:
         shown_periphs = list(periphs or [])
+    try:
+        unrated_periphs = int(periphs_payload().get("unrated_count") or 0)
+    except Exception:
+        unrated_periphs = 0
     return {
         "ok": True,
         "version": getattr(_app(), "VERSION", ""),
@@ -291,6 +295,7 @@ def bootstrap():
         "core_avg": _core_avg(rows),
         "bottleneck": bottleneck,
         "periph_count": len(shown_periphs),
+        "unrated_periphs": unrated_periphs,
         "window": {"supported": os.name == "nt",
                    "desktop_shell": bool(_app_window())},
         "settings": {"has_token": bool(gh_token())},
@@ -429,7 +434,8 @@ def periphs_payload():
                     "judge": judge_note, "user_note": p.get("note") or "",
                     "self_score": self_score,
                     "user": bool(p.get("user_added")) and not is_auto,
-                    "auto": is_auto, "source": p.get("source") or ""})
+                    "auto": is_auto, "source": p.get("source") or "",
+                    "spec_source": p.get("spec_source") or None})
     psu = None
     try:
         psu = _br().get_max_psu_watt(periphs)
@@ -446,6 +452,7 @@ def periphs_payload():
     return {"ok": True, "items": out, "psu_watt": psu,
             "user_count": user_count,
             "auto_count": max(0, len(out) - user_count),
+            "unrated_count": sum(1 for x in out if not x["auto"] and x["score"] is None),
             "cooler": cooler if isinstance(cooler, (str, dict, type(None))) else None}
 
 
@@ -521,6 +528,191 @@ def del_periph(payload):
         _DATA["periphs"] = None
         _REPORT["html"] = None
     return {"ok": True, "total": len(items), "removed": part + " " + model}
+
+
+def _periph_base_part(part):
+    try:
+        import periph_eval
+        return periph_eval.base_part(part) or str(part or "")
+    except Exception:
+        return str(part or "")
+
+
+def periph_lookup(payload):
+    """联网查询某条外设的规格（只返回证据与建议，不直接改用户文件）。
+
+    payload: {i} 指定手动录入项，或 {part, model} 直接查；force=True 跳过缓存强制刷新。
+    """
+    p = payload or {}
+    idx = p.get("i")
+    _, periphs = data_cached()
+    items = [dict(x) for x in (periphs or []) if isinstance(x, dict)]
+    if idx not in (None, ""):
+        try:
+            k = int(idx)
+        except Exception:
+            return {"ok": False, "error": "序号不对"}
+        if k < 0 or k >= len(items):
+            return {"ok": False, "error": "这一条不是手动录入的外设（系统自动检测项无需联网补全）"}
+        it = items[k]
+        part_raw, model = str(it.get("part") or ""), str(it.get("model") or "")
+    else:
+        part_raw, model = str(p.get("part") or ""), str(p.get("model") or "")
+        k = None
+    if not part_raw or not model:
+        return {"ok": False, "error": "部件和型号都要有才能联网核对"}
+    part = _periph_base_part(part_raw)
+    try:
+        sw = _mod("spec_web")
+        res = dict(sw.lookup(model, part, force=bool(p.get("force"))) or {})
+    except Exception as e:
+        return {"ok": False, "error": "联网查询失败：%s: %s" % (type(e).__name__, e)}
+    if k is not None:
+        res["i"] = k
+        cur = str(items[k].get("spec") or "")
+        res["current_spec"] = cur
+        if res.get("spec"):
+            try:
+                res["merged_spec"] = sw.merge_spec(cur, res.get("spec"))
+            except Exception:
+                res["merged_spec"] = res.get("spec")
+    return res
+
+
+def periph_apply(payload):
+    """把联网查到的规格回填到用户外设（只接受与最近一次联网查询结果一致的内容）。"""
+    p = payload or {}
+    idx = p.get("i")
+    spec = str(p.get("spec") or "").strip()
+    if idx in (None, ""):
+        return {"ok": False, "error": "缺少外设序号"}
+    if not spec:
+        return {"ok": False, "error": "没有可回填的规格"}
+    app = _app()
+    _, periphs = data_cached()
+    items = [dict(x) for x in (periphs or []) if isinstance(x, dict)]
+    try:
+        k = int(idx)
+    except Exception:
+        return {"ok": False, "error": "序号不对"}
+    if k < 0 or k >= len(items):
+        return {"ok": False, "error": "这一条不存在或不是手动录入项"}
+    it = items[k]
+    part = _periph_base_part(it.get("part") or "")
+    model = str(it.get("model") or "")
+    try:
+        sw = _mod("spec_web")
+        cached = sw.lookup(model, part, force=False)
+    except Exception as e:
+        return {"ok": False, "error": "校验联网结果失败：%s" % e}
+    allowed = str(cached.get("spec") or "")
+    allowed_segs = {s.replace(" ", "").lower() for s in allowed.split("·") if s.strip()}
+    chosen = [s.strip() for s in spec.split("·")
+              if s.strip() and s.strip().replace(" ", "").lower() in allowed_segs]
+    if not chosen:
+        return {"ok": False, "error": "回填规格与最近联网查询结果不一致，请重新点「联网补全」"}
+    query_spec = " · ".join(chosen)
+    old = str(it.get("spec") or "")
+    merged = sw.merge_spec(old, query_spec)
+    merged = str(merged or "")[:120]
+    if not merged or merged == old:
+        return {"ok": False, "error": "已有规格已包含这些信息，无需重复回填"}
+    it["spec"] = merged
+    src = dict(it.get("spec_source") or {})
+    src.update({"from": "联网补全", "at": time.strftime("%Y-%m-%d %H:%M:%S"),
+                "query_spec": query_spec, "sources": (cached.get("sources") or [])[:4]})
+    it["spec_source"] = src
+    items[k] = it
+    try:
+        app.save_peripheral_doc(items)
+    except Exception as e:
+        return {"ok": False, "error": "写入外设文件失败：%s" % e}
+    with _LOCK:
+        _DATA["periphs"] = None
+        _REPORT["html"] = None
+    return {"ok": True, "i": k, "spec": merged, "query_spec": query_spec}
+
+
+def _run_enrich_job(jid, only_unrated=False):
+    """后台任务：对所有手动录入的 散热器/电源/机箱/显示器 逐条联网补全规格。"""
+    try:
+        sw = _mod("spec_web")
+        app = _app()
+        _, periphs = data_cached()
+        items = [dict(x) for x in (periphs or []) if isinstance(x, dict)]
+        ctx = {}
+        periph_eval = None
+        try:
+            import periph_eval
+        except Exception:
+            periph_eval = None
+        if periph_eval is not None:
+            try:
+                ctx = periph_eval.build_context(_cfg_peek() or {}, items)
+            except Exception:
+                ctx = {}
+        targets = []
+        for k, it in enumerate(items):
+            part = _periph_base_part(it.get("part") or "")
+            if part not in ("散热器", "电源", "机箱", "显示器"):
+                continue
+            if only_unrated and periph_eval is not None:
+                try:
+                    sc, _ = periph_eval.judge(it.get("part") or "", it.get("spec") or "",
+                                              it.get("model") or "", ctx)
+                except Exception:
+                    sc = None
+                if sc is not None:
+                    continue
+            targets.append(k)
+        results, changed = [], False
+        done = 0
+        _job_set(jid, done=0, total=len(targets), msg="准备联网核对…")
+        for k in targets:
+            it = items[k]
+            part = _periph_base_part(it.get("part") or "")
+            model = str(it.get("model") or "")
+            _job_set(jid, msg="正在联网核对 %s %s…" % (part, model))
+            try:
+                r = sw.lookup(model, part) or {}
+            except Exception as e:
+                results.append({"part": part, "model": model, "ok": False, "spec": "",
+                                "message": "查询失败：%s" % e})
+                done += 1
+                _job_set(jid, done=done)
+                continue
+            if r.get("found") and r.get("spec"):
+                old = str(it.get("spec") or "")
+                merged = sw.merge_spec(old, r.get("spec") or "")[:120]
+                if merged and merged != old:
+                    it["spec"] = merged
+                    src = dict(it.get("spec_source") or {})
+                    src.update({"from": "联网补全", "at": time.strftime("%Y-%m-%d %H:%M:%S"),
+                                "query_spec": r.get("spec"), "sources": (r.get("sources") or [])[:4]})
+                    it["spec_source"] = src
+                    items[k] = it
+                    changed = True
+                    results.append({"part": part, "model": model, "ok": True, "spec": merged,
+                                    "message": r.get("message") or ""})
+                else:
+                    results.append({"part": part, "model": model, "ok": True, "spec": "",
+                                    "message": "已有规格已覆盖，无需回填"})
+            else:
+                results.append({"part": part, "model": model, "ok": False, "spec": "",
+                                "message": r.get("message") or "未找到可靠规格"})
+            done += 1
+            _job_set(jid, done=done)
+        if changed:
+            app.save_peripheral_doc(items)
+            with _LOCK:
+                _DATA["periphs"] = None
+                _REPORT["html"] = None
+        n_ok = sum(1 for x in results if x.get("spec"))
+        _job_set(jid, state="done", msg="联网补全完成：%d 条回填，%d 条未找到" % (n_ok, len(results) - n_ok),
+                 result={"items": results, "filled": n_ok, "total": len(results)})
+    except Exception as e:
+        _job_set(jid, state="error", error="%s: %s" % (type(e).__name__, e),
+                 trace=traceback.format_exc()[-800:])
 
 
 # ------------------------------------------------------------------ 升级方案
@@ -1661,4 +1853,12 @@ def handle_post(path, payload):
         return 200, add_periph(payload or {})
     if path == "/api/action/periph_del":
         return 200, del_periph(payload or {})
+    if path == "/api/action/periph_lookup":
+        return 200, periph_lookup(payload or {})
+    if path == "/api/action/periph_apply":
+        return 200, periph_apply(payload or {})
+    if path == "/api/action/periph_enrich":
+        jid = _job_new("enrich")
+        _spawn(lambda j: _run_enrich_job(j, bool((payload or {}).get("only_unrated"))), jid)
+        return 200, {"ok": True, "job": jid}
     return 404, {"ok": False, "error": "未知动作 %s" % path}

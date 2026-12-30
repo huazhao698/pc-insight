@@ -1,9 +1,9 @@
-﻿# v3.2.2 构建脚本（含硬件天梯；安装版主程序，不覆盖 dist 与历史产物）
+﻿# v3.2.3 构建脚本（含硬件天梯；安装版主程序，不覆盖 dist 与历史产物）
 # 用法：powershell -ExecutionPolicy Bypass -File build.ps1
-# 产物：release\v3.2.2\PCInsight.exe
+# 产物：release\v3.2.3\PCInsight.exe
 param(
   [string]$Python = "",
-  [string]$Tag = "v3.2.2",
+  [string]$Tag = "v3.2.3",
   [string]$Name = "PCInsight"
 )
 
@@ -68,6 +68,7 @@ $piArgs = @(
   "--name", $Name,
   "--hidden-import", "collect_prices",
   "--hidden-import", "price_live",
+  "--hidden-import", "spec_web",
   "--hidden-import", "price_hist",
   "--hidden-import", "periph_parse",
   "--hidden-import", "periph_eval",
