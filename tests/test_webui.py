@@ -227,6 +227,68 @@ class ServerTest(unittest.TestCase):
         self.assertTrue(d.get("lines"), "详情要有内容")
         self.assertIn(tier[0]["model"], d.get("title") or "")
 
+    def test_prices_expanded_categories(self):
+        code, _, body = _get(self.port, "/api/prices", self.srv.token)
+        self.assertEqual(code, 200)
+        data = json.loads(body.decode("utf-8"))
+        cats = {c["name"]: c for c in data.get("cats") or []}
+        total = sum(len(c.get("items") or []) for c in cats.values())
+        self.assertGreaterEqual(total, 100, "行情扩容后条目仍然偏少")
+        for name in ("机箱", "显示器", "风冷散热器", "固态硬盘", "电源"):
+            self.assertIn(name, cats, "缺少行情板块: " + name)
+            self.assertTrue(cats[name].get("items"), "行情板块为空: " + name)
+
+    def test_db_extra_catalog_and_pagination(self):
+        code, _, body = _get(self.port, "/api/db?cat=storage", self.srv.token)
+        self.assertEqual(code, 200)
+        d = json.loads(body.decode("utf-8"))
+        rows = d.get("rows") or []
+        self.assertGreaterEqual(d.get("total") or 0, 30, "固态硬盘目录仍然太少")
+        self.assertTrue(all(r.get("src") == "extra" for r in rows), "固态分类应来自 ZOL 热门目录")
+        cats = {c["key"]: c.get("count") for c in d.get("cats") or []}
+        self.assertGreater(cats.get("case") or 0, 20, "机箱分类为空")
+        self.assertGreater(cats.get("display") or 0, 20, "显示器分类为空")
+        self.assertEqual(cats.get(""), d.get("all_total"), "全部分类计数应与总数一致")
+        code2, _, body2 = _get(self.port, "/api/db_item?id=" + urllib.parse.quote(rows[0]["id"]),
+                               self.srv.token)
+        self.assertEqual(code2, 200)
+        item = json.loads(body2.decode("utf-8"))
+        self.assertTrue(item.get("ok"), item.get("error"))
+        self.assertIn("参考价", "\n".join(item.get("lines") or []))
+
+    def test_db_load_more_returns_full_page(self):
+        code, _, body = _get(self.port, "/api/db?limit=3000", self.srv.token)
+        self.assertEqual(code, 200)
+        d = json.loads(body.decode("utf-8"))
+        self.assertGreater(d.get("shown") or 0, 1000, "limit 放大后仍被截断")
+        self.assertEqual(d.get("shown"), d.get("total"))
+
+    def test_status_export_and_set_state(self):
+        code, _, body = _post(self.port, "/api/action/periph_add",
+                              {"part": "散热器 待装机", "model": "测试散热器 A1", "spec": "单塔"}, self.srv.token)
+        self.assertEqual(code, 200)
+        added = json.loads(body.decode("utf-8"))
+        self.assertTrue(added.get("ok"), added.get("error"))
+        code2, _, body2 = _get(self.port, "/api/status_export", self.srv.token)
+        self.assertEqual(code2, 200)
+        exp = json.loads(body2.decode("utf-8"))
+        self.assertTrue(exp.get("ok"))
+        self.assertIn("部件,型号 / 规格,状态,能否修改", exp.get("csv") or "")
+        # 找刚添加的那条索引并改状态
+        _, _, per = _get(self.port, "/api/periphs", self.srv.token)
+        items = json.loads(per.decode("utf-8")).get("items") or []
+        mine = [x for x in items if x.get("model") == "测试散热器 A1"]
+        self.assertTrue(mine, "添加的外设没有出现在列表里")
+        code3, _, body3 = _post(self.port, "/api/action/status_set",
+                                {"i": mine[0].get("i"), "state": "已装机"}, self.srv.token)
+        self.assertEqual(code3, 200)
+        res = json.loads(body3.decode("utf-8"))
+        self.assertTrue(res.get("ok"), res.get("error"))
+        _, _, per2 = _get(self.port, "/api/periphs", self.srv.token)
+        items2 = json.loads(per2.decode("utf-8")).get("items") or []
+        after = [x for x in items2 if x.get("model") == "测试散热器 A1"]
+        self.assertTrue(after and "已装机" in (after[0].get("part") or ""), "状态没有写回外设")
+
     def test_bootstrap_window_and_settings(self):
         code, _, body = _get(self.port, "/api/bootstrap", self.srv.token)
         d = json.loads(body.decode("utf-8"))

@@ -85,6 +85,31 @@ SHOP_QUERY = {
     "利民 TG850 850W 金牌": "利民 TG850 850W 金牌电源",
 }
 
+# 行情库新增条目自动补齐电商搜索词（二手盘走闲鱼口径，不登记）
+def _sync_shop_queries():
+    import json
+    import os
+    try:
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        with open(os.path.join(root, "data", "prices.json"), "r", encoding="utf-8-sig") as f:
+            doc = json.load(f)
+        suffix = {"显卡": "显卡", "CPU": "处理器", "内存": "内存条", "固态硬盘": "固态硬盘",
+                  "电源": "电源", "风冷散热器": "风冷散热器", "散热器": "散热器",
+                  "机箱": "机箱", "显示器": "显示器"}
+        for cat in doc.get("categories") or []:
+            cname = str(cat.get("name") or "")
+            suf = suffix.get(cname, "")
+            for it in cat.get("items") or []:
+                name = str(it.get("name") or "")
+                if not name or "二手" in name or name in SHOP_QUERY:
+                    continue
+                SHOP_QUERY[name] = (name + " " + suf).strip()
+    except Exception:
+        pass
+
+
+_sync_shop_queries()
+
 SEARCH_URL = {
     "taobao": "https://s.taobao.com/search?q={q}",
     "jd": "https://search.jd.com/Search?keyword={q}&enc=utf-8",

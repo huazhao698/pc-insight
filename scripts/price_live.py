@@ -48,7 +48,7 @@ UA = {
 
 # 天梯分类 -> ZOL 详情页路径段；不确定的留空表示不限制
 CAT_PATH = {"cpu": "cpu", "gpu": "vga", "mbo": "motherboard", "mem": "memory",
-            "psu": "power", "ssd": "ssd", "cooler": "cooler", "case": "case", "lcd": "lcd"}
+            "psu": "power", "ssd": "solid_state_drive", "cooler": "cooling_product", "case": "case", "lcd": "lcd"}
 
 GAP = 4.0
 TIMEOUT = 12
@@ -130,7 +130,7 @@ def resolve_url(name, cat="", verify=True):
     want_cat = CAT_PATH.get(cat, "")
     cands = []
     for html in htmls:
-        for m in re.finditer(r'href="(?:https?:)?//detail\.zol\.com\.cn/([a-z]+)/index(\d+)\.shtml"', html):
+        for m in re.finditer(r'href="(?:https?:)?//detail\.zol\.com\.cn/([a-z_]+)/index(\d+)\.shtml"', html):
             path_cat, idx = m.group(1), m.group(2)
             if want_cat and path_cat != want_cat:
                 continue

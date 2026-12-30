@@ -77,6 +77,32 @@ TARGETS = {
     "利民 TG850 850W 金牌": ("/power/index1913264.shtml", "", ""),
 }
 
+# 行情库后续扩容的条目自动登记为刷新目标：有 live_url 就用详情页路径（后台按该页刷新），
+# 不再需要手工逐条维护；仅从内置 prices.json 读取，不触碰用户数据。
+def _sync_targets_from_prices():
+    import json
+    import os
+    try:
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        with open(os.path.join(root, "data", "prices.json"), "r", encoding="utf-8-sig") as f:
+            doc = json.load(f)
+        for cat in doc.get("categories") or []:
+            for it in cat.get("items") or []:
+                name = str(it.get("name") or "")
+                url = str(it.get("live_url") or "")
+                if not name or name in TARGETS or not url:
+                    continue
+                marker = "detail.zol.com.cn"
+                if marker not in url:
+                    continue
+                path = "/" + url.split(marker, 1)[1].lstrip("/")
+                TARGETS[name] = (path, "", "")
+    except Exception:
+        LOG.debug("自动登记刷新目标失败", exc_info=True)
+
+
+_sync_targets_from_prices()
+
 _lock = threading.Lock()
 _last_req = 0.0
 _MIN_GAP = 4.0

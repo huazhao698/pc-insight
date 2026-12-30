@@ -87,7 +87,7 @@ def test_data_contract_prices_are_positive_numbers():
             for k in ("low", "high"):
                 assert it[k] is None or (isinstance(it[k], int) and it[k] > 0), (
                     cat["name"], it["name"], k)
-    assert n == 42
+    assert n >= 100
 
 
 # ---------------------------------------------------------------- 缺价 → —

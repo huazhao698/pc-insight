@@ -9,6 +9,7 @@
 """
 import json
 import os
+import re
 import shutil
 import sys
 import threading
@@ -764,28 +765,202 @@ def plan_payload(budget="不设限", usage="纯游戏"):
 
 
 # ------------------------------------------------------------------ 装机进度
-def status_payload():
-    cfg, _, _ = cfg_cached()
-    _, periphs = data_cached()
-    parts = []
+def _periph_status_map(periphs):
+    """外设条目 → 在 build_parts_status 里的行；同名同型号重复时返回 None，避免改错。"""
+    pmap, dup = {}, set()
+    for idx, p in enumerate(periphs or []):
+        if not isinstance(p, dict):
+            continue
+        base = str(p.get("part", "")).split("(")[0].strip()
+        label = ("%s %s" % (p.get("model", ""), p.get("spec", ""))).strip()
+        key = (base, label)
+        if key in pmap:
+            dup.add(key)
+        else:
+            pmap[key] = idx
+    for key in dup:
+        pmap[key] = None
+    return pmap
+
+
+def _status_statuses(cfg, periphs):
+    try:
+        return _br().build_parts_status(cfg, periphs) or []
+    except Exception:
+        return []
+
+
+def _resale_rows(cfg, periphs, prices):
+    rows = []
     if cfg:
         try:
-            for s in _br().build_parts_status(cfg, periphs) or []:
-                parts.append({"part": str(s[0]), "model": str(s[1]),
-                              "status": str(s[2]), "color": str(s[3] or "")})
-        except Exception:
-            parts = []
-    resale = []
-    if cfg:
-        try:
-            for r in _br().estimate_resale(cfg, periphs, data_cached()[0]) or []:
+            for r in _br().estimate_resale(cfg, periphs, prices) or []:
                 if isinstance(r, (list, tuple)):
-                    resale.append([str(x) for x in r])
+                    rows.append([str(x) for x in r])
         except Exception:
-            resale = []
-    return {"ok": bool(cfg), "parts": parts, "resale": resale,
-            "detected_at": _CFG.get("at") or "",
+            rows = []
+    return rows
+
+
+def _range_of(text):
+    """从「≈1,200-1,800元」里读出区间数字；读不出返回 None，不硬编。"""
+    nums = re.findall(r"\d[\d,]*", str(text or ""))
+    if len(nums) < 2:
+        return None
+    try:
+        return int(nums[0].replace(",", "")), int(nums[1].replace(",", ""))
+    except Exception:
+        return None
+
+
+def _status_summary(statuses, counts, resale, target, detected_at):
+    lines = ["电脑智评 · 装机进度摘要", "检测时间：%s" % (detected_at or "—")]
+    if not statuses:
+        lines.append("尚未检测到本机配置。")
+        return "\n".join(lines)
+    order = ("使用中", "在役", "已装机", "待装机", "已退役", "备用")
+    parts = ["%s %d" % (k, counts.get(k, 0)) for k in order if counts.get(k)]
+    lines.append("部件 %d 项：%s" % (len(statuses), "，".join(parts) if parts else "—"))
+    lo = hi = 0
+    has = False
+    for r in resale or []:
+        rg = _range_of(r[2] if len(r) > 2 else "")
+        if rg:
+            lo += rg[0]
+            hi += rg[1]
+            has = True
+    if has:
+        lines.append("二手残值估算：≈%s-%s元（按行情现价折算，仅供参考）" % (format(lo, ","), format(hi, ",")))
+    else:
+        lines.append("二手残值估算：暂无可用行情样本")
+    if target:
+        lines.append("待装 / 待换目标：")
+        for t in target:
+            lines.append("  · %s：%s → %s" % (t.get("part") or "—", t.get("current") or "—", t.get("goal") or "—"))
+    else:
+        lines.append("待装 / 待换目标：无")
+    lines.append("在役与备用清单：")
+    for p in statuses:
+        lines.append("  · [%s] %s %s" % (p.get("status") or "—", p.get("part") or "", p.get("model") or ""))
+    if resale:
+        lines.append("二手残值明细：")
+        for r in resale:
+            lines.append("  · %s（%s）：%s — %s" % (r[0] if len(r) > 0 else "", r[1] if len(r) > 1 else "",
+                                                r[2] if len(r) > 2 else "", r[3] if len(r) > 3 else ""))
+    return "\n".join(lines)
+
+
+def status_payload():
+    cfg, at, _src = cfg_cached()
+    prices, periphs = data_cached()
+    statuses = _status_statuses(cfg, periphs)
+    pmap = _periph_status_map(periphs)
+    parts = []
+    for s in statuses:
+        try:
+            part, model, st, color = str(s[0]), str(s[1]), str(s[2]), str(s[3] or "")
+        except Exception:
+            continue
+        base = part.split("(")[0].strip()
+        idx = pmap.get((base, model))
+        parts.append({"part": part, "model": model, "status": st, "color": color,
+                      "idx": idx if isinstance(idx, int) else None,
+                      "editable": isinstance(idx, int)})
+    resale = _resale_rows(cfg, periphs, prices)
+    target = []
+    if cfg:
+        try:
+            for t in _br().build_target_overview(cfg, periphs) or []:
+                if isinstance(t, (list, tuple)) and len(t) >= 3:
+                    target.append({"part": str(t[0]), "current": str(t[1]), "goal": str(t[2])})
+        except Exception:
+            target = []
+    try:
+        import page_actions
+        counts = page_actions.status_counts(statuses)
+    except Exception:
+        counts = {}
+    lo = hi = 0
+    has_total = False
+    for r in resale:
+        rg = _range_of(r[2] if len(r) > 2 else "")
+        if rg:
+            lo += rg[0]
+            hi += rg[1]
+            has_total = True
+    stats = {
+        "total": len(parts),
+        "editable": sum(1 for p in parts if p.get("editable")),
+        "readonly": sum(1 for p in parts if not p.get("editable")),
+        "in_use": counts.get("使用中", 0) + counts.get("在役", 0) + counts.get("已装机", 0),
+        "pending": counts.get("待装机", 0),
+        "retired": counts.get("已退役", 0),
+        "spare": counts.get("备用", 0),
+        "resale_low": lo if has_total else None,
+        "resale_high": hi if has_total else None,
+        "resale_count": len(resale),
+        "target_count": len(target),
+    }
+    detected_at = _CFG.get("at") or at or ""
+    summary = _status_summary(parts, counts, resale, target, detected_at)
+    return {"ok": bool(cfg), "parts": parts, "resale": resale, "target": target,
+            "counts": counts, "stats": stats, "summary": summary,
+            "detected_at": detected_at,
             "error": "" if cfg else "尚未检测本机配置"}
+
+
+def status_export_payload():
+    """装机进度 + 残值参考导出为 CSV 文本（前端用 Blob 下载）。"""
+    import page_actions
+    cfg, _at, _src = cfg_cached()
+    prices, periphs = data_cached()
+    statuses = _status_statuses(cfg, periphs)
+    rows = page_actions.status_rows(statuses)
+    csv_status = page_actions.csv_text(page_actions.STATUS_HEADERS, rows)
+    resale = _resale_rows(cfg, periphs, prices)
+    csv_resale = ""
+    if resale:
+        rr = []
+        for r in resale:
+            rr.append((r[0] if len(r) > 0 else "", r[1] if len(r) > 1 else "",
+                       r[2] if len(r) > 2 else "", r[3] if len(r) > 3 else ""))
+        csv_resale = "\r\n二手残值参考（按行情现价折算，仅供参考）\r\n" + page_actions.csv_text(
+            ("部件", "型号", "估价", "说明"), rr)
+    return {"ok": True, "filename": "电脑智评-装机进度.csv",
+            "csv": csv_status + csv_resale, "rows": len(rows),
+            "resale_rows": len(resale)}
+
+
+def set_status(index, state):
+    """修改手动外设条目的装机状态（系统检测件只读）。写回用户外设文件。"""
+    import page_actions
+    state = str(state or "").strip()
+    if state not in page_actions.PART_STATES:
+        return {"ok": False, "error": "不支持的状态：%s" % state}
+    try:
+        i = int(index)
+    except Exception:
+        return {"ok": False, "error": "序号不对"}
+    app = _app()
+    try:
+        periphs = app.load_peripheral_doc()
+    except Exception as e:
+        return {"ok": False, "error": "读取外设文件失败：%s" % e}
+    items = [dict(x) for x in (periphs or []) if isinstance(x, dict)]
+    if i < 0 or i >= len(items):
+        return {"ok": False, "error": "这条状态来自系统检测结果，不能手改（可先在外设里登记实际型号）"}
+    p = items[i]
+    old = str(p.get("part") or "")
+    try:
+        p["part"] = page_actions.set_part_state(old, state)
+        app.save_peripheral_doc(items)
+    except Exception as e:
+        return {"ok": False, "error": "保存状态失败：%s" % e}
+    with _LOCK:
+        _DATA["periphs"] = None
+        _REPORT["html"] = None
+    return {"ok": True, "index": i, "state": state, "old": old, "part": p["part"],
+            "msg": "「%s」→「%s」" % (old, p["part"])}
 
 
 # ------------------------------------------------------------------ 硬件数据库
@@ -793,7 +968,9 @@ TIER_CAT_TO_DB = {"cpu": "cpu", "gpu": "gpu", "mbo": "motherboard",
                   "mem": "ram", "psu": "psu", "cooler": "cooler"}
 DB_CAT_LABEL = (("", "全部"), ("cpu", "处理器"), ("gpu", "显卡"), ("motherboard", "主板"),
                 ("ram", "内存"), ("storage", "固态 / 硬盘"), ("psu", "电源"),
-                ("cooler", "散热器"), ("case", "机箱"))
+                ("cooler", "散热器"), ("case", "机箱"), ("display", "显示器"))
+DB_CAT_NAMES = dict(DB_CAT_LABEL)
+_EXTRA = {"rows": None}
 
 
 def _tier_spec_text(cat, row):
@@ -836,7 +1013,49 @@ def _tier_catalog_rows(cat="", q=""):
     return rows
 
 
-def db_payload(cat="", q="", limit=120):
+def _extra_catalog_all():
+    """ZOL 热门排行扩展目录（7 品类 × 约 50 条，含参考价与详情链接）。"""
+    if _EXTRA["rows"] is None:
+        rows = []
+        try:
+            app = _app()
+            path = app.resource_path(os.path.join("data", "hardware_extra.json"))
+            with open(path, "r", encoding="utf-8-sig") as f:
+                doc = json.load(f)
+            if isinstance(doc, list):
+                rows = [r for r in doc if isinstance(r, dict) and r.get("name")]
+        except Exception:
+            rows = []
+        _EXTRA["rows"] = rows
+    return _EXTRA["rows"]
+
+
+def _extra_catalog_rows(cat="", q=""):
+    qn = (q or "").strip().lower()
+    rows = []
+    for i, r in enumerate(_extra_catalog_all()):
+        rc = r.get("cat") or ""
+        if cat and rc != cat:
+            continue
+        name = str(r.get("name") or "")
+        brand = str(r.get("brand") or "")
+        if qn and qn not in (name + " " + brand).lower():
+            continue
+        price = r.get("price")
+        rank = r.get("rank")
+        try:
+            spec = "参考价 ¥%s · ZOL 热门排行 #%s" % (format(int(price), ","), rank)
+        except Exception:
+            spec = "ZOL 热门排行 #%s" % (rank or "—")
+        rows.append({"id": "extra|%d" % i, "src": "extra", "cat": rc,
+                     "vendor": brand, "model": name,
+                     "series": "", "gen": "", "release": "",
+                     "headline": price, "conf": "公开目录", "status": "ok",
+                     "rank": rank, "spec": spec, "notes": ""})
+    return rows
+
+
+def db_payload(cat="", q="", limit=120, offset=0):
     app = _app()
     dbp = db_path()
     import hardware_db
@@ -846,33 +1065,61 @@ def db_payload(cat="", q="", limit=120):
         status = hardware_db.db_status(dbp)
     except Exception:
         status = {"ok": False}
-    cats = [{"key": k, "label": v} for (k, v) in DB_CAT_LABEL]
-    rows = []
+    all_rows = []
     try:
-        rows = hq.search(dbp, category=(cat or None), model=(q or None), limit=200) or []
+        rows = hq.search(dbp, limit=1000) or []
     except Exception:
         rows = []
-    out = []
     for r in rows:
-        out.append({"id": "db|" + (r.get("hardware_id") or ""), "src": "db",
-                    "cat": r.get("category") or "",
-                    "vendor": r.get("vendor_name") or r.get("vendor_id") or "",
-                    "model": r.get("model") or "", "series": r.get("series") or "",
-                    "gen": r.get("generation") or "", "release": r.get("release_date") or "",
-                    "headline": r.get("headline"), "conf": r.get("confidence") or "",
-                    "status": r.get("status_code") or "", "rank": None,
-                    "spec": "", "notes": r.get("notes") or ""})
+        all_rows.append({"id": "db|" + (r.get("hardware_id") or ""), "src": "db",
+                         "cat": r.get("category") or "",
+                         "vendor": r.get("vendor_name") or r.get("vendor_id") or "",
+                         "model": r.get("model") or "", "series": r.get("series") or "",
+                         "gen": r.get("generation") or "", "release": r.get("release_date") or "",
+                         "headline": r.get("headline"), "conf": r.get("confidence") or "",
+                         "status": r.get("status_code") or "", "rank": None,
+                         "spec": "", "notes": r.get("notes") or ""})
     try:
-        out.extend(_tier_catalog_rows(cat, q))
+        all_rows.extend(_tier_catalog_rows("", ""))
     except Exception:
         pass
-    matched = len(out)
-    out = out[:max(20, min(int(limit or 120), 400))]
-    for r in out:
+    try:
+        all_rows.extend(_extra_catalog_rows("", ""))
+    except Exception:
+        pass
+    counts = {}
+    for r in all_rows:
+        key = r.get("cat") or ""
+        counts[key] = counts.get(key, 0) + 1
+    cats = [{"key": k, "label": v, "count": (len(all_rows) if k == "" else counts.get(k, 0))}
+            for (k, v) in DB_CAT_LABEL]
+    qn = (q or "").strip().lower()
+    filtered = []
+    for r in all_rows:
+        if cat and (r.get("cat") or "") != cat:
+            continue
+        if qn:
+            hay = ((r.get("model") or "") + " " + (r.get("vendor") or "")).lower()
+            if qn not in hay:
+                continue
+        filtered.append(r)
+    matched = len(filtered)
+    try:
+        off = max(0, int(offset or 0))
+    except Exception:
+        off = 0
+    try:
+        cap = max(20, min(int(limit or 120), 3000))
+    except Exception:
+        cap = 120
+    page = filtered[off:off + cap]
+    for r in page:
         if not r.get("notes"):
             r.pop("notes", None)
-    return {"ok": True, "status": status, "cats": cats, "rows": out,
-            "cat": cat, "q": q, "total": matched, "shown": len(out)}
+    return {"ok": True, "status": status, "cats": cats, "rows": page,
+            "cat": cat, "q": q, "total": matched, "shown": len(page),
+            "offset": off, "limit": cap, "all_total": len(all_rows),
+            "counts": counts}
 
 
 def db_item(item_id):
@@ -901,6 +1148,33 @@ def db_item(item_id):
         return {"ok": True, "kind": "天梯目录", "title": name,
                 "vendor": td._vendor_of(name), "cat": td.CAT_LABEL.get(tcat, ""),
                 "lines": lines}
+    if item_id.startswith("extra|"):
+        try:
+            idx = int(item_id.split("|", 1)[1])
+            rows = _extra_catalog_all()
+            r = rows[idx]
+        except Exception:
+            return {"ok": False, "error": "扩展目录里没有这条记录（数据可能已更新，刷新重试）"}
+        cat_key = r.get("cat") or ""
+        cat_name = DB_CAT_NAMES.get(cat_key, cat_key or "硬件")
+        title = str(r.get("name") or "")
+        brand = str(r.get("brand") or "—")
+        price = r.get("price")
+        try:
+            price_txt = "¥%s" % format(int(price), ",")
+        except Exception:
+            price_txt = "—"
+        lines = [
+            "【%s】%s" % (cat_name, title),
+            "厂商：%s" % brand,
+            "参考价：%s（ZOL 参考报价 · %s）" % (price_txt, r.get("fetched_at") or "—"),
+            "排行：ZOL 热门排行 第 %s 名" % (r.get("rank") or "—"),
+            "来源：%s" % (r.get("url") or "—"),
+            "",
+            "说明：数据来自 ZOL 公开排行榜页面，价格为媒体参考报价，随市场波动，仅作装机与行情参考；下单前请以电商页面实时价为准。",
+        ]
+        return {"ok": True, "kind": "热门目录", "title": title,
+                "vendor": brand, "cat": cat_name, "lines": lines}
     if item_id.startswith("db|"):
         hid = item_id[3:]
         dbp = db_path()
@@ -942,6 +1216,7 @@ def db_item(item_id):
         return {"ok": True, "kind": "数据库", "title": "%s %s" % (d.get("vendor_name") or "", d.get("model") or ""),
                 "vendor": d.get("vendor_name") or "", "cat": d.get("category") or "",
                 "lines": lines}
+    return {"ok": False, "error": "记录编号不对"}
 
 
 # ------------------------------------------------------------------ 硬件天梯
@@ -1234,7 +1509,8 @@ def save_user_prices(items):
 
 
 PRICE_CATS = (("gpu", "显卡"), ("cpu", "CPU"), ("mem", "内存"), ("ssd", "固态硬盘"),
-              ("psu", "电源"), ("cooler", "散热器"), ("", "其他 / 不确定"))
+              ("psu", "电源"), ("cooler", "散热器"), ("case", "机箱"), ("lcd", "显示器"),
+              ("", "其他 / 不确定"))
 
 
 def add_custom_price(name, cat="", manual=None):
@@ -1742,8 +2018,11 @@ def handle_get(path, query):
                                  q1("usage", "纯游戏") or "纯游戏")
     if path == "/api/status":
         return 200, status_payload()
+    if path == "/api/status_export":
+        return 200, status_export_payload()
     if path == "/api/db":
-        return 200, db_payload(q1("cat"), q1("q"), q1("limit", "120") or "120")
+        return 200, db_payload(q1("cat"), q1("q"), q1("limit", "120") or "120",
+                               q1("offset", "0") or "0")
     if path == "/api/db_item":
         return 200, db_item(q1("id"))
     if path == "/api/window":
@@ -1849,6 +2128,9 @@ def handle_post(path, payload):
         return 200, add_custom_price(p.get("name"), p.get("cat"), p.get("manual_price"))
     if path == "/api/action/price_del":
         return 200, del_custom_price((payload or {}).get("name"))
+    if path == "/api/action/status_set":
+        pl = payload or {}
+        return 200, set_status(pl.get("i"), pl.get("state"))
     if path == "/api/action/periph_add":
         return 200, add_periph(payload or {})
     if path == "/api/action/periph_del":

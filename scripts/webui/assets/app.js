@@ -52,7 +52,8 @@
     boot: null,
     plan: { budget: "不设限", usage: "纯游戏" },
     priceCat: "",
-    db: { cat: "", q: "" },
+    status: { filter: "全部", q: "" },
+    db: { cat: "", q: "", limit: 200 },
     tier: { cat: "cpu", q: "", vendor: "" },
     busy: 0
   };
@@ -442,7 +443,8 @@
 
   /* ---------------- 视图：实时行情 ---------------- */
   var PRICE_CATS = [["gpu", "显卡"], ["cpu", "CPU"], ["mem", "内存"], ["ssd", "固态硬盘"],
-                    ["psu", "电源"], ["cooler", "散热器"], ["", "其他 / 不确定"]];
+                    ["psu", "电源"], ["cooler", "散热器"], ["case", "机箱"], ["lcd", "显示器"],
+                    ["", "其他 / 不确定"]];
 
   function viewPrices() {
     var head = '<h1>实时行情</h1><span class="tag mut" id="pmeta">读取中…</span><div class="grow"></div>' +
@@ -842,55 +844,222 @@
   }
 
   /* ---------------- 视图：装机进度 ---------------- */
+  var STATUS_ORDER = ["使用中", "在役", "已装机", "待装机", "已退役", "备用"];
+  var STATUS_STATES = ["在役", "已装机", "待装机", "已退役", "备用"];
+
+  function statusTone(st) {
+    if (st === "使用中" || st === "在役" || st === "已装机") return "pt ok";
+    if (st === "待装机") return "pt warn";
+    return "pt mut";
+  }
+
   function viewStatus() {
-    var head = '<h1>装机进度</h1><div class="grow"></div><div class="pill" data-act="detect">↻　重新检测</div>';
+    var head = '<h1>装机进度</h1><div class="grow"></div>' +
+      '<div class="pill ghost" data-act="statcopy">⧉　复制摘要</div>' +
+      '<div class="pill ghost" data-act="statexport">↓　导出 CSV</div>' +
+      '<div class="pill" data-act="detect">↻　重新检测</div>';
     mount(head, '<div class="card"><div class="skel"></div></div>');
     api("/api/status").then(function (d) {
+      S.statusData = d;
       var parts = d.parts || [];
-      var rows = parts.map(function (p) {
-        var tone = p.status.indexOf("在用") >= 0 || p.status.indexOf("使用中") >= 0 ? "pt ok" : "pt mut";
-        return "<tr><td>" + esc(p.part) + '</td><td class="model">' + esc(p.model) + "</td>" +
-          '<td class="c"><span class="' + tone + '">' + esc(p.status) + "</span></td></tr>";
+      var stats = d.stats || {};
+      var counts = d.counts || {};
+      var flt = S.status.filter || "全部";
+      var kw = String(S.status.q || "").trim().toLowerCase();
+      var filtered = parts.filter(function (p) {
+        if (flt !== "全部" && p.status !== flt) return false;
+        if (kw) {
+          var hay = ((p.part || "") + " " + (p.model || "") + " " + (p.status || "")).toLowerCase();
+          if (hay.indexOf(kw) < 0) return false;
+        }
+        return true;
+      });
+      var chipDefs = [{ k: "全部", n: parts.length }];
+      STATUS_ORDER.forEach(function (k) {
+        if (counts[k]) chipDefs.push({ k: k, n: counts[k] });
+      });
+      var chips = chipDefs.map(function (c) {
+        return '<div class="chip' + (flt === c.k ? " on" : "") + '" data-statfilter="' + esc(c.k) + '">' +
+          esc(c.k) + ' <b class="chipn">' + c.n + "</b></div>";
       }).join("");
-      /* 二手残值只占半屏：部件+型号合并成一列，说明列才有地方展开 */
+      var rows = filtered.map(function (p) {
+        var op = p.editable
+          ? '<div class="pill sm acc" data-statidx="' + esc(p.idx) + '" data-statpart="' + esc(p.part) +
+            '" data-statmodel="' + esc(p.model) + '">改状态</div>'
+          : '<span class="pt mut">检测项</span>';
+        return '<tr><td class="model">' + esc(p.part) + '</td>' +
+          '<td class="wrap">' + esc(p.model || "—") + "</td>" +
+          '<td class="c"><span class="' + statusTone(p.status) + '">' + esc(p.status || "—") + "</span></td>" +
+          '<td class="c">' + op + "</td></tr>";
+      }).join("");
       var resale = (d.resale || []).map(function (r) {
-        return '<tr><td class="model">' + esc(r[0]) +
-          '<div class="sub2">' + esc(r[1]) + "</div></td>" +
-          '<td class="num" style="white-space:nowrap">' + esc(r[2]) + "</td>" +
-          '<td style="color:var(--text2)">' + esc(r[3]) + "</td></tr>";
+        var model = r[1] ? '<div class="sub2">' + esc(r[1]) + "</div>" : "";
+        return '<tr><td class="model">' + esc(r[0] || "—") + model + "</td>" +
+          '<td class="num" style="white-space:nowrap">' + esc(r[2] || "—") + "</td>" +
+          '<td style="color:var(--text2)">' + esc(r[3] || "") + "</td></tr>";
       }).join("");
-      mount(withTags(head, ['<span class="tag mut">' + esc(d.detected_at || "—") + "</span>"]),
-        '<div class="grid g2e">' +
-        card("在役与备用清单",
-          rows ? '<div class="scroll" style="max-height:calc(100vh - 300px)"><table><thead><tr><th>部件</th><th>型号</th><th class="c">状态</th></tr></thead><tbody>' +
-            rows + "</tbody></table></div>" : '<div class="empty">' + esc(d.error || "无数据") + "</div>", "", parts.length + " 项") +
+      var target = (d.target || []).map(function (t) {
+        return '<tr><td class="model">' + esc(t.part || "—") + "</td>" +
+          '<td>' + esc(t.current || "—") + "</td>" +
+          '<td class="model" style="color:var(--accent)">' + esc(t.goal || "—") + "</td></tr>";
+      }).join("");
+      var totalTxt = stats.total || 0;
+      var inUse = stats.in_use || 0;
+      var pending = stats.pending || 0;
+      var resaleLow = stats.resale_low, resaleHigh = stats.resale_high;
+      var resaleTxt = (resaleLow == null || resaleHigh == null)
+        ? "暂无样本" : money(resaleLow) + " - " + money(resaleHigh);
+      var hero =
+        '<div class="statrow">' +
+          '<div class="statbox"><div class="lb">部件总数</div><div class="vl">' + totalTxt +
+            '<span>项</span></div><div class="sub2">可改 ' + (stats.editable || 0) + ' · 只读 ' + (stats.readonly || 0) + "</div></div>" +
+          '<div class="statbox ok"><div class="lb">在用 / 已装机</div><div class="vl">' + inUse +
+            '<span>项</span></div><div class="sub2">来自真实检测与外设</div></div>' +
+          '<div class="statbox warn"><div class="lb">待装机</div><div class="vl">' + pending +
+            '<span>项</span></div><div class="sub2">待装 / 待换目标 ' + (stats.target_count || 0) + " 项</div></div>" +
+          '<div class="statbox acc"><div class="lb">二手残值估算</div><div class="vl money">' + esc(resaleTxt) +
+            '</div><div class="sub2">按行情实测价折算 · 仅供参考</div></div>' +
+        "</div>";
+      var listBody = rows
+        ? '<div class="scroll" style="max-height:calc(100vh - 390px)"><table class="tight"><thead><tr>' +
+          '<th>部件</th><th>型号</th><th class="c">状态</th><th class="c">操作</th></tr></thead><tbody>' +
+          rows + "</tbody></table></div>"
+        : '<div class="empty">' + esc(d.error || (parts.length ? "当前筛选没有匹配项" : "无数据，点右上角「重新检测」")) + "</div>";
+      var right =
+        '<div style="display:grid;gap:var(--gap);align-content:start">' +
+        card("待装 / 待换目标",
+          target ? '<div class="scroll" style="max-height:260px"><table class="tight"><thead><tr><th>部件</th><th>当前</th><th>目标</th></tr></thead><tbody>' +
+            target + "</tbody></table></div>" : '<div class="empty">暂无待装或待换目标</div>', "", (d.target || []).length + " 项") +
         card("二手残值参考",
-          resale ? '<div class="scroll" style="max-height:calc(100vh - 300px)"><table><thead><tr><th>部件 / 型号</th><th class="r">估价</th><th>说明</th></tr></thead><tbody>' +
-            resale + "</tbody></table></div>" : '<div class="empty">无残值数据</div>', "", "按行情折算") +
+          resale ? '<div class="scroll" style="max-height:calc(100vh - 640px);min-height:140px"><table class="tight"><thead><tr><th>部件 / 型号</th><th class="r">估价</th><th>说明</th></tr></thead><tbody>' +
+            resale + "</tbody></table></div>" : '<div class="empty">按当前行情没有可折算的残值样本</div>',
+          "", (d.resale || []).length + " 项") +
+        "</div>";
+      mount(withTags(head, [
+          '<span class="tag mut">检测于 ' + esc(d.detected_at || "—") + "</span>",
+          '<span class="tag ok">可改 ' + (stats.editable || 0) + " · 只读 " + (stats.readonly || 0) + "</span>"
+        ]),
+        '<div style="display:grid;gap:var(--gap)">' +
+          hero +
+          '<div class="grid g2e">' +
+            '<div style="display:grid;gap:var(--gap);align-content:start">' +
+              card("在役与备用清单",
+                '<div class="statfilters"><div class="chips">' + chips + '</div>' +
+                  '<div class="stsearch"><input type="search" id="stq" placeholder="筛选部件或型号…" value="' + esc(S.status.q) + '">' +
+                  '<div class="pill sm" data-act="stsearch">筛选</div></div></div>' +
+                listBody, "", "显示 " + filtered.length + " / " + parts.length + " 项") +
+            "</div>" + right +
+          "</div>" +
         "</div>");
+      var inp = document.getElementById("stq");
+      if (inp) {
+        inp.addEventListener("keydown", function (ev) {
+          if (ev.key === "Enter") { S.status.q = inp.value.trim(); render(); }
+        });
+      }
     }).catch(function (e) {
       mount(head, card("装机进度", '<div class="empty">读取失败：' + esc(e.message) + "</div>"));
     });
   }
 
+  function copyText(text, okMsg) {
+    var t = String(text || "");
+    if (!t) return toast("没有可复制的内容", "err");
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(t).then(function () { toast(okMsg || "已复制到剪贴板"); })
+        .catch(function () { fallbackCopy(t, okMsg); });
+    } else {
+      fallbackCopy(t, okMsg);
+    }
+  }
+
+  function fallbackCopy(t, okMsg) {
+    try {
+      var ta = document.createElement("textarea");
+      ta.value = t;
+      ta.style.position = "fixed";
+      ta.style.left = "-9999px";
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      document.body.removeChild(ta);
+      toast(okMsg || "已复制到剪贴板");
+    } catch (e) {
+      toast("复制失败：" + e.message, "err");
+    }
+  }
+
+  function doStatusCopy() {
+    var d = S.statusData || {};
+    copyText(d.summary || "", "装机进度摘要已复制");
+  }
+
+  function doStatusExport() {
+    api("/api/status_export").then(function (d) {
+      if (!d.ok) return toast(d.error || "导出失败", "err");
+      var blob = new Blob(["\ufeff" + (d.csv || "")], { type: "text/csv;charset=utf-8" });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement("a");
+      a.href = url;
+      a.download = d.filename || "电脑智评-装机进度.csv";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(function () { URL.revokeObjectURL(url); }, 1200);
+      toast("已导出装机进度 CSV（" + (d.rows || 0) + " 条部件）");
+    }).catch(function (e) {
+      toast("导出失败：" + e.message, "err");
+    });
+  }
+
+  function openStatusModal(idx, part, model) {
+    var btns = STATUS_STATES.map(function (s) {
+      return '<div class="pill sm" data-statstate="' + esc(s) + '" data-statidx="' + esc(idx) + '">' + esc(s) + "</div>";
+    }).join("");
+    openModal(modalHead("修改装机状态", esc((part || "") + (model ? " · " + model : ""))) +
+      '<div class="note" style="margin:4px 0 14px">选择后会写回本机外设文件；CPU / 显卡 / 主板 / 内存 / 硬盘等系统检测项状态只读。</div>' +
+      '<div class="statemenu">' + btns + "</div>" +
+      '<div class="mfoot"><div class="pill sm" data-mclose="1">取消</div></div>');
+  }
+
+  function doStatusSet(idx, state) {
+    api("/api/action/status_set", { i: Number(idx), state: state }).then(function (d) {
+      if (!d.ok) return toast(d.error || "修改失败", "err");
+      closeModal();
+      toast(d.msg || ("已改为「" + state + "」"));
+      render();
+    }).catch(function (e) {
+      toast("修改失败：" + e.message, "err");
+    });
+  }
+
   /* ---------------- 视图：硬件数据库 ---------------- */
+  function dbSrcLabel(src) {
+    if (src === "tier") return "天梯目录";
+    if (src === "extra") return "热门目录";
+    return "规格库";
+  }
+
   function viewDb() {
     var head = '<h1>硬件数据库</h1><div class="grow"></div>' +
-      '<input type="search" id="dbq" placeholder="搜索型号…" value="' + esc(S.db.q) + '">' +
+      '<input type="search" id="dbq" placeholder="搜索型号 / 厂商…" value="' + esc(S.db.q) + '">' +
       '<div class="pill" data-act="dbsearch">搜索</div>';
     mount(head, '<div class="card"><div class="skel"></div></div>');
-    var q = "/api/db?cat=" + encodeURIComponent(S.db.cat) + "&q=" + encodeURIComponent(S.db.q);
+    var lim = Math.max(60, Number(S.db.limit) || 200);
+    var q = "/api/db?cat=" + encodeURIComponent(S.db.cat) + "&q=" + encodeURIComponent(S.db.q) +
+      "&limit=" + lim + "&offset=0";
     api(q).then(function (d) {
       var catLabel = {};
       (d.cats || []).forEach(function (c) { catLabel[c.key] = c.label; });
       var chips = (d.cats || []).map(function (c) {
-        return '<div class="chip' + ((S.db.cat || "") === c.key ? " on" : "") + '" data-dbcat="' + esc(c.key) + '">' + esc(c.label) + "</div>";
+        return '<div class="chip' + ((S.db.cat || "") === c.key ? " on" : "") + '" data-dbcat="' + esc(c.key) + '">' +
+          esc(c.label) + ' <b class="chipn">' + (c.count == null ? "" : c.count) + "</b></div>";
       }).join("");
       var rows = (d.rows || []).map(function (r) {
         var spec = [r.series, r.gen, r.release].filter(Boolean).join(" · ") ||
           (r.spec || "—");
-        var src = r.src === "tier" ? "天梯目录" : "规格库";
-        var stTone = (r.status === "ok" || r.status === "complete" || r.src === "tier") ? "ok" : "warn";
+        var src = dbSrcLabel(r.src);
+        var stTone = (r.status === "ok" || r.status === "complete" || r.src === "tier" || r.src === "extra") ? "ok" : "warn";
         return '<tr data-dbid="' + esc(r.id) + '">' +
           '<td class="model">' + esc(r.model) + "</td>" +
           '<td>' + esc(r.vendor || "—") + "</td>" +
@@ -900,23 +1069,35 @@
           '<td class="c"><span class="pt ' + stTone + '">' + esc(src) + "</span></td>" +
           '<td class="c"><span class="pt mut">详情</span></td></tr>';
       }).join("");
+      var shown = Number(d.shown || (d.rows || []).length);
+      var total = Number(d.total || 0);
+      var more = "";
+      if (shown < total) {
+        var left = total - shown;
+        var next = Math.min(200, left);
+        more = '<div class="loadmore">' +
+          '<div class="pill sm acc" data-dbmore="' + next + '">加载更多 ' + next + ' 条</div>' +
+          '<div class="pill sm" data-dball="1">显示全部</div>' +
+          '<span class="note">已显示 ' + shown + " / " + total + " 条</span></div>";
+      }
       var st = d.status || {};
       mount(withTags(head, [
           '<span class="tag' + (st.ok ? " ok" : " warn") + '">' + esc(st.message || "") + "</span>",
-          '<span class="tag mut">' + (d.total || 0) + " 条 · 规格库 " + (st.records || 0) + " 条 · 成绩 " + (st.benchmark_results || 0) + "</span>"
+          '<span class="tag mut">共 ' + total + " 条 · 规格库 " + (st.records || 0) + " 条 · 成绩 " + (st.benchmark_results || 0) + " 条</span>"
         ]),
         '<div style="display:grid;gap:var(--gap)">' +
-        card("分类", '<div class="chips">' + chips + "</div>", "", "") +
+        card("分类", '<div class="chips">' + chips + "</div>", "", "括号内为收录数量") +
         card("硬件记录",
-          rows ? '<div class="scroll" style="max-height:calc(100vh - 320px)"><table class="tight rowclick"><thead><tr>' +
-            '<th>型号</th><th>厂商</th><th>分类</th><th>规格 / 世代</th><th class="r">天梯名次</th><th class="c">来源</th><th class="c">操作</th>' +
-            "</tr></thead><tbody>" + rows + "</tbody></table></div>" : '<div class="empty">没有匹配记录</div>',
-          '', (d.rows || []).length + " / " + (d.total || 0) + " 条 · 点行看详情") +
+          (rows ? '<div class="scroll" style="max-height:calc(100vh - 340px)"><table class="tight rowclick"><thead><tr>' +
+            '<th>型号</th><th>厂商</th><th>分类</th><th>规格 / 世代 / 参考价</th><th class="r">名次</th><th class="c">来源</th><th class="c">操作</th>' +
+            "</tr></thead><tbody>" + rows + "</tbody></table></div>" : '<div class="empty">没有匹配记录</div>') +
+          more,
+          '', "显示 " + shown + " / " + total + " 条 · 点行看详情") +
         "</div>");
       var inp = document.getElementById("dbq");
       if (inp) {
         inp.addEventListener("keydown", function (ev) {
-          if (ev.key === "Enter") { S.db.q = inp.value.trim(); render(); }
+          if (ev.key === "Enter") { S.db.q = inp.value.trim(); S.db.limit = 200; render(); }
         });
       }
     }).catch(function (e) {
@@ -1328,7 +1509,7 @@
   /* ---------------- 事件 ---------------- */
   document.addEventListener("click", function (ev) {
     var t = ev.target;
-    var el = t.closest ? t.closest("[data-view],[data-act],[data-shop],[data-cat],[data-dbcat],[data-tiercat],[data-budget],[data-usage],[data-dbid],[data-delprice],[data-delperiph],[data-lookup],[data-lookupapply],[data-lookupretry],[data-mclose]") : null;
+    var el = t.closest ? t.closest("[data-view],[data-act],[data-shop],[data-cat],[data-dbcat],[data-dbmore],[data-dball],[data-tiercat],[data-budget],[data-usage],[data-dbid],[data-statfilter],[data-statidx],[data-statstate],[data-delprice],[data-delperiph],[data-lookup],[data-lookupapply],[data-lookupretry],[data-mclose]") : null;
     if (!el) return;
     if (el.hasAttribute("data-mclose")) { ev.preventDefault(); return closeModal(); }
     if (el.dataset.view) return go(el.dataset.view);
@@ -1339,8 +1520,16 @@
     if (el.hasAttribute("data-lookupretry")) { ev.stopPropagation(); return doPeriphLookup(el.dataset.lookupretry, true); }
     if (el.hasAttribute("data-lookupapply")) { ev.stopPropagation(); return doPeriphApply(el.dataset.lookupapply, el.dataset.spec); }
     if (el.hasAttribute("data-dbid")) return showItem(el.dataset.dbid);
+    if (el.hasAttribute("data-statfilter")) { S.status.filter = el.dataset.statfilter; return render(); }
+    if (el.hasAttribute("data-statstate")) { ev.stopPropagation(); return doStatusSet(el.dataset.statidx, el.dataset.statstate); }
+    if (el.hasAttribute("data-statidx")) {
+      ev.stopPropagation();
+      return openStatusModal(el.dataset.statidx, el.dataset.statpart || "", el.dataset.statmodel || "");
+    }
+    if (el.hasAttribute("data-dbmore")) { S.db.limit = (Number(S.db.limit) || 200) + (Number(el.dataset.dbmore) || 200); return render(); }
+    if (el.hasAttribute("data-dball")) { S.db.limit = 3000; return render(); }
     if (el.dataset.cat) { S.priceCat = el.dataset.cat; return viewPrices(); }
-    if (el.hasAttribute("data-dbcat")) { S.db.cat = el.dataset.dbcat; return render(); }
+    if (el.hasAttribute("data-dbcat")) { S.db.cat = el.dataset.dbcat; S.db.limit = 200; return render(); }
     if (el.hasAttribute("data-tiercat")) { S.tier.cat = el.dataset.tiercat; S.tier.vendor = ""; return render(); }
     if (el.hasAttribute("data-budget")) { S.plan.budget = el.dataset.budget; return viewPlan(); }
     if (el.hasAttribute("data-usage")) { S.plan.usage = el.dataset.usage; return viewPlan(); }
@@ -1360,7 +1549,10 @@
     if (act === "tokensave") return saveToken(false);
     if (act === "showtoken") return openTokenDialog("在 GitHub 设置页生成一个只读令牌（repo 只读权限即可）");
     if (act === "tokenclear") return saveToken(true);
-    if (act === "dbsearch") { var q1 = document.getElementById("dbq"); S.db.q = q1 ? q1.value.trim() : ""; return render(); }
+    if (act === "dbsearch") { var q1 = document.getElementById("dbq"); S.db.q = q1 ? q1.value.trim() : ""; S.db.limit = 200; return render(); }
+    if (act === "stsearch") { var sq = document.getElementById("stq"); S.status.q = sq ? sq.value.trim() : ""; return render(); }
+    if (act === "statcopy") return doStatusCopy();
+    if (act === "statexport") return doStatusExport();
     if (act === "tiersearch") { var q2 = document.getElementById("tq"); S.tier.q = q2 ? q2.value.trim() : ""; return render(); }
   });
 

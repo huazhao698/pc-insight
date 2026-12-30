@@ -1,0 +1,3442 @@
+[
+ {
+  "cat": "gpu",
+  "name": "七彩虹iGame GeForce RTX 5070 Ti Ultra W OC 16GB",
+  "brand": "七彩虹",
+  "rank": 1,
+  "price": 7599,
+  "url": "https://detail.zol.com.cn/vga/index2121268.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "gpu",
+  "name": "瀚铠Radeon RX 9070 XT 红色超合金PRO",
+  "brand": "瀚铠",
+  "rank": 2,
+  "price": 7299,
+  "url": "https://detail.zol.com.cn/vga/index2181691.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "gpu",
+  "name": "技嘉GeForce RTX 5060 Ti GAMING OC 16G",
+  "brand": "技嘉",
+  "rank": 3,
+  "price": 4099,
+  "url": "https://detail.zol.com.cn/vga/index2130983.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "gpu",
+  "name": "影驰GeForce RTX 5070 Ti 金属大师黑金版 OC",
+  "brand": "影驰",
+  "rank": 4,
+  "price": 7499,
+  "url": "https://detail.zol.com.cn/vga/index2121389.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "gpu",
+  "name": "NVIDIA RTX 5090",
+  "brand": "NVIDIA",
+  "rank": 5,
+  "price": 24399,
+  "url": "https://detail.zol.com.cn/vga/index2118113.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "gpu",
+  "name": "华硕TUF-RTX5070TI-O16G",
+  "brand": "华硕",
+  "rank": 6,
+  "price": 8499,
+  "url": "https://detail.zol.com.cn/vga/index2121275.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "gpu",
+  "name": "索泰GeForce RTX 5070 12GB XGAMING OC BLACK",
+  "brand": "索泰",
+  "rank": 7,
+  "price": 7499,
+  "url": "https://detail.zol.com.cn/vga/index2186639.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "gpu",
+  "name": "万丽雪狐GeForce RTX 5070 OC 12GB GDDR7",
+  "brand": "万丽",
+  "rank": 8,
+  "price": 4899,
+  "url": "https://detail.zol.com.cn/vga/index2140372.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "gpu",
+  "name": "耕升RTX 5070 Ti 追风OC 2.0",
+  "brand": "耕升",
+  "rank": 9,
+  "price": 6599,
+  "url": "https://detail.zol.com.cn/vga/index2131553.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "gpu",
+  "name": "微星GeForce RTX 5060 8G GAMING TRIO OC",
+  "brand": "微星",
+  "rank": 10,
+  "price": 2899,
+  "url": "https://detail.zol.com.cn/vga/index2128734.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "gpu",
+  "name": "NVIDIA Tesla A100 80G",
+  "brand": "NVIDIA",
+  "rank": 11,
+  "price": 86999,
+  "url": "https://detail.zol.com.cn/vga/index1432224.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "gpu",
+  "name": "技嘉GeForce RTX 5070 Ti Gaming OC 16G魔鹰",
+  "brand": "技嘉",
+  "rank": 12,
+  "price": 7999,
+  "url": "https://detail.zol.com.cn/vga/index2121247.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "gpu",
+  "name": "NVIDIA RTX PRO 6000 Blackwell 服务器版",
+  "brand": "NVIDIA",
+  "rank": 13,
+  "price": 88299,
+  "url": "https://detail.zol.com.cn/vga/index2156115.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "gpu",
+  "name": "华硕TUF-RTX 3070 Ti-O8G-GAMING",
+  "brand": "华硕",
+  "rank": 14,
+  "price": 6599,
+  "url": "https://detail.zol.com.cn/vga/index1373928.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "gpu",
+  "name": "NVIDIA Tesla A100 40G",
+  "brand": "NVIDIA",
+  "rank": 15,
+  "price": 67999,
+  "url": "https://detail.zol.com.cn/vga/index1432223.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "gpu",
+  "name": "NVIDIA RTX 5070",
+  "brand": "NVIDIA",
+  "rank": 16,
+  "price": 4599,
+  "url": "https://detail.zol.com.cn/vga/index2118119.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "gpu",
+  "name": "影驰GeForce RTX 5060 Ti 魔刃 OC",
+  "brand": "影驰",
+  "rank": 17,
+  "price": 4899,
+  "url": "https://detail.zol.com.cn/vga/index2128138.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "gpu",
+  "name": "NVIDIA GeForce RTX 4090 24GB公版FE",
+  "brand": "NVIDIA",
+  "rank": 18,
+  "price": 22499,
+  "url": "https://detail.zol.com.cn/vga/index1406879.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "gpu",
+  "name": "NVIDIA RTX 5070 Ti",
+  "brand": "NVIDIA",
+  "rank": 19,
+  "price": 6299,
+  "url": "https://detail.zol.com.cn/vga/index2118118.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "gpu",
+  "name": "华硕PRIME-RTX5070TI-O16G",
+  "brand": "华硕",
+  "rank": 20,
+  "price": 7699,
+  "url": "https://detail.zol.com.cn/vga/index2121273.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "gpu",
+  "name": "七彩虹iGame GeForce RTX 4060 Ultra W DUO 8GB",
+  "brand": "七彩虹",
+  "rank": 21,
+  "price": 2499,
+  "url": "https://detail.zol.com.cn/vga/index1794057.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "gpu",
+  "name": "NVIDIA RTX A6000显卡",
+  "brand": "NVIDIA",
+  "rank": 22,
+  "price": 38499,
+  "url": "https://detail.zol.com.cn/vga/index1365533.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "gpu",
+  "name": "华硕ATS-RTX5060TI-O8G",
+  "brand": "华硕",
+  "rank": 23,
+  "price": 3819,
+  "url": "https://detail.zol.com.cn/vga/index2131127.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "gpu",
+  "name": "瀚铠Radeon RX 9070 XT 超合金PRO",
+  "brand": "瀚铠",
+  "rank": 24,
+  "price": 5399,
+  "url": "https://detail.zol.com.cn/vga/index2141540.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "gpu",
+  "name": "NVIDIA GeForce RTX 3060 12G",
+  "brand": "NVIDIA",
+  "rank": 25,
+  "price": 3899,
+  "url": "https://detail.zol.com.cn/vga/index1355946.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "gpu",
+  "name": "七彩虹战斧 GeForce RTX 5060 DUO 8GB",
+  "brand": "七彩虹",
+  "rank": 26,
+  "price": 2699,
+  "url": "https://detail.zol.com.cn/vga/index2131426.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "gpu",
+  "name": "NVIDIA Tesla H200 141G",
+  "brand": "NVIDIA",
+  "rank": 27,
+  "price": 25,
+  "url": "https://detail.zol.com.cn/vga/index2126348.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "gpu",
+  "name": "NVIDIA RTX 5080",
+  "brand": "NVIDIA",
+  "rank": 28,
+  "price": 8299,
+  "url": "https://detail.zol.com.cn/vga/index2118117.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "gpu",
+  "name": "蓝宝石RX 6750 GRE 12G D6 极地版",
+  "brand": "蓝宝石",
+  "rank": 29,
+  "price": 2449,
+  "url": "https://detail.zol.com.cn/vga/index1929842.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "gpu",
+  "name": "NVIDIA RTX Pro6000D 84GB 服务器版",
+  "brand": "NVIDIA",
+  "rank": 30,
+  "price": 47999,
+  "url": "https://detail.zol.com.cn/vga/index2167305.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "gpu",
+  "name": "七彩虹iGame GeForce RTX 5090 D Vulcan OC 32GB",
+  "brand": "七彩虹",
+  "rank": 31,
+  "price": 22499,
+  "url": "https://detail.zol.com.cn/vga/index2119727.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "gpu",
+  "name": "NVIDIA GeForce RTX 3050显卡",
+  "brand": "NVIDIA",
+  "rank": 32,
+  "price": 1899,
+  "url": "https://detail.zol.com.cn/vga/index1395284.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "gpu",
+  "name": "技嘉GeForce RTX 5060 WINDFORCE 8G",
+  "brand": "技嘉",
+  "rank": 33,
+  "price": 2499,
+  "url": "https://detail.zol.com.cn/vga/index2128729.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "gpu",
+  "name": "七彩虹iGame GeForce RTX 5060 Ultra W OC",
+  "brand": "七彩虹",
+  "rank": 34,
+  "price": 2969,
+  "url": "https://detail.zol.com.cn/vga/index2131417.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "gpu",
+  "name": "七彩虹iGame GeForce GTX 1650 Ultra 4G",
+  "brand": "七彩虹",
+  "rank": 35,
+  "price": 1199,
+  "url": "https://detail.zol.com.cn/vga/index1269637.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "gpu",
+  "name": "华硕ROG ASTRAL 夜神 RTX5080 O16G GAMING",
+  "brand": "华硕",
+  "rank": 36,
+  "price": 13999,
+  "url": "https://detail.zol.com.cn/vga/index2119972.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "gpu",
+  "name": "影驰GeForce RTX 5060 Ti 魔刃MAX OC",
+  "brand": "影驰",
+  "rank": 37,
+  "price": 5099,
+  "url": "https://detail.zol.com.cn/vga/index2128142.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "gpu",
+  "name": "技嘉AORUS GeForce RTX 5060 Ti ELITE 16G",
+  "brand": "技嘉",
+  "rank": 38,
+  "price": 4399,
+  "url": "https://detail.zol.com.cn/vga/index2130984.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "gpu",
+  "name": "七彩虹iGame GeForce RTX 5070 Ti Vulcan OC 16GB",
+  "brand": "七彩虹",
+  "rank": 39,
+  "price": 8799,
+  "url": "https://detail.zol.com.cn/vga/index2121270.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "gpu",
+  "name": "技嘉GeForce RTX 5080 GAMING OC 16G",
+  "brand": "技嘉",
+  "rank": 40,
+  "price": 10999,
+  "url": "https://detail.zol.com.cn/vga/index2119960.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "gpu",
+  "name": "技嘉GeForce RTX 5060 Ti WINDFORCE 16G",
+  "brand": "技嘉",
+  "rank": 41,
+  "price": 3599,
+  "url": "https://detail.zol.com.cn/vga/index2130988.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "gpu",
+  "name": "msi微星GeForce RTX 5060 Ti 8G GAMING TRIO OC",
+  "brand": "微星",
+  "rank": 42,
+  "price": 3599,
+  "url": "https://detail.zol.com.cn/vga/index2130975.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "gpu",
+  "name": "七彩虹iGame GeForce RTX 5080 Neptune OC 16GB",
+  "brand": "七彩虹",
+  "rank": 43,
+  "price": 11699,
+  "url": "https://detail.zol.com.cn/vga/index2119803.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "gpu",
+  "name": "NVIDIA RTX 5090FE公版",
+  "brand": "NVIDIA",
+  "rank": 44,
+  "price": 33999,
+  "url": "https://detail.zol.com.cn/vga/index2124917.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "gpu",
+  "name": "AMD Radeon RX 5700 XT显卡",
+  "brand": "AMD",
+  "rank": 45,
+  "price": 3399,
+  "url": "https://detail.zol.com.cn/vga/index1279345.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "gpu",
+  "name": "NVIDIA GeForce RTX 3090显卡",
+  "brand": "NVIDIA",
+  "rank": 46,
+  "price": 11999,
+  "url": "https://detail.zol.com.cn/vga/index1338284.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "gpu",
+  "name": "微星GeForce RTX 4060 Ti VENTUS 3X 16G OC",
+  "brand": "微星",
+  "rank": 47,
+  "price": 2699,
+  "url": "https://detail.zol.com.cn/vga/index1958490.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "gpu",
+  "name": "华硕DUAL RTX 3050 O6G",
+  "brand": "华硕",
+  "rank": 48,
+  "price": 1989,
+  "url": "https://detail.zol.com.cn/vga/index1993043.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "gpu",
+  "name": "技嘉GeForce RTX 5060 AERO OC 8G",
+  "brand": "技嘉",
+  "rank": 49,
+  "price": 2999,
+  "url": "https://detail.zol.com.cn/vga/index2128726.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "gpu",
+  "name": "索泰GeForce RTX 5070 Ti 16GB SOLID CORE OC WHITE",
+  "brand": "索泰",
+  "rank": 50,
+  "price": 7199,
+  "url": "https://detail.zol.com.cn/vga/index2148943.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "cpu",
+  "name": "Intel 酷睿 i5 14600KF",
+  "brand": "Intel",
+  "rank": 1,
+  "price": 2499,
+  "url": "https://detail.zol.com.cn/cpu/index1929615.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "cpu",
+  "name": "AMD Ryzen 7 9800X3D",
+  "brand": "AMD",
+  "rank": 2,
+  "price": 3799,
+  "url": "https://detail.zol.com.cn/cpu/index2113342.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "cpu",
+  "name": "AMD Ryzen 5 9600X",
+  "brand": "AMD",
+  "rank": 3,
+  "price": 1499,
+  "url": "https://detail.zol.com.cn/cpu/index2018967.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "cpu",
+  "name": "Intel 酷睿 i5 14600K",
+  "brand": "Intel",
+  "rank": 4,
+  "price": 2599,
+  "url": "https://detail.zol.com.cn/cpu/index1929614.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "cpu",
+  "name": "AMD Ryzen 7 7800X3D",
+  "brand": "AMD",
+  "rank": 5,
+  "price": 3099,
+  "url": "https://detail.zol.com.cn/cpu/index1440585.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "cpu",
+  "name": "Intel 酷睿 Ultra 9 285K",
+  "brand": "Intel",
+  "rank": 6,
+  "price": 4799,
+  "url": "https://detail.zol.com.cn/cpu/index2110066.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "cpu",
+  "name": "AMD Ryzen 5 5600",
+  "brand": "AMD",
+  "rank": 7,
+  "price": 1359,
+  "url": "https://detail.zol.com.cn/cpu/index1403088.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "cpu",
+  "name": "AMD Ryzen 7 9850X3D",
+  "brand": "AMD",
+  "rank": 8,
+  "price": 3699,
+  "url": "https://detail.zol.com.cn/cpu/index2158673.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "cpu",
+  "name": "Intel 酷睿 Ultra 7 270K Plus",
+  "brand": "Intel",
+  "rank": 9,
+  "price": 2499,
+  "url": "https://detail.zol.com.cn/cpu/index2162063.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "cpu",
+  "name": "Intel 酷睿 i7 14700K",
+  "brand": "Intel",
+  "rank": 10,
+  "price": 3499,
+  "url": "https://detail.zol.com.cn/cpu/index1814492.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "cpu",
+  "name": "Intel 酷睿 i5 12600KF",
+  "brand": "Intel",
+  "rank": 11,
+  "price": 1830,
+  "url": "https://detail.zol.com.cn/cpu/index1393371.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "cpu",
+  "name": "AMD Ryzen 7 5700X",
+  "brand": "AMD",
+  "rank": 12,
+  "price": 1999,
+  "url": "https://detail.zol.com.cn/cpu/index1403089.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "cpu",
+  "name": "Intel 酷睿 i7 14700KF",
+  "brand": "Intel",
+  "rank": 13,
+  "price": 3299,
+  "url": "https://detail.zol.com.cn/cpu/index1929613.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "cpu",
+  "name": "Intel 酷睿 i9 14900K",
+  "brand": "Intel",
+  "rank": 14,
+  "price": 4999,
+  "url": "https://detail.zol.com.cn/cpu/index1805095.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "cpu",
+  "name": "AMD Ryzen 7 9700X",
+  "brand": "AMD",
+  "rank": 15,
+  "price": 2849,
+  "url": "https://detail.zol.com.cn/cpu/index2018966.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "cpu",
+  "name": "Intel 酷睿 i5 14490F",
+  "brand": "Intel",
+  "rank": 16,
+  "price": 1499,
+  "url": "https://detail.zol.com.cn/cpu/index2111489.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "cpu",
+  "name": "AMD 锐龙 9 9950X3D2",
+  "brand": "AMD",
+  "rank": 17,
+  "price": 6999,
+  "url": "https://detail.zol.com.cn/cpu/index2167284.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "cpu",
+  "name": "Intel 酷睿i5 9400F",
+  "brand": "Intel",
+  "rank": 18,
+  "price": 1119,
+  "url": "https://detail.zol.com.cn/cpu/index1249003.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "cpu",
+  "name": "Intel 酷睿 i5 12490F",
+  "brand": "Intel",
+  "rank": 19,
+  "price": 1280,
+  "url": "https://detail.zol.com.cn/cpu/index1396551.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "cpu",
+  "name": "AMD Ryzen 5 5600GT",
+  "brand": "AMD",
+  "rank": 20,
+  "price": 1049,
+  "url": "https://detail.zol.com.cn/cpu/index1980887.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "cpu",
+  "name": "Intel 酷睿 i5 12400F",
+  "brand": "Intel",
+  "rank": 21,
+  "price": 1210,
+  "url": "https://detail.zol.com.cn/cpu/index1338644.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "cpu",
+  "name": "AMD Ryzen 5 7500F",
+  "brand": "AMD",
+  "rank": 22,
+  "price": 1239,
+  "url": "https://detail.zol.com.cn/cpu/index1796349.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "cpu",
+  "name": "Intel 酷睿 i5 12400",
+  "brand": "Intel",
+  "rank": 23,
+  "price": 1480,
+  "url": "https://detail.zol.com.cn/cpu/index1394653.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "cpu",
+  "name": "Intel 酷睿 Ultra 7 265K",
+  "brand": "Intel",
+  "rank": 24,
+  "price": 3199,
+  "url": "https://detail.zol.com.cn/cpu/index2110067.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "cpu",
+  "name": "Intel 酷睿 Ultra 5 250K Plus",
+  "brand": "Intel",
+  "rank": 25,
+  "price": 1699,
+  "url": "https://detail.zol.com.cn/cpu/index2162061.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "cpu",
+  "name": "Intel 酷睿 i5 12600K",
+  "brand": "Intel",
+  "rank": 26,
+  "price": 1930,
+  "url": "https://detail.zol.com.cn/cpu/index1393370.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "cpu",
+  "name": "Intel 酷睿i7 8700",
+  "brand": "Intel",
+  "rank": 27,
+  "price": 2859,
+  "url": "https://detail.zol.com.cn/cpu/index1177029.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "cpu",
+  "name": "Intel 酷睿 i3 12100",
+  "brand": "Intel",
+  "rank": 28,
+  "price": 990,
+  "url": "https://detail.zol.com.cn/cpu/index1394655.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "cpu",
+  "name": "AMD Ryzen 5 7600X",
+  "brand": "AMD",
+  "rank": 29,
+  "price": 2249,
+  "url": "https://detail.zol.com.cn/cpu/index1367038.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "cpu",
+  "name": "AMD Ryzen 5 5600G",
+  "brand": "AMD",
+  "rank": 30,
+  "price": 1599,
+  "url": "https://detail.zol.com.cn/cpu/index1366838.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "cpu",
+  "name": "Intel 酷睿i3 8100",
+  "brand": "Intel",
+  "rank": 31,
+  "price": 899,
+  "url": "https://detail.zol.com.cn/cpu/index1179798.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "cpu",
+  "name": "AMD Ryzen 5 5600X",
+  "brand": "AMD",
+  "rank": 32,
+  "price": 1510,
+  "url": "https://detail.zol.com.cn/cpu/index1342305.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "cpu",
+  "name": "Intel 酷睿 i7 12700KF",
+  "brand": "Intel",
+  "rank": 33,
+  "price": 2730,
+  "url": "https://detail.zol.com.cn/cpu/index1393369.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "cpu",
+  "name": "Intel 酷睿i5 8400",
+  "brand": "Intel",
+  "rank": 34,
+  "price": 1689,
+  "url": "https://detail.zol.com.cn/cpu/index1177032.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "cpu",
+  "name": "Intel 酷睿 i7 13700K",
+  "brand": "Intel",
+  "rank": 35,
+  "price": 3900,
+  "url": "https://detail.zol.com.cn/cpu/index1428845.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "cpu",
+  "name": "Intel 酷睿i5 10400F",
+  "brand": "Intel",
+  "rank": 36,
+  "price": 880,
+  "url": "https://detail.zol.com.cn/cpu/index1307002.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "cpu",
+  "name": "Intel 酷睿 Ultra 5 230F",
+  "brand": "Intel",
+  "rank": 37,
+  "price": 1599,
+  "url": "https://detail.zol.com.cn/cpu/index2130894.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "cpu",
+  "name": "Intel 酷睿 i9 13900K",
+  "brand": "Intel",
+  "rank": 38,
+  "price": 5500,
+  "url": "https://detail.zol.com.cn/cpu/index1428844.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "cpu",
+  "name": "AMD Ryzen 9 5900X",
+  "brand": "AMD",
+  "rank": 39,
+  "price": 2800,
+  "url": "https://detail.zol.com.cn/cpu/index1340449.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "cpu",
+  "name": "Intel 酷睿i7 9700",
+  "brand": "Intel",
+  "rank": 40,
+  "price": 2599,
+  "url": "https://detail.zol.com.cn/cpu/index1269848.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "cpu",
+  "name": "Intel 奔腾双核 G4400",
+  "brand": "Intel",
+  "rank": 41,
+  "price": 538,
+  "url": "https://detail.zol.com.cn/cpu/index1136244.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "cpu",
+  "name": "Intel 酷睿 i5 13600K",
+  "brand": "Intel",
+  "rank": 42,
+  "price": 2599,
+  "url": "https://detail.zol.com.cn/cpu/index1428846.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "cpu",
+  "name": "AMD Ryzen ThreadRipper Pro 5995WX",
+  "brand": "AMD",
+  "rank": 43,
+  "price": 49999,
+  "url": "https://detail.zol.com.cn/cpu/index1427773.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "cpu",
+  "name": "Intel 酷睿 i5 13600KF",
+  "brand": "Intel",
+  "rank": 44,
+  "price": 2600,
+  "url": "https://detail.zol.com.cn/cpu/index1429351.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "cpu",
+  "name": "Intel 酷睿i5 7500",
+  "brand": "Intel",
+  "rank": 45,
+  "price": 1999,
+  "url": "https://detail.zol.com.cn/cpu/index1159124.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "ram",
+  "name": "金百达银爵 16GB（2×8GB）DDR4 3200",
+  "brand": "金百达",
+  "rank": 1,
+  "price": 359,
+  "url": "https://detail.zol.com.cn/memory/index1403967.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "ram",
+  "name": "金士顿叛逆者Renegade 32GB(16G*2) DDR5 6000 灯条RGB白",
+  "brand": "金士顿",
+  "rank": 2,
+  "price": 479,
+  "url": "https://detail.zol.com.cn/memory/index1948453.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "ram",
+  "name": "芝奇皇家戟 EXPO版 DDR5 6000 32GB（2×16GB）银色",
+  "brand": "芝奇",
+  "rank": 3,
+  "price": 1399,
+  "url": "https://detail.zol.com.cn/memory/index2130169.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "ram",
+  "name": "金士顿FURY Beast 32GB（2×16GB）DDR5 6000（KF560C40BBK2-32）",
+  "brand": "金士顿",
+  "rank": 4,
+  "price": 1899,
+  "url": "https://detail.zol.com.cn/memory/index1416323.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "ram",
+  "name": "英睿达16GB DDR5 5600 笔记本内存条",
+  "brand": "英睿达",
+  "rank": 5,
+  "price": 300,
+  "url": "https://detail.zol.com.cn/memory/index1708969.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "ram",
+  "name": "金士顿HyperX Savage 8GB DDR4 2400（HX424C12SB/8）",
+  "brand": "金士顿",
+  "rank": 6,
+  "price": 235,
+  "url": "https://detail.zol.com.cn/memory/index1109479.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "ram",
+  "name": "光威天策 32GB（2×16GB）DDR4 3200",
+  "brand": "光威",
+  "rank": 7,
+  "price": 859,
+  "url": "https://detail.zol.com.cn/memory/index1382784.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "ram",
+  "name": "金百达银爵 32GB（2×16GB）DDR4 3600",
+  "brand": "金百达",
+  "rank": 8,
+  "price": 519,
+  "url": "https://detail.zol.com.cn/memory/index1465801.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "ram",
+  "name": "金士顿骇客神条FURY 16GB（2×8GB）DDR4 3200（HX432C18FB2K2/16）",
+  "brand": "金士顿",
+  "rank": 9,
+  "price": 679,
+  "url": "https://detail.zol.com.cn/memory/index1270273.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "ram",
+  "name": "金百达银爵 32GB（2×16GB）DDR5 6400",
+  "brand": "金百达",
+  "rank": 10,
+  "price": 999,
+  "url": "https://detail.zol.com.cn/memory/index1447494.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "ram",
+  "name": "金士顿16GB DDR5 5600笔记本内存条",
+  "brand": "金士顿",
+  "rank": 11,
+  "price": 429,
+  "url": "https://detail.zol.com.cn/memory/index1972805.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "ram",
+  "name": "芝奇皇家戟 DDR5 7200 32GB（2×16GB）金色",
+  "brand": "芝奇",
+  "rank": 12,
+  "price": 2540,
+  "url": "https://detail.zol.com.cn/memory/index2099557.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "ram",
+  "name": "光威龙武系列 DDR5 6400 32GB(16GB×2) 海力士M-die",
+  "brand": "光威",
+  "rank": 13,
+  "price": 679,
+  "url": "https://detail.zol.com.cn/memory/index1984003.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "ram",
+  "name": "金士顿FURY Beast 32GB DDR5 6000（KF560C40BB-32）",
+  "brand": "金士顿",
+  "rank": 14,
+  "price": 759,
+  "url": "https://detail.zol.com.cn/memory/index1629095.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "ram",
+  "name": "威刚16GB DDR5 5600笔记本内存",
+  "brand": "威刚",
+  "rank": 15,
+  "price": 369,
+  "url": "https://detail.zol.com.cn/memory/index1991153.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "ram",
+  "name": "雷克沙Ares战神之翼 DDR5 6000 32GB(16GB×2) C26 黑色",
+  "brand": "雷克沙",
+  "rank": 16,
+  "price": 999,
+  "url": "https://detail.zol.com.cn/memory/index2116894.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "ram",
+  "name": "金士顿FURY Beast 64GB（2×32GB）DDR5 6000（KF560C40BBK2-64）",
+  "brand": "金士顿",
+  "rank": 17,
+  "price": 1499,
+  "url": "https://detail.zol.com.cn/memory/index1629096.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "ram",
+  "name": "七彩虹8GB DDR4 2666（台式机）",
+  "brand": "七彩虹",
+  "rank": 18,
+  "price": 199,
+  "url": "https://detail.zol.com.cn/memory/index1383143.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "ram",
+  "name": "玖合星舞 16GB（2×8GB）DDR4 3200",
+  "brand": "玖合",
+  "rank": 19,
+  "price": 239,
+  "url": "https://detail.zol.com.cn/memory/index1857400.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "ram",
+  "name": "金百达黑刃 DDR5 6800 64GB(32GBx2)",
+  "brand": "金百达",
+  "rank": 20,
+  "price": 779,
+  "url": "https://detail.zol.com.cn/memory/index1985006.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "ram",
+  "name": "金士顿FURY Beast 16GB DDR5 6000（KF560C40BB-16）",
+  "brand": "金士顿",
+  "rank": 21,
+  "price": 979,
+  "url": "https://detail.zol.com.cn/memory/index1416322.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "ram",
+  "name": "金百达银爵 32GB（2×16GB）DDR5 6000",
+  "brand": "金百达",
+  "rank": 22,
+  "price": 1059,
+  "url": "https://detail.zol.com.cn/memory/index1440043.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "ram",
+  "name": "七彩虹8GB DDR4 3200 8GB",
+  "brand": "七彩虹",
+  "rank": 23,
+  "price": 105,
+  "url": "https://detail.zol.com.cn/memory/index1629092.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "ram",
+  "name": "金士顿骇客神条FURY 16GB DDR4 3200（HX432C18FB/16-SP）",
+  "brand": "金士顿",
+  "rank": 24,
+  "price": 470,
+  "url": "https://detail.zol.com.cn/memory/index1270269.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "ram",
+  "name": "光威天策 16GB（2×8GB）DDR4 3200",
+  "brand": "光威",
+  "rank": 25,
+  "price": 419,
+  "url": "https://detail.zol.com.cn/memory/index1382782.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "ram",
+  "name": "金百达银爵 16GB（2×8GB）DDR5 6000",
+  "brand": "金百达",
+  "rank": 26,
+  "price": 399,
+  "url": "https://detail.zol.com.cn/memory/index1440042.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "ram",
+  "name": "金百达笔记本内存条 DDR5 5600 16GB",
+  "brand": "金百达",
+  "rank": 27,
+  "price": 289,
+  "url": "https://detail.zol.com.cn/memory/index1985892.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "ram",
+  "name": "金士顿FURY Beast 32GB DDR4 3200（KF432C16BB/32）",
+  "brand": "金士顿",
+  "rank": 28,
+  "price": 1079,
+  "url": "https://detail.zol.com.cn/memory/index1380980.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "ram",
+  "name": "金百达黑爵 16GB DDR4 3200",
+  "brand": "金百达",
+  "rank": 29,
+  "price": 429,
+  "url": "https://detail.zol.com.cn/memory/index1327689.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "ram",
+  "name": "金百达银爵 8G DDR4 3600",
+  "brand": "金百达",
+  "rank": 30,
+  "price": 145,
+  "url": "https://detail.zol.com.cn/memory/index1465798.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "ram",
+  "name": "Gloway（光威）龙武系列 DDR5 6400 32GB（16GB×2）镁光颗粒",
+  "brand": "光威",
+  "rank": 31,
+  "price": 599,
+  "url": "https://detail.zol.com.cn/memory/index2099485.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "ram",
+  "name": "联想16GB DDR4 3200（笔记本）",
+  "brand": "联想",
+  "rank": 32,
+  "price": 549,
+  "url": "https://detail.zol.com.cn/memory/index1332754.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "ram",
+  "name": "芝奇皇家戟 DDR5 6400 64GB（2×32GB）银色",
+  "brand": "芝奇",
+  "rank": 33,
+  "price": 2059,
+  "url": "https://detail.zol.com.cn/memory/index2099550.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "ram",
+  "name": "金百达银爵 64GB（2×32GB）DDR5 6000",
+  "brand": "金百达",
+  "rank": 34,
+  "price": 2199,
+  "url": "https://detail.zol.com.cn/memory/index1440044.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "ram",
+  "name": "英睿达16GB DDR5 5600 台式机内存条",
+  "brand": "英睿达",
+  "rank": 35,
+  "price": 299,
+  "url": "https://detail.zol.com.cn/memory/index1857413.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "ram",
+  "name": "金士顿16GB DDR4 3200（KVR32N22D8/16）",
+  "brand": "金士顿",
+  "rank": 36,
+  "price": 639,
+  "url": "https://detail.zol.com.cn/memory/index1336582.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "ram",
+  "name": "金士顿叛逆者Renegade 16GB DDR5 6000 灯条RGB白",
+  "brand": "金士顿",
+  "rank": 37,
+  "price": 479,
+  "url": "https://detail.zol.com.cn/memory/index1948452.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "ram",
+  "name": "威刚万紫千红 16GB（2×8GB）DDR4 3200",
+  "brand": "威刚",
+  "rank": 38,
+  "price": 599,
+  "url": "https://detail.zol.com.cn/memory/index1373453.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "ram",
+  "name": "阿斯加特瓦尔基里女武神二代 DDR5 6000 C30 32GB（2×16GB）",
+  "brand": "瓦尔基里",
+  "rank": 39,
+  "price": 779,
+  "url": "https://detail.zol.com.cn/memory/index2099472.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "ram",
+  "name": "金士顿FURY Beast 16GB DDR5 6000 白色款",
+  "brand": "金士顿",
+  "rank": 40,
+  "price": 399,
+  "url": "https://detail.zol.com.cn/memory/index1788672.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "ram",
+  "name": "金百达银爵 16GB DDR4 3600",
+  "brand": "金百达",
+  "rank": 41,
+  "price": 269,
+  "url": "https://detail.zol.com.cn/memory/index1465799.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "ram",
+  "name": "金士顿16GB DDR4 2666（KVR26N19D8/16）",
+  "brand": "金士顿",
+  "rank": 42,
+  "price": 609,
+  "url": "https://detail.zol.com.cn/memory/index1177299.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "ram",
+  "name": "阿斯加特金伦加 TUF联名款 32GB（2×16GB）DDR4 3200",
+  "brand": "阿斯加特金伦加",
+  "rank": 43,
+  "price": 429,
+  "url": "https://detail.zol.com.cn/memory/index1610772.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "ram",
+  "name": "金百达星刃 DDR5 6000 32GB(16GBx2)",
+  "brand": "金百达",
+  "rank": 44,
+  "price": 799,
+  "url": "https://detail.zol.com.cn/memory/index1985000.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "ram",
+  "name": "芝奇皇家戟 256GB（8×32GB）DDR4 3600（F4-3600C18Q2-256GTRS）",
+  "brand": "芝奇",
+  "rank": 45,
+  "price": 13999,
+  "url": "https://detail.zol.com.cn/memory/index1333495.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "ram",
+  "name": "海盗船复仇者LPX 32GB DDR4 3200（CM4X32GC3200C16K2E-CN）",
+  "brand": "海盗船复仇者LP",
+  "rank": 46,
+  "price": 910,
+  "url": "https://detail.zol.com.cn/memory/index1380238.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "ram",
+  "name": "金士顿4GB DDR3 1600（KVR16N11S8/4）",
+  "brand": "金士顿",
+  "rank": 47,
+  "price": 229,
+  "url": "https://detail.zol.com.cn/memory/index1137181.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "ram",
+  "name": "金士顿8GB DDR3 1600（KVR16N11/8）",
+  "brand": "金士顿",
+  "rank": 48,
+  "price": 319,
+  "url": "https://detail.zol.com.cn/memory/index328918.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "ram",
+  "name": "英睿达32GB DDR5 5600 笔记本内存条",
+  "brand": "英睿达",
+  "rank": 49,
+  "price": 599,
+  "url": "https://detail.zol.com.cn/memory/index1857393.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "ram",
+  "name": "芝奇幻锋戟 32GB（2×16GB）DDR5 6000",
+  "brand": "芝奇",
+  "rank": 50,
+  "price": 899,
+  "url": "https://detail.zol.com.cn/memory/index1395770.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "psu",
+  "name": "航嘉WD750K全模组 新版",
+  "brand": "航嘉",
+  "rank": 1,
+  "price": 479,
+  "url": "https://detail.zol.com.cn/power/index1999767.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "psu",
+  "name": "长城G7 GW-ATX750BL",
+  "brand": "长城",
+  "rank": 2,
+  "price": 699,
+  "url": "https://detail.zol.com.cn/power/index1261595.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "psu",
+  "name": "振华LEADEX III HG 750W",
+  "brand": "振华",
+  "rank": 3,
+  "price": 699,
+  "url": "https://detail.zol.com.cn/power/index1342457.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "psu",
+  "name": "鑫谷全模750",
+  "brand": "鑫谷",
+  "rank": 4,
+  "price": 299,
+  "url": "https://detail.zol.com.cn/power/index1265387.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "psu",
+  "name": "海韵FOCUS GX-850",
+  "brand": "海韵",
+  "rank": 5,
+  "price": 1079,
+  "url": "https://detail.zol.com.cn/power/index1379628.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "psu",
+  "name": "华硕ROG-LOKI-850P-SFX-GAMING",
+  "brand": "华硕",
+  "rank": 6,
+  "price": 549,
+  "url": "https://detail.zol.com.cn/power/index1911547.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "psu",
+  "name": "鑫谷GM750W",
+  "brand": "鑫谷",
+  "rank": 7,
+  "price": 559,
+  "url": "https://detail.zol.com.cn/power/index1465843.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "psu",
+  "name": "海韵FOCUS GX-750",
+  "brand": "海韵",
+  "rank": 8,
+  "price": 919,
+  "url": "https://detail.zol.com.cn/power/index1379618.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "psu",
+  "name": "长城X7 黑色",
+  "brand": "长城",
+  "rank": 9,
+  "price": 599,
+  "url": "https://detail.zol.com.cn/power/index1629088.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "psu",
+  "name": "航嘉WD650K(ATX3.1)",
+  "brand": "航嘉",
+  "rank": 10,
+  "price": 499,
+  "url": "https://detail.zol.com.cn/power/index2109055.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "psu",
+  "name": "华硕ROG STRIX 白金雷鹰 1200W",
+  "brand": "华硕",
+  "rank": 11,
+  "price": 1799,
+  "url": "https://detail.zol.com.cn/power/index2119730.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "psu",
+  "name": "航嘉WD650K",
+  "brand": "航嘉",
+  "rank": 12,
+  "price": 499,
+  "url": "https://detail.zol.com.cn/power/index1319776.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "psu",
+  "name": "航嘉WD850K全模组",
+  "brand": "航嘉",
+  "rank": 13,
+  "price": 799,
+  "url": "https://detail.zol.com.cn/power/index1431045.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "psu",
+  "name": "海韵vertex gx-1200 【新品】vertex峰睿1200w/atx3.0",
+  "brand": "海韵",
+  "rank": 14,
+  "price": 1799,
+  "url": "https://detail.zol.com.cn/power/index1462748.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "psu",
+  "name": "长城HOPE-6000DS",
+  "brand": "长城",
+  "rank": 15,
+  "price": 259,
+  "url": "https://detail.zol.com.cn/power/index352863.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "psu",
+  "name": "航嘉WD600K",
+  "brand": "航嘉",
+  "rank": 16,
+  "price": 379,
+  "url": "https://detail.zol.com.cn/power/index1228004.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "psu",
+  "name": "华硕PRIME 750W 金牌",
+  "brand": "华硕",
+  "rank": 17,
+  "price": 799,
+  "url": "https://detail.zol.com.cn/power/index2124273.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "psu",
+  "name": "Tt 钢影 TOUGHPOWER SFX 650W",
+  "brand": "Tt",
+  "rank": 18,
+  "price": 699,
+  "url": "https://detail.zol.com.cn/power/index1386025.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "psu",
+  "name": "航嘉WD500K",
+  "brand": "航嘉",
+  "rank": 19,
+  "price": 299,
+  "url": "https://detail.zol.com.cn/power/index1208867.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "psu",
+  "name": "长城X7 白色",
+  "brand": "长城",
+  "rank": 20,
+  "price": 629,
+  "url": "https://detail.zol.com.cn/power/index1629089.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "psu",
+  "name": "Tt 钢影 Toughpower SFX ATX3.0 850W",
+  "brand": "Tt",
+  "rank": 21,
+  "price": 1399,
+  "url": "https://detail.zol.com.cn/power/index1473881.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "psu",
+  "name": "航嘉WD650Evo炫金战神",
+  "brand": "航嘉",
+  "rank": 22,
+  "price": 339,
+  "url": "https://detail.zol.com.cn/power/index2115394.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "psu",
+  "name": "航嘉重火力AX850P",
+  "brand": "航嘉",
+  "rank": 23,
+  "price": 899,
+  "url": "https://detail.zol.com.cn/power/index2122910.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "psu",
+  "name": "长城X6",
+  "brand": "长城",
+  "rank": 24,
+  "price": 449,
+  "url": "https://detail.zol.com.cn/power/index1899919.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "psu",
+  "name": "海盗船AX1600i",
+  "brand": "海盗船AX",
+  "rank": 25,
+  "price": 3449,
+  "url": "https://detail.zol.com.cn/power/index1229188.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "psu",
+  "name": "长城金牌巨龙GW-EPS1000DA(90+)",
+  "brand": "长城",
+  "rank": 26,
+  "price": 899,
+  "url": "https://detail.zol.com.cn/power/index299190.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "psu",
+  "name": "海韵FOCUS GX-1000",
+  "brand": "海韵",
+  "rank": 27,
+  "price": 1299,
+  "url": "https://detail.zol.com.cn/power/index1379640.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "psu",
+  "name": "Tt 斗龙 850W",
+  "brand": "Tt",
+  "rank": 28,
+  "price": 399,
+  "url": "https://detail.zol.com.cn/power/index2156635.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "psu",
+  "name": "航嘉GX850全模组",
+  "brand": "航嘉",
+  "rank": 29,
+  "price": 564,
+  "url": "https://detail.zol.com.cn/power/index2119720.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "psu",
+  "name": "航嘉WD750K全模组",
+  "brand": "航嘉",
+  "rank": 30,
+  "price": 659,
+  "url": "https://detail.zol.com.cn/power/index1403112.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "psu",
+  "name": "长城X8 黑色",
+  "brand": "长城",
+  "rank": 31,
+  "price": 669,
+  "url": "https://detail.zol.com.cn/power/index1629090.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "psu",
+  "name": "长城G6 GW-ATX650BL",
+  "brand": "长城",
+  "rank": 32,
+  "price": 599,
+  "url": "https://detail.zol.com.cn/power/index1261593.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "psu",
+  "name": "振华LEADEX VII 1200W",
+  "brand": "振华",
+  "rank": 33,
+  "price": 1799,
+  "url": "https://detail.zol.com.cn/power/index1980369.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "psu",
+  "name": "金河田白金牌A+850W",
+  "brand": "金河田",
+  "rank": 34,
+  "price": 599,
+  "url": "https://detail.zol.com.cn/power/index1914234.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "psu",
+  "name": "长城金牌巨龙GW-6800(90+)",
+  "brand": "长城",
+  "rank": 35,
+  "price": 449,
+  "url": "https://detail.zol.com.cn/power/index391971.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "psu",
+  "name": "航嘉GX750全模组",
+  "brand": "航嘉",
+  "rank": 36,
+  "price": 799,
+  "url": "https://detail.zol.com.cn/power/index2109052.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "psu",
+  "name": "长城金牌巨龙GW-EPS1250DA(90+)",
+  "brand": "长城",
+  "rank": 37,
+  "price": 999,
+  "url": "https://detail.zol.com.cn/power/index299158.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "psu",
+  "name": "长城机电P7 金牌",
+  "brand": "长城",
+  "rank": 38,
+  "price": 326,
+  "url": "https://detail.zol.com.cn/power/index2116692.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "psu",
+  "name": "航嘉WD750Evo炫金战神",
+  "brand": "航嘉",
+  "rank": 39,
+  "price": 439,
+  "url": "https://detail.zol.com.cn/power/index2115398.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "psu",
+  "name": "长城巨龙1650W",
+  "brand": "长城",
+  "rank": 40,
+  "price": 999,
+  "url": "https://detail.zol.com.cn/power/index1913259.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "psu",
+  "name": "海韵SPX750",
+  "brand": "海韵",
+  "rank": 41,
+  "price": 149,
+  "url": "https://detail.zol.com.cn/power/index1907458.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "psu",
+  "name": "长城HOPE-5500ZK",
+  "brand": "长城",
+  "rank": 42,
+  "price": 239,
+  "url": "https://detail.zol.com.cn/power/index365549.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "psu",
+  "name": "先马金牌750W",
+  "brand": "先马",
+  "rank": 43,
+  "price": 440,
+  "url": "https://detail.zol.com.cn/power/index385267.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "psu",
+  "name": "海韵FOCUS v5 GX 850W",
+  "brand": "海韵",
+  "rank": 44,
+  "price": 1199,
+  "url": "https://detail.zol.com.cn/power/index2164677.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "psu",
+  "name": "长城稳定王GW-4000AD",
+  "brand": "长城",
+  "rank": 45,
+  "price": 169,
+  "url": "https://detail.zol.com.cn/power/index1913362.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "psu",
+  "name": "长城V8",
+  "brand": "长城",
+  "rank": 46,
+  "price": 699,
+  "url": "https://detail.zol.com.cn/power/index1899944.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "psu",
+  "name": "长城HOPE-7000DS",
+  "brand": "长城",
+  "rank": 47,
+  "price": 309,
+  "url": "https://detail.zol.com.cn/power/index390838.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "psu",
+  "name": "爱国者EP650",
+  "brand": "爱国者",
+  "rank": 48,
+  "price": 259,
+  "url": "https://detail.zol.com.cn/power/index1902016.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "psu",
+  "name": "航嘉WD650K 全模组",
+  "brand": "航嘉",
+  "rank": 49,
+  "price": 499,
+  "url": "https://detail.zol.com.cn/power/index1396426.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "psu",
+  "name": "威刚魔核SG750G",
+  "brand": "威刚",
+  "rank": 50,
+  "price": 514,
+  "url": "https://detail.zol.com.cn/power/index2133332.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "storage",
+  "name": "致态TiPlus7100（1TB）",
+  "brand": "致态",
+  "rank": 1,
+  "price": 529,
+  "url": "https://detail.zol.com.cn/solid_state_drive/index1432187.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "storage",
+  "name": "三星990 PRO NVMe M.2（2TB）",
+  "brand": "三星",
+  "rank": 2,
+  "price": 1119,
+  "url": "https://detail.zol.com.cn/solid_state_drive/index1425886.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "storage",
+  "name": "西部数据SN7100（1TB）",
+  "brand": "西部数据",
+  "rank": 3,
+  "price": 489,
+  "url": "https://detail.zol.com.cn/solid_state_drive/index2122758.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "storage",
+  "name": "梵想S500 PRO（2TB）",
+  "brand": "梵想",
+  "rank": 4,
+  "price": 699,
+  "url": "https://detail.zol.com.cn/solid_state_drive/index1448156.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "storage",
+  "name": "铠侠EXCERIA G2（1TB）",
+  "brand": "铠侠",
+  "rank": 5,
+  "price": 429,
+  "url": "https://detail.zol.com.cn/solid_state_drive/index1380785.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "storage",
+  "name": "金士顿NV3（1TB）",
+  "brand": "金士顿",
+  "rank": 6,
+  "price": 449,
+  "url": "https://detail.zol.com.cn/solid_state_drive/index2104247.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "storage",
+  "name": "致态TiPlus7100（2TB）",
+  "brand": "致态",
+  "rank": 7,
+  "price": 899,
+  "url": "https://detail.zol.com.cn/solid_state_drive/index1432188.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "storage",
+  "name": "致态TiPlus7100（512GB）",
+  "brand": "致态",
+  "rank": 8,
+  "price": 359,
+  "url": "https://detail.zol.com.cn/solid_state_drive/index1432186.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "storage",
+  "name": "三星9100 PRO 1TB",
+  "brand": "三星",
+  "rank": 9,
+  "price": 1099,
+  "url": "https://detail.zol.com.cn/solid_state_drive/index2125794.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "storage",
+  "name": "西部数据WD_BLACK SN850X 1TB",
+  "brand": "西部数据",
+  "rank": 10,
+  "price": 659,
+  "url": "https://detail.zol.com.cn/solid_state_drive/index1427476.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "storage",
+  "name": "金士顿KC3000（1TB）",
+  "brand": "金士顿",
+  "rank": 11,
+  "price": 759,
+  "url": "https://detail.zol.com.cn/solid_state_drive/index1403069.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "storage",
+  "name": "雷克沙ARES（1TB）",
+  "brand": "雷克沙",
+  "rank": 12,
+  "price": 449,
+  "url": "https://detail.zol.com.cn/solid_state_drive/index1508832.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "storage",
+  "name": "三星9100 PRO 2TB",
+  "brand": "三星",
+  "rank": 13,
+  "price": 1799,
+  "url": "https://detail.zol.com.cn/solid_state_drive/index2125795.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "storage",
+  "name": "致态TiPlus5000（1TB）",
+  "brand": "致态",
+  "rank": 14,
+  "price": 739,
+  "url": "https://detail.zol.com.cn/solid_state_drive/index1403186.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "storage",
+  "name": "三星990 PRO NVMe M.2（1TB）",
+  "brand": "三星",
+  "rank": 15,
+  "price": 1099,
+  "url": "https://detail.zol.com.cn/solid_state_drive/index1425885.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "storage",
+  "name": "三星980 PRO NVMe M.2（1TB）",
+  "brand": "三星",
+  "rank": 16,
+  "price": 1299,
+  "url": "https://detail.zol.com.cn/solid_state_drive/index1308473.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "storage",
+  "name": "长江存储·致态Ti600 1TB",
+  "brand": "致态",
+  "rank": 17,
+  "price": 459,
+  "url": "https://detail.zol.com.cn/solid_state_drive/index1918448.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "storage",
+  "name": "致态TiPlus9100（1TB）",
+  "brand": "致态",
+  "rank": 18,
+  "price": 1259,
+  "url": "https://detail.zol.com.cn/solid_state_drive/index2168763.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "storage",
+  "name": "金士顿NV3 （500GB）",
+  "brand": "金士顿",
+  "rank": 19,
+  "price": 319,
+  "url": "https://detail.zol.com.cn/solid_state_drive/index2104246.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "storage",
+  "name": "致态TiPro7000（1TB）",
+  "brand": "致态",
+  "rank": 20,
+  "price": 559,
+  "url": "https://detail.zol.com.cn/solid_state_drive/index1396337.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "storage",
+  "name": "致态TiPro9000（1TB）",
+  "brand": "致态",
+  "rank": 21,
+  "price": 999,
+  "url": "https://detail.zol.com.cn/solid_state_drive/index2117180.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "storage",
+  "name": "三星9100 PRO 4TB",
+  "brand": "三星",
+  "rank": 22,
+  "price": 3299,
+  "url": "https://detail.zol.com.cn/solid_state_drive/index2125796.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "storage",
+  "name": "致态TiPlus7100（4TB）",
+  "brand": "致态",
+  "rank": 23,
+  "price": 1799,
+  "url": "https://detail.zol.com.cn/solid_state_drive/index1966753.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "storage",
+  "name": "梵想S500 PRO（256GB）",
+  "brand": "梵想",
+  "rank": 24,
+  "price": 189,
+  "url": "https://detail.zol.com.cn/solid_state_drive/index1428044.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "storage",
+  "name": "梵想S790（1TB）",
+  "brand": "梵想",
+  "rank": 25,
+  "price": 499,
+  "url": "https://detail.zol.com.cn/solid_state_drive/index1735282.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "storage",
+  "name": "致态TiPlus7100s（1TB）",
+  "brand": "致态",
+  "rank": 26,
+  "price": 659,
+  "url": "https://detail.zol.com.cn/solid_state_drive/index2147374.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "storage",
+  "name": "金士顿KC3000（2TB）",
+  "brand": "金士顿",
+  "rank": 27,
+  "price": 1569,
+  "url": "https://detail.zol.com.cn/solid_state_drive/index1427698.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "storage",
+  "name": "铠侠EXCERIA PRO （2TB）",
+  "brand": "铠侠",
+  "rank": 28,
+  "price": 2459,
+  "url": "https://detail.zol.com.cn/solid_state_drive/index1395928.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "storage",
+  "name": "金士顿A400（240GB）",
+  "brand": "金士顿",
+  "rank": 29,
+  "price": 229,
+  "url": "https://detail.zol.com.cn/solid_state_drive/index1164112.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "storage",
+  "name": "三星870 EVO SATA III（2TB）",
+  "brand": "三星",
+  "rank": 30,
+  "price": 2199,
+  "url": "https://detail.zol.com.cn/solid_state_drive/index1356761.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "storage",
+  "name": "宏碁 N8000 1TB",
+  "brand": "宏碁",
+  "rank": 31,
+  "price": 1399,
+  "url": "https://detail.zol.com.cn/solid_state_drive/index2159563.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "storage",
+  "name": "长江存储·致态Ti600 500GB",
+  "brand": "致态",
+  "rank": 32,
+  "price": 339,
+  "url": "https://detail.zol.com.cn/solid_state_drive/index1918447.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "storage",
+  "name": "闪迪Optimus GX PRO 8100 M.2（1TB）",
+  "brand": "闪迪Optimu",
+  "rank": 33,
+  "price": 2499,
+  "url": "https://detail.zol.com.cn/solid_state_drive/index2167443.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "storage",
+  "name": "三星980 PRO NVMe M.2（250GB）",
+  "brand": "三星",
+  "rank": 34,
+  "price": 299,
+  "url": "https://detail.zol.com.cn/solid_state_drive/index1308467.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "storage",
+  "name": "长城GW3300（256GB）",
+  "brand": "长城",
+  "rank": 35,
+  "price": 107,
+  "url": "https://detail.zol.com.cn/solid_state_drive/index1857382.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "storage",
+  "name": "铠侠EXCERIA PRO （1TB）",
+  "brand": "铠侠",
+  "rank": 36,
+  "price": 1329,
+  "url": "https://detail.zol.com.cn/solid_state_drive/index1380777.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "storage",
+  "name": "西部数据SN7100（2TB）",
+  "brand": "西部数据",
+  "rank": 37,
+  "price": 899,
+  "url": "https://detail.zol.com.cn/solid_state_drive/index2122759.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "storage",
+  "name": "三星990 EVO Plus(2TB)",
+  "brand": "三星",
+  "rank": 38,
+  "price": 898,
+  "url": "https://detail.zol.com.cn/solid_state_drive/index2112239.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "storage",
+  "name": "铠侠TC10（960GB）",
+  "brand": "铠侠",
+  "rank": 39,
+  "price": 719,
+  "url": "https://detail.zol.com.cn/solid_state_drive/index1322351.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "storage",
+  "name": "Colorful CN600（512GB）",
+  "brand": "Colorful",
+  "rank": 40,
+  "price": 399,
+  "url": "https://detail.zol.com.cn/solid_state_drive/index1297005.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "storage",
+  "name": "Colorful CN600（256GB）",
+  "brand": "Colorful",
+  "rank": 41,
+  "price": 229,
+  "url": "https://detail.zol.com.cn/solid_state_drive/index1279311.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "storage",
+  "name": "三星990 PRO NVMe M.2（4TB）",
+  "brand": "三星",
+  "rank": 42,
+  "price": 2299,
+  "url": "https://detail.zol.com.cn/solid_state_drive/index1425887.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "storage",
+  "name": "三星870 QVO（1TB）",
+  "brand": "三星",
+  "rank": 43,
+  "price": 679,
+  "url": "https://detail.zol.com.cn/solid_state_drive/index1329943.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "storage",
+  "name": "三星PM981a PCIE NVME（256GB）",
+  "brand": "三星",
+  "rank": 44,
+  "price": 339,
+  "url": "https://detail.zol.com.cn/solid_state_drive/index1356780.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "storage",
+  "name": "西部数据SN3000（1TB）",
+  "brand": "西部数据",
+  "rank": 45,
+  "price": 419,
+  "url": "https://detail.zol.com.cn/solid_state_drive/index2122754.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "storage",
+  "name": "西部数据SN7100（500GB）",
+  "brand": "西部数据",
+  "rank": 46,
+  "price": 459,
+  "url": "https://detail.zol.com.cn/solid_state_drive/index2122757.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "storage",
+  "name": "致态TiPro9000（2TB）",
+  "brand": "致态",
+  "rank": 47,
+  "price": 1649,
+  "url": "https://detail.zol.com.cn/solid_state_drive/index2117181.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "storage",
+  "name": "三星990 EVO Plus(1TB)",
+  "brand": "三星",
+  "rank": 48,
+  "price": 498,
+  "url": "https://detail.zol.com.cn/solid_state_drive/index2112238.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "storage",
+  "name": "Acer宏碁 掠夺者 GM7 1TB",
+  "brand": "Acer宏碁",
+  "rank": 49,
+  "price": 429,
+  "url": "https://detail.zol.com.cn/solid_state_drive/index1977299.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "case",
+  "name": "爱国者YOGO M2",
+  "brand": "爱国者",
+  "rank": 1,
+  "price": 169,
+  "url": "https://detail.zol.com.cn/case/index1268457.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "case",
+  "name": "联力L216",
+  "brand": "联力",
+  "rank": 2,
+  "price": 589,
+  "url": "https://detail.zol.com.cn/case/index1955966.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "case",
+  "name": "先马趣造2",
+  "brand": "先马",
+  "rank": 3,
+  "price": 364,
+  "url": "https://detail.zol.com.cn/case/index1948017.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "case",
+  "name": "乔思伯C6 ITX",
+  "brand": "乔思伯",
+  "rank": 4,
+  "price": 209,
+  "url": "https://detail.zol.com.cn/case/index2034336.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "case",
+  "name": "航嘉S960暴风雪X 全景版 黑色",
+  "brand": "航嘉",
+  "rank": 5,
+  "price": 219,
+  "url": "https://detail.zol.com.cn/case/index1841482.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "case",
+  "name": "金河田预见 海景房 Mini1 plus",
+  "brand": "金河田",
+  "rank": 6,
+  "price": 199,
+  "url": "https://detail.zol.com.cn/case/index1948579.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "case",
+  "name": "联力包豪斯O11D EVO（白色）",
+  "brand": "联力",
+  "rank": 7,
+  "price": 1049,
+  "url": "https://detail.zol.com.cn/case/index1466488.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "case",
+  "name": "航嘉S920暴风雪（白）",
+  "brand": "航嘉",
+  "rank": 8,
+  "price": 359,
+  "url": "https://detail.zol.com.cn/case/index1425871.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "case",
+  "name": "乔思伯X400",
+  "brand": "乔思伯",
+  "rank": 9,
+  "price": 599,
+  "url": "https://detail.zol.com.cn/case/index2150533.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "case",
+  "name": "先马平头哥M2",
+  "brand": "先马",
+  "rank": 10,
+  "price": 129,
+  "url": "https://detail.zol.com.cn/case/index1389602.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "case",
+  "name": "爱国者星璨 岚",
+  "brand": "爱国者",
+  "rank": 11,
+  "price": 359,
+  "url": "https://detail.zol.com.cn/case/index1947816.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "case",
+  "name": "富善能守望先锋",
+  "brand": "富善能守望先锋",
+  "rank": 12,
+  "price": 149,
+  "url": "https://detail.zol.com.cn/case/index1276883.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "case",
+  "name": "Phanteks追风者P500A",
+  "brand": "Phanteks",
+  "rank": 13,
+  "price": 599,
+  "url": "https://detail.zol.com.cn/case/index1358420.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "case",
+  "name": "爱国者炫影 G10",
+  "brand": "爱国者",
+  "rank": 14,
+  "price": 214,
+  "url": "https://detail.zol.com.cn/case/index2161177.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "case",
+  "name": "动力火车未知玩家P40",
+  "brand": "动力火车未知玩家",
+  "rank": 15,
+  "price": 204,
+  "url": "https://detail.zol.com.cn/case/index2125072.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "case",
+  "name": "瓦尔基里VK03",
+  "brand": "瓦尔基里",
+  "rank": 16,
+  "price": 439,
+  "url": "https://detail.zol.com.cn/case/index2090335.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "case",
+  "name": "华硕海王星 标准",
+  "brand": "华硕",
+  "rank": 17,
+  "price": 399,
+  "url": "https://detail.zol.com.cn/case/index2118284.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "case",
+  "name": "航嘉S900沙尘暴",
+  "brand": "航嘉",
+  "rank": 18,
+  "price": 129,
+  "url": "https://detail.zol.com.cn/case/index1999765.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "case",
+  "name": "航嘉GX580H（黑色）",
+  "brand": "航嘉",
+  "rank": 19,
+  "price": 199,
+  "url": "https://detail.zol.com.cn/case/index1258623.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "case",
+  "name": "乔思伯Z20",
+  "brand": "乔思伯",
+  "rank": 20,
+  "price": 399,
+  "url": "https://detail.zol.com.cn/case/index1970858.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "case",
+  "name": "航嘉MVP Awaken 觉醒",
+  "brand": "航嘉",
+  "rank": 21,
+  "price": 399,
+  "url": "https://detail.zol.com.cn/case/index1213515.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "case",
+  "name": "航嘉GX780R 魔戒",
+  "brand": "航嘉",
+  "rank": 22,
+  "price": 299,
+  "url": "https://detail.zol.com.cn/case/index1392274.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "case",
+  "name": "航嘉G63战戟",
+  "brand": "航嘉",
+  "rank": 23,
+  "price": 184,
+  "url": "https://detail.zol.com.cn/case/index2109051.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "case",
+  "name": "爱国者星璨 小岚",
+  "brand": "爱国者",
+  "rank": 24,
+  "price": 299,
+  "url": "https://detail.zol.com.cn/case/index1935497.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "case",
+  "name": "动力火车未知玩家X100 USB3.0版",
+  "brand": "动力火车未知玩家",
+  "rank": 25,
+  "price": 162,
+  "url": "https://detail.zol.com.cn/case/index1980881.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "case",
+  "name": "华硕ROG GR701 创世神",
+  "brand": "华硕",
+  "rank": 26,
+  "price": 3299,
+  "url": "https://detail.zol.com.cn/case/index1466473.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "case",
+  "name": "华硕TUF GAMING GT502",
+  "brand": "华硕",
+  "rank": 27,
+  "price": 1049,
+  "url": "https://detail.zol.com.cn/case/index1432961.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "case",
+  "name": "骨伽乘风MX600",
+  "brand": "骨伽乘风MX",
+  "rank": 28,
+  "price": 524,
+  "url": "https://detail.zol.com.cn/case/index1955915.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "case",
+  "name": "SAMA（先马）光之神mini 机箱",
+  "brand": "先马",
+  "rank": 29,
+  "price": 124,
+  "url": "https://detail.zol.com.cn/case/index1948359.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "case",
+  "name": "乔思伯U3",
+  "brand": "乔思伯",
+  "rank": 30,
+  "price": 359,
+  "url": "https://detail.zol.com.cn/case/index377901.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "case",
+  "name": "微星PAG PANO M120L 碉堡",
+  "brand": "微星",
+  "rank": 31,
+  "price": 209,
+  "url": "https://detail.zol.com.cn/case/index2166582.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "case",
+  "name": "酷冷至尊HAF II 500",
+  "brand": "酷冷至尊HAF",
+  "rank": 32,
+  "price": 1099,
+  "url": "https://detail.zol.com.cn/case/index2173465.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "case",
+  "name": "华硕ROG GR801幻世神 曲面豪华版",
+  "brand": "华硕",
+  "rank": 33,
+  "price": 2349,
+  "url": "https://detail.zol.com.cn/case/index2170761.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "case",
+  "name": "联力包豪斯-O11",
+  "brand": "联力",
+  "rank": 34,
+  "price": 799,
+  "url": "https://detail.zol.com.cn/case/index1277230.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "case",
+  "name": "先马朱雀air",
+  "brand": "先马",
+  "rank": 35,
+  "price": 179,
+  "url": "https://detail.zol.com.cn/case/index1389598.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "case",
+  "name": "瓦尔基里VK03-M",
+  "brand": "瓦尔基里",
+  "rank": 36,
+  "price": 339,
+  "url": "https://detail.zol.com.cn/case/index2115692.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "case",
+  "name": "航嘉GX750A掠夺者",
+  "brand": "航嘉",
+  "rank": 37,
+  "price": 189,
+  "url": "https://detail.zol.com.cn/case/index1999756.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "case",
+  "name": "先马黑洞",
+  "brand": "先马",
+  "rank": 38,
+  "price": 299,
+  "url": "https://detail.zol.com.cn/case/index1099796.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "case",
+  "name": "华硕ProArt PA602",
+  "brand": "华硕",
+  "rank": 39,
+  "price": 1499,
+  "url": "https://detail.zol.com.cn/case/index1935499.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "case",
+  "name": "航嘉暗影猎手5",
+  "brand": "航嘉",
+  "rank": 40,
+  "price": 85,
+  "url": "https://detail.zol.com.cn/case/index1358387.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "case",
+  "name": "ICE（玩嘉）绝尘玩家",
+  "brand": "ICE",
+  "rank": 41,
+  "price": 154,
+  "url": "https://detail.zol.com.cn/case/index1949786.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "case",
+  "name": "玩嘉孤勇者",
+  "brand": "玩嘉孤勇者",
+  "rank": 42,
+  "price": 249,
+  "url": "https://detail.zol.com.cn/case/index1490098.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "case",
+  "name": "巧美QM-Z36-ITX12D",
+  "brand": "巧美QM",
+  "rank": 43,
+  "price": 69,
+  "url": "https://detail.zol.com.cn/case/index2150534.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "case",
+  "name": "玩嘉孤勇者MINI",
+  "brand": "玩嘉孤勇者MIN",
+  "rank": 44,
+  "price": 184,
+  "url": "https://detail.zol.com.cn/case/index1950085.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "case",
+  "name": "航嘉S960V2暴风雪X",
+  "brand": "航嘉",
+  "rank": 45,
+  "price": 184,
+  "url": "https://detail.zol.com.cn/case/index2155184.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "case",
+  "name": "爱国者YOGO T21",
+  "brand": "爱国者",
+  "rank": 46,
+  "price": 139,
+  "url": "https://detail.zol.com.cn/case/index1935586.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "case",
+  "name": "动力火车未知玩家M1",
+  "brand": "动力火车未知玩家",
+  "rank": 47,
+  "price": 134,
+  "url": "https://detail.zol.com.cn/case/index2138749.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "case",
+  "name": "酷冷至尊HAF 500",
+  "brand": "酷冷至尊HAF",
+  "rank": 48,
+  "price": 724,
+  "url": "https://detail.zol.com.cn/case/index1958481.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "case",
+  "name": "爱国者星璨 辰",
+  "brand": "爱国者",
+  "rank": 49,
+  "price": 449,
+  "url": "https://detail.zol.com.cn/case/index2157711.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "case",
+  "name": "航嘉S980龙卷风EVO战神",
+  "brand": "航嘉",
+  "rank": 50,
+  "price": 339,
+  "url": "https://detail.zol.com.cn/case/index2115325.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "display",
+  "name": "HKC 神盾25Q380",
+  "brand": "HKC",
+  "rank": 1,
+  "price": 2099,
+  "url": "https://detail.zol.com.cn/lcd/index2166973.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "display",
+  "name": "三星S27FG902XC",
+  "brand": "三星",
+  "rank": 2,
+  "price": 15999,
+  "url": "https://detail.zol.com.cn/lcd/index2148072.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "display",
+  "name": "HKC 猎鹰25Q300A",
+  "brand": "HKC",
+  "rank": 3,
+  "price": 1443,
+  "url": "https://detail.zol.com.cn/lcd/index2175553.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "display",
+  "name": "ANTGAMER ANT253PQ Max",
+  "brand": "ANTGAMER",
+  "rank": 4,
+  "price": 2899,
+  "url": "https://detail.zol.com.cn/lcd/index2179381.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "display",
+  "name": "AOC Q27G40E",
+  "brand": "AOC",
+  "rank": 5,
+  "price": 1099,
+  "url": "https://detail.zol.com.cn/lcd/index2111068.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "display",
+  "name": "AOC AGON AG277QSD",
+  "brand": "AOC",
+  "rank": 6,
+  "price": 3999,
+  "url": "https://detail.zol.com.cn/lcd/index2177553.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "display",
+  "name": "AOC 27B30H",
+  "brand": "AOC",
+  "rank": 7,
+  "price": 699,
+  "url": "https://detail.zol.com.cn/lcd/index2097577.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "display",
+  "name": "HKC T3252U",
+  "brand": "HKC",
+  "rank": 8,
+  "price": 1399,
+  "url": "https://detail.zol.com.cn/lcd/index1392745.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "display",
+  "name": "AOC Q27G4SL/WS",
+  "brand": "AOC",
+  "rank": 9,
+  "price": 1599,
+  "url": "https://detail.zol.com.cn/lcd/index2129694.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "display",
+  "name": "华为MateView SE（标准支架版）",
+  "brand": "华为",
+  "rank": 10,
+  "price": 699,
+  "url": "https://detail.zol.com.cn/lcd/index1410323.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "display",
+  "name": "戴尔P2419H",
+  "brand": "戴尔",
+  "rank": 11,
+  "price": 1699,
+  "url": "https://detail.zol.com.cn/lcd/index1221914.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "display",
+  "name": "AOC 24B35H",
+  "brand": "AOC",
+  "rank": 12,
+  "price": 499,
+  "url": "https://detail.zol.com.cn/lcd/index1974926.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "display",
+  "name": "AOC U2790PQU",
+  "brand": "AOC",
+  "rank": 13,
+  "price": 1999,
+  "url": "https://detail.zol.com.cn/lcd/index1235877.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "display",
+  "name": "三星C27F591FDC",
+  "brand": "三星",
+  "rank": 14,
+  "price": 979,
+  "url": "https://detail.zol.com.cn/lcd/index1138473.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "display",
+  "name": "爱国者M140F2",
+  "brand": "爱国者",
+  "rank": 15,
+  "price": 298,
+  "url": "https://detail.zol.com.cn/lcd/index2132022.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "display",
+  "name": "优派VA24G25",
+  "brand": "优派",
+  "rank": 16,
+  "price": 399,
+  "url": "https://detail.zol.com.cn/lcd/index2128439.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "display",
+  "name": "飞利浦27E2N5901RW",
+  "brand": "飞利浦",
+  "rank": 17,
+  "price": 1592,
+  "url": "https://detail.zol.com.cn/lcd/index2172105.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "display",
+  "name": "AOC 27G2",
+  "brand": "AOC",
+  "rank": 18,
+  "price": 1299,
+  "url": "https://detail.zol.com.cn/lcd/index1287809.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "display",
+  "name": "AOC 24G2",
+  "brand": "AOC",
+  "rank": 19,
+  "price": 1399,
+  "url": "https://detail.zol.com.cn/lcd/index1308607.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "display",
+  "name": "华为MateView SE 27英寸显示器 标准版",
+  "brand": "华为",
+  "rank": 20,
+  "price": 849,
+  "url": "https://detail.zol.com.cn/lcd/index2112100.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "display",
+  "name": "HKC T2755U",
+  "brand": "HKC",
+  "rank": 21,
+  "price": 1499,
+  "url": "https://detail.zol.com.cn/lcd/index2136100.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "display",
+  "name": "戴尔UltraSharp U2417H",
+  "brand": "戴尔",
+  "rank": 22,
+  "price": 1599,
+  "url": "https://detail.zol.com.cn/lcd/index1137144.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "display",
+  "name": "KTC 大师27M2",
+  "brand": "KTC",
+  "rank": 23,
+  "price": 1221,
+  "url": "https://detail.zol.com.cn/lcd/index2185429.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "display",
+  "name": "AOC AGP327UZD",
+  "brand": "AOC",
+  "rank": 24,
+  "price": 6499,
+  "url": "https://detail.zol.com.cn/lcd/index2146203.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "display",
+  "name": "优派VX24G81J-4K",
+  "brand": "优派",
+  "rank": 25,
+  "price": 1699,
+  "url": "https://detail.zol.com.cn/lcd/index2182148.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "display",
+  "name": "AOC Q27G4",
+  "brand": "AOC",
+  "rank": 26,
+  "price": 1599,
+  "url": "https://detail.zol.com.cn/lcd/index1971435.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "display",
+  "name": "三星C27F390FHC",
+  "brand": "三星",
+  "rank": 27,
+  "price": 1149,
+  "url": "https://detail.zol.com.cn/lcd/index1138486.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "display",
+  "name": "戴尔D2421H",
+  "brand": "戴尔",
+  "rank": 28,
+  "price": 599,
+  "url": "https://detail.zol.com.cn/lcd/index1915803.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "display",
+  "name": "三星C34G55TWWC",
+  "brand": "三星",
+  "rank": 29,
+  "price": 3699,
+  "url": "https://detail.zol.com.cn/lcd/index1353527.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "display",
+  "name": "AOC Q27B30",
+  "brand": "AOC",
+  "rank": 30,
+  "price": 779,
+  "url": "https://detail.zol.com.cn/lcd/index2097647.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "display",
+  "name": "红米G Pro 27U",
+  "brand": "红米G",
+  "rank": 31,
+  "price": 2699,
+  "url": "https://detail.zol.com.cn/lcd/index2126622.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "display",
+  "name": "AOC Q24G4E",
+  "brand": "AOC",
+  "rank": 32,
+  "price": 999,
+  "url": "https://detail.zol.com.cn/lcd/index2029628.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "display",
+  "name": "HKC SG27QC",
+  "brand": "HKC",
+  "rank": 33,
+  "price": 1499,
+  "url": "https://detail.zol.com.cn/lcd/index1295771.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "display",
+  "name": "联想TE24-30",
+  "brand": "联想TE",
+  "rank": 34,
+  "price": 639,
+  "url": "https://detail.zol.com.cn/lcd/index2111016.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "display",
+  "name": "AOC CQ32G2E",
+  "brand": "AOC",
+  "rank": 35,
+  "price": 1999,
+  "url": "https://detail.zol.com.cn/lcd/index1321254.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "display",
+  "name": "三星U32J590UQC",
+  "brand": "三星",
+  "rank": 36,
+  "price": 2399,
+  "url": "https://detail.zol.com.cn/lcd/index1212641.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "display",
+  "name": "AOC 24B1XH",
+  "brand": "AOC",
+  "rank": 37,
+  "price": 699,
+  "url": "https://detail.zol.com.cn/lcd/index1208515.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "display",
+  "name": "三星C32G55TQWC",
+  "brand": "三星",
+  "rank": 38,
+  "price": 2099,
+  "url": "https://detail.zol.com.cn/lcd/index1336830.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "display",
+  "name": "HKC 天启27Q320B",
+  "brand": "HKC",
+  "rank": 39,
+  "price": 3799,
+  "url": "https://detail.zol.com.cn/lcd/index2176518.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "display",
+  "name": "小米曲面显示器",
+  "brand": "小米曲面显示器",
+  "rank": 40,
+  "price": 2379,
+  "url": "https://detail.zol.com.cn/lcd/index1296965.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "display",
+  "name": "灵蛇TF-G240",
+  "brand": "灵蛇TF",
+  "rank": 41,
+  "price": 557,
+  "url": "https://detail.zol.com.cn/lcd/index1403464.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "display",
+  "name": "三星U28E590D",
+  "brand": "三星",
+  "rank": 42,
+  "price": 2199,
+  "url": "https://detail.zol.com.cn/lcd/index399094.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "display",
+  "name": "戴尔23系列 P2317H",
+  "brand": "戴尔",
+  "rank": 43,
+  "price": 998,
+  "url": "https://detail.zol.com.cn/lcd/index1148531.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "display",
+  "name": "飞利浦27E2N6900RW",
+  "brand": "飞利浦",
+  "rank": 44,
+  "price": 3299,
+  "url": "https://detail.zol.com.cn/lcd/index2179862.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "display",
+  "name": "AOC C32G2E",
+  "brand": "AOC",
+  "rank": 45,
+  "price": 1699,
+  "url": "https://detail.zol.com.cn/lcd/index1321331.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "display",
+  "name": "KTC H24T7",
+  "brand": "KTC",
+  "rank": 46,
+  "price": 779,
+  "url": "https://detail.zol.com.cn/lcd/index2112990.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "display",
+  "name": "ZOWIE GEAR XL2566X+",
+  "brand": "ZOWIE",
+  "rank": 47,
+  "price": 5699,
+  "url": "https://detail.zol.com.cn/lcd/index2102769.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "display",
+  "name": "AOC AG322FCX",
+  "brand": "AOC",
+  "rank": 48,
+  "price": 1599,
+  "url": "https://detail.zol.com.cn/lcd/index1144880.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "display",
+  "name": "AOC 27B1H",
+  "brand": "AOC",
+  "rank": 49,
+  "price": 1049,
+  "url": "https://detail.zol.com.cn/lcd/index1208802.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ },
+ {
+  "cat": "display",
+  "name": "泰坦军团C30SK PRO 天福",
+  "brand": "泰坦军团",
+  "rank": 50,
+  "price": 1499,
+  "url": "https://detail.zol.com.cn/lcd/index1267673.shtml",
+  "source": "ZOL热门排行",
+  "fetched_at": "2026-12-31"
+ }
+]

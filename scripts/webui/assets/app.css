@@ -685,3 +685,44 @@ td.r.num,td.num{font-variant-numeric:tabular-nums}
   .pill .k{display:none}
   table.fixed{table-layout:auto}
 }
+
+/* ---------------- 装机进度：统计卡 / 筛选 / 改状态 ---------------- */
+.statrow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.statbox{position:relative;isolation:isolate;padding:14px 16px;border-radius:20px;
+  background:linear-gradient(152deg,var(--g1),var(--g2));border:1px solid var(--b1);
+  box-shadow:var(--sh-s),var(--hi),var(--hi2);min-width:0;overflow:hidden}
+.statbox::before{content:"";position:absolute;left:14px;right:14px;top:0;height:1px;background:var(--hair);opacity:.8}
+.statbox .lb{font-size:11px;color:var(--text2);letter-spacing:.6px;font-weight:600}
+.statbox .vl{font-size:24px;font-weight:800;line-height:1.25;margin-top:4px;color:var(--text);letter-spacing:-.4px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.statbox .vl span{font-size:12px;font-weight:700;color:var(--text2);margin-left:4px;letter-spacing:0}
+.statbox .vl.money{font-size:18px}
+.statbox .sub2{margin-top:2px}
+.statbox.ok{border-color:rgba(127,224,191,.28)}
+.statbox.warn{border-color:rgba(255,192,138,.30)}
+.statbox.acc{border-color:rgba(var(--c1),.34)}
+html[data-theme="light"] .statbox{background:linear-gradient(152deg,rgba(255,255,255,.96),rgba(246,249,255,.86))}
+html[data-theme="light"] .statbox.ok{border-color:rgba(24,160,110,.28)}
+html[data-theme="light"] .statbox.warn{border-color:rgba(190,120,40,.30)}
+html[data-theme="light"] .statbox.acc{border-color:rgba(75,86,184,.28)}
+@media (max-width:1240px){ .statrow{grid-template-columns:repeat(2,minmax(0,1fr))} }
+
+.statfilters{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.statfilters .chips{flex:1 1 auto}
+.stsearch{display:flex;align-items:center;gap:8px;flex:0 1 auto}
+.stsearch input[type=search]{min-width:170px;height:32px}
+.chipn{font-weight:800;font-size:11px;opacity:.82;margin-left:2px}
+.pill.sm.acc{box-shadow:0 8px 18px rgba(103,92,230,.30),inset 0 1px 0 rgba(255,255,255,.5)}
+
+.statemenu{display:flex;flex-wrap:wrap;gap:10px;padding:4px 0 2px}
+.statemenu .pill{height:34px;padding:0 16px}
+.statemenu .pill:hover{filter:brightness(1.07)}
+
+.loadmore{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px;padding-top:10px;
+  border-top:1px dashed var(--rowline)}
+
+@media (max-width:1180px){
+  .statfilters{align-items:stretch}
+  .stsearch{flex:1 1 100%}
+  .stsearch input[type=search]{flex:1 1 auto;min-width:0;width:100%}
+}
