@@ -17,7 +17,7 @@ import traceback
 
 _LOCK = threading.RLock()
 _MODS = {}
-_CFG = {"cfg": None, "at": "", "source": ""}
+_CFG = {"cfg": None, "at": "", "source": "", "error": ""}
 _DATA = {"prices": None, "periphs": None}
 _JOBS = {}
 _JOB_SEQ = [0]
@@ -97,33 +97,44 @@ def db_path():
 
 # ------------------------------------------------------------------ 数据源
 def cfg_cached(force=False):
-    """返回 (cfg, at, source)。force=True 走真实检测并落缓存。"""
+    """返回 (cfg, at, source)。force=True 走真实检测并落缓存。
+
+    source 取值：detect（本次实测）/ cache（同机且未过期）/ cache-stale（同机但已过期，
+    只作临时展示、调用方应触发重测）/ failed（检测失败，cfg 为 None，原因在 _CFG["error"]）。
+    """
     app = _app()
-    with _LOCK:
-        if not force and _CFG["cfg"]:
-            return _CFG["cfg"], _CFG["at"], _CFG["source"]
     if not force:
+        with _LOCK:
+            if _CFG["cfg"]:
+                return _CFG["cfg"], _CFG["at"], _CFG["source"]
+        info = None
         try:
-            with open(app.LAST_RESULT_PATH, "r", encoding="utf-8") as f:
-                cache = json.load(f)
-            cfg = cache.get("cfg")
-            if isinstance(cfg, dict) and cfg.get("cpu"):
-                if cache.get("host") == _hostname():
-                    with _LOCK:
-                        _CFG.update(cfg=cfg, at=str(cache.get("at") or ""), source="cache")
-                    return cfg, str(cache.get("at") or ""), "cache"
+            if hasattr(app, "load_last_result"):
+                info = app.load_last_result()
         except Exception:
-            pass
+            info = None
+        if info and isinstance(info.get("cfg"), dict):
+            src = "cache-stale" if info.get("stale") else "cache"
+            with _LOCK:
+                _CFG.update(cfg=info["cfg"], at=str(info.get("at") or ""), source=src, error="")
+            return info["cfg"], str(info.get("at") or ""), src
     cfg = app.run_detect()
     at = time.strftime("%Y-%m-%d %H:%M:%S")
     if isinstance(cfg, dict) and cfg:
         with _LOCK:
-            _CFG.update(cfg=cfg, at=at, source="detect")
+            _CFG.update(cfg=cfg, at=at, source="detect", error="")
         try:
             app._save_last_result(cfg) if hasattr(app, "_save_last_result") else None
         except Exception:
             pass
-    return cfg, at, "detect"
+        return cfg, at, "detect"
+    err = str(getattr(app, "LAST_DETECT_ERROR", "") or "检测没有返回配置")
+    with _LOCK:
+        _CFG.update(error=err, at=at, source="failed")
+        if force:
+            # 手动重测失败：不冒用旧数据假装成功
+            _CFG["cfg"] = None
+    return None, at, "failed"
 
 
 def _hostname():
@@ -196,7 +207,13 @@ def _machine(cfg):
     try:
         g = br.pick_gpu(cfg) or {}
     except Exception:
-        g = (cfg.get("gpu") or [{}])[0]
+        g = {}
+    if not g.get("name"):
+        # 绝不让虚拟显卡/串流显卡顶替真实显卡
+        skip = ("virtual", "gameviewer", "remote display", "basic microsoft", "continuous")
+        cands = [x for x in (cfg.get("gpu") or []) if isinstance(x, dict)
+                 and not any(k in str(x.get("name") or "").lower() for k in skip)]
+        g = cands[0] if cands else {}
     try:
         rp = br.ram_profile(ram)
     except Exception:
@@ -220,7 +237,11 @@ def _machine(cfg):
                 "threads": cpu.get("threads"), "base_ghz": cpu.get("base_ghz"),
                 "socket": cpu.get("socket") or ""},
         "gpu": {"name": g.get("name") or "", "driver": g.get("driver") or "",
-                "vram_gb": round((g.get("vram_bytes") or 0) / (1024.0 ** 3)) if g.get("vram_bytes") else None},
+                "vram_gb": round((g.get("vram_bytes") or 0) / (1024.0 ** 3)) if g.get("vram_bytes") else None,
+                "current_resolution": g.get("current_resolution") or "",
+                "current_refresh_hz": g.get("current_refresh_hz") or None},
+        "monitors": [m for m in (cfg.get("monitors") or []) if isinstance(m, dict)],
+        "adapters": [a for a in (cfg.get("adapters") or []) if isinstance(a, dict)],
         "ram": {"total_gb": rp.get("total_gb"), "type": rp.get("type") or "",
                 "mhz": rp.get("mhz"), "sticks": len(ram.get("sticks") or [])},
         "board": {"manufacturer": mb.get("manufacturer") or "", "product": mb.get("product") or ""},
@@ -252,6 +273,10 @@ def bootstrap():
         fresh = _br().price_freshness(prices)
     except Exception:
         fresh = ""
+    try:
+        shown_periphs = _app().combined_peripherals(cfg, periphs) if cfg else list(periphs or [])
+    except Exception:
+        shown_periphs = list(periphs or [])
     return {
         "ok": True,
         "version": getattr(_app(), "VERSION", ""),
@@ -259,11 +284,13 @@ def bootstrap():
         "tagline": getattr(_app(), "APP_TAGLINE", ""),
         "detected_at": at,
         "source": source,
+        "stale": source == "cache-stale",
+        "detect_error": _CFG.get("error") or "",
         "machine": _machine(cfg),
         "rows": _row_dicts(rows),
         "core_avg": _core_avg(rows),
         "bottleneck": bottleneck,
-        "periph_count": len(periphs or []),
+        "periph_count": len(shown_periphs),
         "window": {"supported": os.name == "nt",
                    "desktop_shell": bool(_app_window())},
         "settings": {"has_token": bool(gh_token())},
@@ -339,15 +366,70 @@ def prices_payload():
             "cats": cats}
 
 
+def _cfg_peek():
+    """不触发真实检测，只看内存/上次缓存里有没有配置（给非概览页快速取用）。"""
+    with _LOCK:
+        if _CFG["cfg"]:
+            return _CFG["cfg"]
+    try:
+        info = _app().load_last_result()
+        if info and isinstance(info.get("cfg"), dict):
+            return info["cfg"]
+    except Exception:
+        pass
+    return None
+
+
 # ------------------------------------------------------------------ 外设
 def periphs_payload():
+    """我的外设：用户手动录入项 + 系统自动检测项（显示器 EDID、物理网卡，自动去重）。
+
+    每项都带规格推导的真实评分与判断（score 可能为 None = 规格不足，界面显示「未评级」）；
+    用户自填的 score 只作为「自评」原样回传，不参与评测。
+    """
+    app = _app()
+    cfg = _cfg_peek()
     _, periphs = data_cached()
+    try:
+        import periph_eval
+    except Exception:
+        periph_eval = None
+    combined = []
+    try:
+        if cfg:
+            combined = app.combined_peripherals(cfg, periphs)
+        else:
+            combined = [p for p in (periphs or []) if isinstance(p, dict)]
+    except Exception:
+        combined = [p for p in (periphs or []) if isinstance(p, dict)]
+    ctx = {}
+    if periph_eval is not None:
+        try:
+            ctx = periph_eval.build_context(cfg or {}, combined)
+        except Exception:
+            ctx = {}
     out = []
-    for i, p in enumerate(periphs or []):
+    user_count = len([p for p in (periphs or []) if isinstance(p, dict)])
+    for i, p in enumerate(combined):
+        is_auto = bool(p.get("auto"))
+        score = None
+        judge_note = ""
+        if periph_eval is not None:
+            try:
+                score, judge_note = periph_eval.judge(p.get("part") or "", p.get("spec") or "",
+                                                      p.get("model") or "", ctx)
+            except Exception:
+                score, judge_note = None, ""
+        self_score = p.get("score")
+        if not is_auto and self_score in ("", None):
+            self_score = None
         out.append({"i": i, "part": p.get("part") or "", "model": p.get("model") or "",
                     "spec": p.get("spec") or "",
-                    "score": p.get("score"), "note": p.get("note") or "",
-                    "user": bool(p.get("user_added"))})
+                    "score": score, "note": judge_note or (p.get("note") or ""),
+                    "judge": judge_note, "user_note": p.get("note") or "",
+                    "self_score": self_score,
+                    "user": bool(p.get("user_added")) and not is_auto,
+                    "auto": is_auto, "source": p.get("source") or ""})
     psu = None
     try:
         psu = _br().get_max_psu_watt(periphs)
@@ -355,15 +437,20 @@ def periphs_payload():
         pass
     cooler = None
     try:
-        cooler = _br().get_cooler_info(periphs)
+        cooler = _br().get_cooler_info(periphs, ctx or None)
     except Exception:
-        pass
+        try:
+            cooler = _br().get_cooler_info(periphs)
+        except Exception:
+            pass
     return {"ok": True, "items": out, "psu_watt": psu,
+            "user_count": user_count,
+            "auto_count": max(0, len(out) - user_count),
             "cooler": cooler if isinstance(cooler, (str, dict, type(None))) else None}
 
 
 def add_periph(payload):
-    """用户自己添加外设。写进 %APPDATA% 的用户覆盖层，不动随包内置库。"""
+    """用户自己添加外设。写进 %APPDATA% 的用户文件，不合并任何内置库。"""
     p = payload or {}
     part = str(p.get("part") or "").strip()
     model = str(p.get("model") or "").strip()
@@ -383,7 +470,7 @@ def add_periph(payload):
         score = None
     app = _app()
     _, periphs = data_cached()
-    items = [dict(x) for x in (periphs or [])]
+    items = [dict(x) for x in (periphs or []) if isinstance(x, dict)]
     for x in items:
         if str(x.get("part")) == part and str(x.get("model")) == model:
             return {"ok": False, "error": "这一条已经在列表里了（同部件同型号）"}
@@ -398,6 +485,7 @@ def add_periph(payload):
         return {"ok": False, "error": "写入外设文件失败：%s" % e}
     with _LOCK:
         _DATA["periphs"] = None
+        _REPORT["html"] = None
     return {"ok": True, "total": len(items)}
 
 
@@ -408,13 +496,15 @@ def del_periph(payload):
     model = str(p.get("model") or "").strip()
     app = _app()
     _, periphs = data_cached()
-    items = [dict(x) for x in (periphs or [])]
+    items = [dict(x) for x in (periphs or []) if isinstance(x, dict)]
     if idx not in (None, ""):
         try:
             i = int(idx)
         except Exception:
             return {"ok": False, "error": "序号不对"}
         if i < 0 or i >= len(items):
+            if i >= 0:
+                return {"ok": False, "error": "系统自动检测到的外设不能手动删除（换硬件或重新检测会自动更新）"}
             return {"ok": False, "error": "这一条不存在（列表可能刚被改动，刷新看看）"}
         gone = items.pop(i)
         part, model = str(gone.get("part")), str(gone.get("model"))
@@ -429,6 +519,7 @@ def del_periph(payload):
         return {"ok": False, "error": "写入外设文件失败：%s" % e}
     with _LOCK:
         _DATA["periphs"] = None
+        _REPORT["html"] = None
     return {"ok": True, "total": len(items), "removed": part + " " + model}
 
 
@@ -681,7 +772,8 @@ def reset_caches():
         _TIER["data"] = None
         _DATA["prices"] = None
         _DATA["periphs"] = None
-        _CFG.update({"cfg": None, "at": "", "source": ""})
+        _CFG.update({"cfg": None, "at": "", "source": "", "error": ""})
+        _REPORT.update({"html": None, "at": ""})
 
 
 # ------------------------------------------------------------------ 窗口控制
@@ -1181,15 +1273,17 @@ PERF_STANDARDS = [
     {"k": "硬盘", "t": "顺序读写 + 系统盘余量",
      "d": "系统盘剩余低于 10% 会拖慢读写与更新；机械盘只作仓库盘，不作系统盘。"},
     {"k": "整机", "t": "核心评分（0~10）",
-     "d": "CPU / 显卡 / 内存 / 硬盘四项按权重折算，缺项不参与；分数用于横向比较，不等于游戏帧数。"},
+     "d": "CPU / 显卡 / 内存 / 硬盘四项分数取等权简单平均，缺项或未评级的项不参与；分数用于横向比较，不等于游戏帧数。"},
 ]
 
 
 def perf_payload():
     app = _app()
-    cfg, _, _ = cfg_cached()
+    cfg, _, source = cfg_cached()
     if not cfg:
-        return {"ok": False, "error": "尚未检测本机配置"}
+        err = _CFG.get("error") or ""
+        return {"ok": False,
+                "error": ("尚未检测本机配置" + ("（上次检测失败：%s）" % err if err else ""))}
     dbp = db_path()
     from hardware_db import perf_eval
     dates = {}
@@ -1256,10 +1350,14 @@ def _run_detect_job(jid):
         _job_set(jid, msg="正在读取本机硬件信息…")
         cfg = app.run_detect()
         if not cfg:
-            return _job_set(jid, state="error", error="检测失败：检测脚本没有返回配置")
+            err = str(getattr(app, "LAST_DETECT_ERROR", "") or "检测没有返回配置")
+            with _LOCK:
+                _CFG.update(error=err, source="failed")
+            return _job_set(jid, state="error", error="检测失败：%s" % err)
         at = time.strftime("%Y-%m-%d %H:%M:%S")
         with _LOCK:
-            _CFG.update(cfg=cfg, at=at, source="detect")
+            _CFG.update(cfg=cfg, at=at, source="detect", error="")
+            _REPORT["html"] = None
         try:
             app._save_last_result(cfg)
         except Exception:

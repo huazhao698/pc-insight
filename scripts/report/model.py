@@ -426,11 +426,12 @@ class ReportModel:
         """核心四维评分（有外设时补第五维外设均值），供雷达图与侧栏使用。"""
         names, vals, items = [], [], []
         for name, val, score, note, color in self.rows:
-            if name in CORE_NAMES:
+            if name in CORE_NAMES and score is not None:
                 names.append(name)
                 vals.append(round(score, 1))
                 items.append((name, round(score, 1), color))
-        ext = [r for r in self.rows if r[0] not in CORE_NAMES and r[0] not in RADAR_EXCLUDE]
+        ext = [r for r in self.rows if r[0] not in CORE_NAMES and r[0] not in RADAR_EXCLUDE
+               and r[2] is not None]
         if ext:
             avg = round(sum(r[2] for r in ext) / len(ext), 1)
             names.append("外设")

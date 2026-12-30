@@ -325,13 +325,28 @@
     var byPart = {};
     rows.forEach(function (r) { if (!byPart[r.part]) byPart[r.part] = r; });
 
+    var srcTag = " mut", srcTxt = "缓存";
+    if (b.source === "detect") { srcTag = " ok"; srcTxt = "本次实测"; }
+    else if (b.source === "cache") { srcTag = " mut"; srcTxt = "上次检测缓存"; }
+    else if (b.source === "cache-stale") { srcTag = " warn"; srcTxt = "缓存已过期，正在重测"; }
+    else if (b.source === "failed") { srcTag = " warn"; srcTxt = "检测未成功"; }
     var head = '<h1>概览与评测</h1>' +
-      '<span class="tag' + (b.source === "cache" ? " mut" : " ok") + '">' +
-        (b.source === "cache" ? "缓存结果" : "本次检测") + " " + esc((b.detected_at || "").slice(5, 16)) + "</span>" +
+      '<span class="tag' + srcTag + '">' +
+        esc(srcTxt) + " " + esc((b.detected_at || "").slice(5, 16)) + "</span>" +
       '<span class="tag mut">检测："' + esc(m.os || "—") + '"</span>' +
       '<div class="grow"></div>' +
       '<div class="pill" data-act="detect">↻　重新检测</div>' +
       '<div class="pill" data-act="report">⎙　生成报告</div>';
+
+    var errBanner = "";
+    if (b.detect_error || b.source === "failed") {
+      errBanner = '<div class="card" style="border-color:rgba(255,120,120,.5);margin-bottom:var(--gap)">' +
+        '<b>检测没有成功：</b>' + esc(b.detect_error || "检测没有返回配置") +
+        '<div class="eyebrow" style="margin-top:6px;color:var(--text2)">下面显示的不是本次实测数据；请点右上角「重新检测」，仍失败请查看日志。</div></div>';
+    } else if (b.stale) {
+      errBanner = '<div class="card" style="margin-bottom:var(--gap)"><b>缓存结果已过期</b>' +
+        '<div class="eyebrow" style="margin-top:6px;color:var(--text2)">正在后台重新读取本机硬件信息，完成后自动刷新。</div></div>';
+    }
 
     var coreKeys = ["CPU", "显卡", "内存", "硬盘"];
     var bars = coreKeys.map(function (k) {
@@ -414,6 +429,7 @@
 
     mount(head,
       '<div style="display:grid;gap:var(--gap)">' +
+        errBanner +
         heroHtml +
         '<div class="grid g2">' + scoreCard + verdict + "</div>" +
         '<div class="grid g2e">' + detail + coverage + "</div>" +
@@ -545,7 +561,7 @@
     "</div>" +
     '<div style="display:flex;gap:10px;margin-top:12px;align-items:center;flex-wrap:wrap">' +
       '<div class="pill sm acc" data-act="periphadd">保存到我的外设</div>' +
-      '<div class="hint" style="font-size:11px;color:var(--text3)">写在本机用户目录，随包的内置外设清单不会被改动。</div>' +
+      '<div class="hint" style="font-size:11px;color:var(--text3)">写在本机用户目录；不内置任何样例外设，没填就是没有。评分按规格推导，自评只作参考。</div>' +
     "</div>";
   }
 
@@ -558,15 +574,34 @@
       var cards = items.map(function (p) {
         var sc = p.score == null ? null : Number(p.score);
         var tone = sc == null ? "pt mut" : sc >= 8 ? "pt ok" : sc >= 6 ? "pt acc" : "pt warn";
+        var srcTag = p.auto
+          ? '<span class="tag" style="font-size:10px;padding:2px 8px">自动检测</span>'
+          : '<span class="tag mut" style="font-size:10px;padding:2px 8px">手动录入</span>';
+        var selfTxt = "";
+        if (!p.auto && p.self_score != null && p.self_score !== "") {
+          selfTxt = '<div style="margin-top:6px;font-size:11px;color:var(--text3)">自评 ' +
+            esc(String(p.self_score)) + '（仅参考，不参与评分）</div>';
+        }
+        var noteTxt = "";
+        if (p.judge) {
+          noteTxt = '<p style="margin-top:9px;font-size:11.5px;color:var(--text2);line-height:1.65">' +
+            esc(p.judge) + "</p>";
+        }
+        if (p.user_note) {
+          noteTxt += '<p style="margin-top:6px;font-size:11px;color:var(--text3);line-height:1.6">备注：' +
+            esc(p.user_note) + "</p>";
+        }
         return '<div class="card"><div style="display:flex;align-items:center;gap:10px">' +
-          '<b style="font-size:12.5px">' + esc(p.part) + "</b>" +
-          (p.user ? '<span class="tag mut" style="font-size:10px;padding:2px 8px">自己加的</span>' : "") +
+          '<b style="font-size:12.5px">' + esc(p.part) + "</b>" + srcTag +
           '<span class="grow"></span>' +
-          '<span class="' + tone + '">' + (sc == null ? "—" : sc.toFixed(1)) + "</span>" +
-          '<div class="del" data-delperiph="' + esc(String(p.i)) + '" title="删除这一条">✕</div></div>' +
+          (sc == null
+            ? '<span class="tag mut" style="font-size:10px;padding:2px 8px">未评级</span>'
+            : '<span class="' + tone + '">' + sc.toFixed(1) + "</span>") +
+          (p.auto ? "" : '<div class="del" data-delperiph="' + esc(String(p.i)) + '" title="删除这一条">✕</div>') +
+          "</div>" +
           '<div style="margin-top:9px;font-size:13px;font-weight:700">' + esc(p.model) + "</div>" +
           '<div style="margin-top:4px;font-size:12px;color:var(--text2)">' + esc(p.spec) + "</div>" +
-          (p.note ? '<p style="margin-top:9px;font-size:11.5px;color:var(--text2);line-height:1.65">' + esc(p.note) + "</p>" : "") +
+          selfTxt + noteTxt +
           "</div>";
       }).join("");
       var coolerTxt = "";
@@ -582,13 +617,14 @@
       }
       mount(withTags(head, [
           '<span class="tag">' + items.length + " 项</span>",
+          d.auto_count ? '<span class="tag acc">自动检测 ' + d.auto_count + " 项</span>" : "",
           d.psu_watt ? '<span class="tag mut">电源 ' + d.psu_watt + "W</span>" : "",
           coolerTxt ? '<span class="tag mut">' + esc(String(coolerTxt).slice(0, 18)) + "</span>" : ""
         ]),
         '<div style="display:grid;gap:var(--gap)">' +
           card("添加外设", periphForm(), "", "自己维护清单") +
           (cards ? '<div class="grid g3">' + cards + "</div>"
-                 : card("清单", '<div class="empty">还没记录外设，用上面的表单加一条试试</div>')) +
+                 : card("清单", '<div class="empty">还没有外设记录：系统检测到的显示器/网卡会自动出现在这里；电源、机箱、散热器等检测不到的用上面的表单录入</div>')) +
         "</div>");
     }).catch(function (e) {
       mount(head, card("外设", '<div class="empty">读取失败：' + esc(e.message) + "</div>"));
@@ -609,7 +645,7 @@
   }
 
   function doPeriphDel(idx) {
-    if (!window.confirm("从清单里删除这条外设？（随包内置清单不受影响）")) return;
+    if (!window.confirm("从我的外设里删除这一条手动录入项？")) return;
     api("/api/action/periph_del", { i: Number(idx) }).then(function (r) {
       if (!r.ok) { toast(r.error || "删除失败", "err"); return; }
       toast("已删除 " + (r.removed || ""));
@@ -1016,6 +1052,8 @@
     }).catch(function (e) {
       progress(false); busy(false);
       toast(label + "失败：" + e.message, "err");
+      /* 失败也要刷新界面，让错误原因如实显示在页面上 */
+      api("/api/bootstrap").then(function (b) { S.boot = b; render(); }).catch(function () {});
     });
   }
 
@@ -1127,6 +1165,20 @@
 
   function doDetect() { runJob("/api/action/detect", "检测本机配置"); }
   function doRefresh() { runJob("/api/action/refresh", "刷新实时行情"); }
+
+  /* 缓存过期或上次检测失败时，进程序列自动在后台重测一次，不阻塞界面 */
+  function autoRedetect() {
+    toast("正在后台重新检测本机配置…");
+    api("/api/action/detect", {}).then(function (r) {
+      return poll(r.job, function () {});
+    }).catch(function (e) {
+      toast("自动重测失败：" + e.message, "err");
+    }).then(function () {
+      return api("/api/bootstrap");
+    }).then(function (b) {
+      if (b) { S.boot = b; render(); if (b.source === "detect") toast("已更新为本次实测结果"); }
+    }).catch(function () {});
+  }
 
   /* ---------------- 事件 ---------------- */
   document.addEventListener("click", function (ev) {
@@ -1285,6 +1337,7 @@
       if (lt) lt.textContent = "行情状态：已就绪 · " + ((b.price_meta || {}).items || 0) + " 项";
       setOffline(false);
       render();
+      if (b.stale || b.source === "failed") autoRedetect();
     }).catch(function (e) {
       var msg = String((e && e.message) || e);
       if (/Failed to fetch|NetworkError|Load failed/i.test(msg)) {

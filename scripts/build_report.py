@@ -17,6 +17,7 @@ from core.contract import (
 )
 from core.budget import budget_limit, plan_total, filter_plans, money
 from report import ReportServices, render_report
+import periph_eval
 
 BASE = os.environ.get("PC_HELPER_BASE", os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 CONFIG_PATH = os.path.join(BASE, "data", "config.json")
@@ -68,23 +69,18 @@ def get_max_psu_watt(periphs):
     return max_w
 
 
-def get_cooler_info(periphs):
+def get_cooler_info(periphs, ctx=None):
     for p in periphs or []:
         part = p.get("part", "")
         if "散热" not in part or "已退役" in part or "备用" in part:
             continue
         spec = p.get("spec", "")
-        tdp = None
-        m = re.search(r"(\d+)\s*W\s*解热", spec)
-        if m:
-            tdp = int(m.group(1))
-        height = None
-        m2 = re.search(r"高\s*(\d+)\s*mm", spec)
-        if m2:
-            height = int(m2.group(1))
+        tdp = periph_eval._cooler_tdp(spec)
+        height = periph_eval._cooler_height(spec)
+        jscore, jnote = periph_eval.judge("散热器", spec, p.get("model", ""), ctx)
         return {"model": p.get("model", ""), "tdp": tdp, "height": height,
                 "label": f"{p.get('model','')} {spec}".strip(),
-                "score": p.get("score", 5), "note": p.get("note", "")}
+                "score": jscore, "note": jnote}
     return None
 
 
@@ -122,6 +118,51 @@ def vram_text(vb):
     return "%dGB" % gb if gb else ""
 
 
+# 芯片组档位（决定扩展与供电上限）：只对能识别的芯片组评分，认不出不猜
+_CHIPSET_TIER = {}
+for _c in ("Z890", "Z790", "Z690", "X870", "X670", "X570", "X470"):
+    _CHIPSET_TIER[_c] = 8.5
+for _c in ("H770", "H670", "H570", "B860", "B850", "B760", "B660", "B650", "B560", "B550",
+           "B460", "B450"):
+    _CHIPSET_TIER[_c] = 7.5
+for _c in ("H610", "H510", "H410", "H810", "A620", "A520", "A320"):
+    _CHIPSET_TIER[_c] = 6.0
+
+
+def _judge_board(mbname, cfg=None):
+    """主板评分：按芯片组档位 + 与当前 CPU 插槽是否匹配；识别不出芯片组就不评分。"""
+    name = str(mbname or "").strip()
+    if not name:
+        return None, "未检测到主板信息（升级兼容性无法校验），未评分"
+    up = name.upper()
+    chip = None
+    for c in sorted(_MB_SOCKET.keys(), key=len, reverse=True):
+        if re.search(r"(?<![A-Z0-9])" + re.escape(c) + r"(?![0-9])", up):
+            chip = c
+            break
+    if not chip:
+        # 兼容 "B760M" 这类紧贴后缀的写法
+        for c in sorted(_MB_SOCKET.keys(), key=len, reverse=True):
+            if c in up:
+                chip = c
+                break
+    if not chip:
+        return None, "芯片组未识别，暂不评分（升级兼容性无法校验）"
+    score = _CHIPSET_TIER.get(chip, 6.0)
+    sock = _MB_SOCKET.get(chip)
+    note = f"{chip} 芯片组"
+    if sock:
+        note += f" · 插槽 {sock}"
+        cpu_sock = str(((cfg or {}).get("cpu") or {}).get("socket") or "").strip().upper()
+        if cpu_sock:
+            if cpu_sock == sock.upper():
+                note += " · 与当前 CPU 匹配"
+            else:
+                score = min(score, 4.0)
+                note += f" · 与当前 CPU 插槽（{cpu_sock}）不匹配"
+    return score, note
+
+
 def evaluate(cfg, periphs):
     """分项评分，返回 list[(名称, 值, 评分, 评语, 颜色)]"""
     cfg = normalize_config(cfg)
@@ -130,34 +171,62 @@ def evaluate(cfg, periphs):
         return rows
 
     os_name = cfg["os"].get("name") or ""
-    rows.append(("操作系统", os_name or "未检测到", 6, "Windows 平台" if os_name else "未检测到系统信息", "#7ea6ff"))
+    if not os_name:
+        rows.append(("操作系统", "未检测到", None, "未检测到系统信息，未评分", "#8a93a6"))
+    else:
+        if "Windows 11" in os_name:
+            oscore, osnote = 8.0, "Windows 11 · 主流支持中"
+        elif "Windows 10" in os_name:
+            oscore, osnote = 5.5, "Windows 10 · 官方支持已于 2025-10 结束，建议升级"
+        elif "Windows 8" in os_name or "Windows 7" in os_name:
+            oscore, osnote = 3.0, "已停止官方支持，存在安全与兼容风险"
+        elif "Windows" in os_name:
+            oscore, osnote = 6.0, "Windows 平台"
+        else:
+            oscore, osnote = None, "非 Windows 平台，暂无评分标准"
+        ocolor = "#8a93a6" if oscore is None else (
+            "#2b8a3e" if oscore >= 8 else ("#3a6ea5" if oscore >= 5.5 else
+                                           ("#b0582e" if oscore >= 4 else "#d9573a")))
+        rows.append(("操作系统", os_name, oscore, osnote, ocolor))
 
     cpu = cfg["cpu"]
     cp = cpu_profile(cpu)
     cscore = {3: 8.5, 2: 7.0, 1: 5.5, 0: 3.5}.get(cp["rank"])
     if cscore is None:
-        cscore = 5.0 if cp["cores"] >= 6 else 4.0
-    cnote = f"{cp['cores'] or '?'}核{cp['threads'] or '?'}线程 · {cp['label']}"
-    ccolor = "#2b8a3e" if cscore >= 8 else ("#3a6ea5" if cscore >= 5.5 else
-                                            ("#b0582e" if cscore >= 4 else "#d9573a"))
+        if cp["cores"]:
+            cscore = 5.0 if cp["cores"] >= 6 else 4.0
+        else:
+            cscore = None
+    if not cp["name"]:
+        cscore, cnote = None, "未检测到 CPU 信息，未评分"
+    elif cscore is None:
+        cnote = f"{cp['cores'] or '?'}核{cp['threads'] or '?'}线程 · 型号未收录且核心数不足，暂不评分"
+    else:
+        cnote = f"{cp['cores'] or '?'}核{cp['threads'] or '?'}线程 · {cp['label']}"
+    ccolor = "#8a93a6" if cscore is None else (
+        "#2b8a3e" if cscore >= 8 else ("#3a6ea5" if cscore >= 5.5 else
+                                       ("#b0582e" if cscore >= 4 else "#d9573a")))
     rows.append(("CPU", cp["name"] or "未检测到", cscore, cnote, ccolor))
 
     g = pick_gpu(cfg)
     if g:
         gname = g.get("name") or "未知"
         gp = gpu_profile(gname)
-        gscore = {3: 8.5, 2: 7.0, 1: 6.0, 0: 3.0, -1: 2.5}.get(gp["rank"], 5.0)
+        gscore = {3: 8.5, 2: 7.0, 1: 6.0, 0: 3.0, -1: 2.5}.get(gp["rank"])
         gnote = gp["label"]
         if not gp["known"]:
-            gnote = "型号未收录，档位无法判断（评分仅供占位）"
+            # 型号未收录：不编造占位分
+            gscore = None
+            gnote = "型号未收录，天梯档位无法判断，暂不评分"
         vtxt = vram_text(g.get("vram_bytes"))
         if vtxt:
             gnote += " · 显存" + vtxt
-        gcolor = "#2b8a3e" if gscore >= 8 else ("#3a6ea5" if gscore >= 6 else
-                                                ("#b0582e" if gscore >= 4 else "#d9573a"))
+        gcolor = "#8a93a6" if gscore is None else (
+            "#2b8a3e" if gscore >= 8 else ("#3a6ea5" if gscore >= 6 else
+                                           ("#b0582e" if gscore >= 4 else "#d9573a")))
         rows.append(("显卡", gname, gscore, gnote, gcolor))
     else:
-        rows.append(("显卡", "未检测到独立显卡", 2, "核显或未安装独显", "#d9573a"))
+        rows.append(("显卡", "未检测到独立显卡", None, "核显或未安装独显（单列项不参与评分）", "#8a93a6"))
 
     ram = cfg["ram"]
     rp = ram_profile(ram)
@@ -171,15 +240,17 @@ def evaluate(cfg, periphs):
     elif total > 0:
         rscore, cap_note = 4, "容量偏小"
     else:
-        rscore, cap_note = 4, "未读取到容量"
+        rscore, cap_note = None, "未读取到容量，未评分"
     rtype, rspeed = rp["type"], rp["speed_mhz"]
     rows.append(("内存", f"{total}GB {rtype} {rspeed}MHz".replace("  MHz", " MHz").replace(" MHz", "MHz"),
-                 rscore, f"{cap_note} · {ram_freq_note(rtype, rspeed)}", "#3a6ea5"))
+                 rscore, f"{cap_note} · {ram_freq_note(rtype, rspeed)}",
+                 "#8a93a6" if rscore is None else "#3a6ea5"))
 
     mb = cfg["motherboard"]
     mbname = (mb.get("manufacturer", "") + " " + mb.get("product", "")).strip()
-    rows.append(("主板", mbname or "未检测到", 6,
-                 "平台决定升级空间" if mbname else "未检测到主板信息（升级兼容性无法校验）", "#7ea6ff"))
+    mbscore, mbnote = _judge_board(mbname, cfg)
+    rows.append(("主板", mbname or "未检测到", mbscore, mbnote,
+                 "#8a93a6" if mbscore is None else ("#2b8a3e" if mbscore >= 8 else "#3a6ea5")))
 
     disks = cfg["disks"]
     if disks:
@@ -202,14 +273,14 @@ def evaluate(cfg, periphs):
         elif total_bytes > 0:
             dscore, dnote, dcolor = 5, "容量可能偏紧", "#3a6ea5"
         else:
-            dscore, dnote, dcolor = 5, "容量未读取", "#3a6ea5"
+            dscore, dnote, dcolor = None, "容量未读取，未评分", "#8a93a6"
         tags = sorted({f"{d.get('bus_type')} {d.get('media_type')}".strip()
                        for d in disks if d.get("bus_type") and d.get("media_type")})
         if tags:
             dnote += " · " + " / ".join(tags)
         rows.append(("硬盘", ", ".join(parts), dscore, dnote, dcolor))
     else:
-        rows.append(("硬盘", "未检测到", 5, "未读取到硬盘信息", "#3a6ea5"))
+        rows.append(("硬盘", "未检测到", None, "未读取到硬盘信息，未评分", "#8a93a6"))
 
     t = cfg["temperature"]
     board_temp = t.get("board_temp_c")
@@ -234,35 +305,38 @@ def evaluate(cfg, periphs):
             gtscore, gtnote = 4, f"GPU 温度 {gpu_temp}°C · 偏高"
         rows.append(("GPU温度", f"显卡 {gpu_temp}°C", gtscore, gtnote, "#3a6ea5"))
 
-    # 外设：跳过已退役/备用；"已装机"且系统已检测到同类部件时不再重复
+    # 外设：先合并「系统自动检测到的外设」（显示器 EDID / 物理网卡，与手动项去重），
+    # 跳过已退役/备用；"已装机"且系统已检测到同类部件时不再重复。
+    # 分数只由规格推出（periph_eval.judge），规格不足就不给分（None），不用占位分。
+    combined = periph_eval.combined_items(cfg, periphs)
+    ctx = periph_eval.build_context(cfg, combined)
     detected = {"CPU", "显卡", "主板", "内存", "硬盘"}
-    for p in periphs or []:
+    for p in combined:
         part = p.get("part", "")
-        base = part.split("(")[0].strip()
+        base = periph_eval.base_part(part)
         if "已退役" in part or "备用" in part:
             continue
         if base in detected and ("已装机" in part or "在用" in part):
             continue
-        score = p.get("score", 5)
-        try:
-            score = float(score)
-        except (TypeError, ValueError):
-            score = 5.0
-        color = "#2b8a3e" if score >= 8 else ("#3a6ea5" if score >= 6 else
-                                              ("#b0582e" if score >= 4.5 else "#d9573a"))
+        score, jnote = periph_eval.judge(part, p.get("spec", ""), p.get("model", ""), ctx)
+        if score is None:
+            color = "#8a93a6"
+        else:
+            color = "#2b8a3e" if score >= 8 else ("#3a6ea5" if score >= 6 else
+                                                  ("#b0582e" if score >= 4.5 else "#d9573a"))
         rows.append((part or "未命名外设", f"{p.get('model','')} {p.get('spec','')}".strip(),
-                     score, p.get("note", ""), color))
+                     score, jnote, color))
     return rows
 
 
 def detect_bottleneck(rows):
-    """在役部件最小分项；排除固定基准、温度监测与已装机/已退役项"""
+    """在役部件最小分项；排除固定基准、温度监测、已装机/已退役项与未评分的项"""
     if not rows:
         return "无明显短板"
     fixed = ("操作系统", "主板", "GPU温度", "温度")
     active = [r for r in rows
               if "已退役" not in r[0] and "备用" not in r[0] and "已装机" not in r[0]
-              and r[0] not in fixed]
+              and r[0] not in fixed and r[2] is not None]
     if not active:
         return "无明显短板"
     return min(active, key=lambda r: r[2])[0]
@@ -931,9 +1005,15 @@ def generate_html(cfg, prices, periphs, budget="不设限", usage="纯游戏"):
     cfg = normalize_config(cfg) if cfg else {}
     rows = evaluate(cfg, periphs)
     bottleneck = detect_bottleneck(rows)
-    psu_watt = get_max_psu_watt(periphs)
-    plan = gen_upgrade_plan(cfg, prices, psu_watt, budget=budget, usage=usage, periphs=periphs)
-    return build_html(cfg, prices, rows, bottleneck, plan, psu_watt, periphs, budget, usage)
+    # 报告用「用户外设 + 系统自动检测外设（显示器/网卡）」的合并列表，
+    # 让报告里的显示器刷新率/网卡等信息与评测口径一致
+    try:
+        periphs_all = periph_eval.combined_items(cfg, periphs)
+    except Exception:
+        periphs_all = periphs
+    psu_watt = get_max_psu_watt(periphs_all)
+    plan = gen_upgrade_plan(cfg, prices, psu_watt, budget=budget, usage=usage, periphs=periphs_all)
+    return build_html(cfg, prices, rows, bottleneck, plan, psu_watt, periphs_all, budget, usage)
 
 
 def main():

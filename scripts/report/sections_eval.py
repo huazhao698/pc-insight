@@ -18,6 +18,17 @@ def eval_rows(model):
     esc = model.svc.esc
     html = ""
     for name, val, score, note, color in model.rows:
+        if score is None:
+            # 规格不足、未给分：不画评分条，不编造分数
+            html += f"""
+        <tr>
+          <td><b>{esc(name)}</b></td>
+          <td>{esc(val)}</td>
+          <td class="bar"></td>
+          <td class="num">—</td>
+          <td>{esc(note)}</td>
+        </tr>"""
+            continue
         pct = int(score * 10)
         html += f"""
         <tr>

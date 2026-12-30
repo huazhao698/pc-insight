@@ -132,6 +132,12 @@ foreach ($g in $gpus) {
   if (-not $vram -and $g.AdapterRAM -and [int64]$g.AdapterRAM -lt 4293918720) {
     $vram = [int64]$g.AdapterRAM
   }
+  $curRes = $null
+  $curHz  = $null
+  if ($g.CurrentHorizontalResolution -and $g.CurrentVerticalResolution) {
+    $curRes = "$($g.CurrentHorizontalResolution)x$($g.CurrentVerticalResolution)"
+  }
+  if ($g.CurrentRefreshRate) { $curHz = [int]$g.CurrentRefreshRate }
   $gpuList += [ordered]@{
     name          = $gname
     driver        = $drv
@@ -139,11 +145,86 @@ foreach ($g in $gpus) {
     driver_source = $drvSrc
     vram_bytes    = $vram
     resolution    = $g.VideoModeDescription
+    current_resolution = $curRes
+    current_refresh_hz = $curHz
     temp_c        = $temp
     power_w       = $power
   }
 }
 $out['gpu'] = $gpuList
+
+# --- 显示器（EDID / WMI：厂商代码 + 型号 + 物理尺寸 + 首选分辨率；读不到就留空，不猜） ---
+$monList = @()
+try {
+  $miList = @(Get-CimInstance -Namespace 'root/wmi' -ClassName WmiMonitorID -ErrorAction Stop)
+  $basicMap = @{}
+  try {
+    foreach ($b in @(Get-CimInstance -Namespace 'root/wmi' -ClassName WmiMonitorBasicDisplayParams -ErrorAction Stop)) {
+      $basicMap[[string]$b.InstanceName] = $b
+    }
+  } catch {}
+  $prefMap = @{}
+  try {
+    foreach ($ms in @(Get-CimInstance -Namespace 'root/wmi' -ClassName WmiMonitorListedSupportedSourceModes -ErrorAction Stop)) {
+      $list = @($ms.MonitorSourceModes)
+      $idx = -1
+      try { $idx = [int]$ms.PreferredMonitorSourceModeIndex } catch {}
+      if ($list.Count -gt 0 -and $idx -ge 0 -and $idx -lt $list.Count) {
+        $prefMap[[string]$ms.InstanceName] = "$($list[$idx].HorizontalActivePixels)x$($list[$idx].VerticalActivePixels)"
+      }
+    }
+  } catch {}
+  foreach ($m in $miList) {
+    $mf = ''
+    $nm = ''
+    try { $mf = -join @($m.ManufacturerName | Where-Object { $_ -gt 0 } | ForEach-Object { [char]$_ }) } catch {}
+    try { $nm = -join @($m.UserFriendlyName | Where-Object { $_ -gt 0 } | ForEach-Object { [char]$_ }) } catch {}
+    $inst = [string]$m.InstanceName
+    $wcm = $null
+    $hcm = $null
+    if ($basicMap.ContainsKey($inst)) {
+      $b = $basicMap[$inst]
+      if ($b.MaxHorizontalImageSize) { $wcm = [double]$b.MaxHorizontalImageSize }
+      if ($b.MaxVerticalImageSize) { $hcm = [double]$b.MaxVerticalImageSize }
+    }
+    $inch = $null
+    if ($wcm -and $hcm) {
+      $diag = [math]::Sqrt(($wcm * $wcm) + ($hcm * $hcm))
+      if ($diag -gt 0) { $inch = [math]::Round($diag / 2.54, 1) }
+    }
+    $monList += [ordered]@{
+      name              = ($nm).Trim()
+      vendor_code       = ($mf).Trim()
+      width_cm          = $wcm
+      height_cm         = $hcm
+      size_inch         = $inch
+      preferred_res     = $prefMap[$inst]
+      instance          = $inst
+    }
+  }
+} catch {}
+$out['monitors'] = $monList
+
+# --- 物理网卡（不含蓝牙/虚拟网卡；含未连接的无线网卡，便于自动填入「我的外设」） ---
+$adapterList = @()
+try {
+  $netPhys = @(Get-CimInstance Win32_NetworkAdapter -Filter 'PhysicalAdapter=True' -ErrorAction Stop)
+  foreach ($n in $netPhys) {
+    $nm = [string]$n.ProductName
+    if (-not $nm) { $nm = [string]$n.Name }
+    if (-not $nm) { continue }
+    $low = $nm.ToLower()
+    if ($low -like '*bluetooth*' -or $low -like '*virtual*' -or $low -like '*hyper-v*' -or
+        $low -like '*vmware*' -or $low -like '*virtualbox*' -or $low -like '*tap-windows*' -or
+        $low -like '*loopback*' -or $low -like '*wan miniport*') { continue }
+    $adapterList += [ordered]@{
+      name      = $nm
+      conn      = [string]$n.NetConnectionID
+      connected = ([int]$n.NetConnectionStatus -eq 2)
+    }
+  }
+} catch {}
+$out['adapters'] = $adapterList
 
 # --- 硬盘 (含总线/介质/健康度) ---
 # 用 CIM 的 MSFT_PhysicalDisk 取代 Get-PhysicalDisk：后者要加载 Storage 模块，首次约 0.9s

@@ -135,6 +135,10 @@ USER_PERIPH_PATH = os.path.join(APP_DATA_DIR, "peripherals.json")
 # 上一次检测结果的本地缓存：只用于启动时先把上次的数据显示出来，再后台刷新（换机/过期则不用）
 LAST_RESULT_PATH = os.path.join(APP_DATA_DIR, "last_result.json")
 PERIPH_DOC = None
+# 最近一次真实检测的错误原因（空串=没有失败）；界面/接口据此如实告知，不静默吞掉
+LAST_DETECT_ERROR = ""
+# 缓存最多认多久：超过即视为过期，只作参考展示并立即重新检测
+LAST_RESULT_MAX_AGE_HOURS = 72
 
 # 天梯模块（六类榜单 / 联动对比 / 收藏 / 价格快照与提醒）
 TIER_IMPORT_ERROR = ""
@@ -178,18 +182,18 @@ def _periph_path():
 
 
 def load_peripheral_doc():
-    """内置默认库 + 用户覆盖层；返回外设列表。损坏的用户文件不会覆盖内置库。"""
+    """只读用户自己的外设文件（%APPDATA%\\pc_config_helper\\peripherals.json）。
+
+    外设因人而异：没有文件就是空列表，**不内置、不兜底**任何样例外设。
+    损坏的用户文件不会让程序崩，返回空列表。
+    """
     global PERIPH_DOC
-    doc = _read_json(resource_path(os.path.join("data", "peripherals.json")), {}) or {}
-    if not isinstance(doc, dict):
-        doc = {}
-    doc.setdefault("peripherals", [])
+    doc = {"peripherals": []}
     user = _read_json(_periph_path(), None)
-    if isinstance(user, dict) and isinstance(user.get("peripherals"), list):
-        doc["peripherals"] = user["peripherals"]
-        for k, v in user.items():
-            if k != "peripherals":
-                doc[k] = v
+    if isinstance(user, dict):
+        doc = dict(user)
+        if not isinstance(doc.get("peripherals"), list):
+            doc["peripherals"] = []
         doc["_user_override"] = True
     PERIPH_DOC = doc
     return doc["peripherals"]
@@ -211,6 +215,26 @@ def save_peripheral_doc(periphs):
     os.replace(tmp, p)
     PERIPH_DOC = doc
     return p
+
+def auto_peripherals(cfg):
+    """系统能检测到的外设（显示器 EDID、物理网卡）→ 自动填入项。"""
+    try:
+        import periph_eval
+        return periph_eval.auto_peripherals(cfg)
+    except Exception:
+        LOG.debug("自动外设生成失败", exc_info=True)
+        return []
+
+def combined_peripherals(cfg, periphs=None):
+    """用户手动外设 + 系统自动检测外设（同部件同型号去重）。"""
+    try:
+        import periph_eval
+        if periphs is None:
+            periphs = load_peripheral_doc()
+        return periph_eval.combined_items(cfg or {}, periphs)
+    except Exception:
+        LOG.debug("外设合并失败", exc_info=True)
+        return [p for p in (periphs or []) if isinstance(p, dict)]
 
 def load_builtin_data():
     """读取内置行情库 + 外设库（外设已合并用户覆盖层）
@@ -472,9 +496,13 @@ def run_detect():
     """执行权威脚本 detect_config.ps1 -Base64，返回配置 dict。
 
     只保留一份检测实现，避免内嵌副本与 ps1 字段漂移；-Base64 模式不写 data/config.json。
+    失败时返回 None，并把原因写进 LAST_DETECT_ERROR（界面必须如实提示，不许静默）。
     """
+    global LAST_DETECT_ERROR
+    LAST_DETECT_ERROR = ""
     script = detect_script_path()
     if not os.path.isfile(script):
+        LAST_DETECT_ERROR = "检测脚本缺失：%s" % script
         LOG.error("检测脚本缺失: %s", script)
         return None
     # 用 -EncodedCommand 调用，规避中文路径/引号在 -File 下的转义问题
@@ -483,20 +511,58 @@ def run_detect():
     cmd = [ps_exe(), "-NoProfile", "-ExecutionPolicy", "Bypass", "-EncodedCommand", enc]
     try:
         r = run_hidden(cmd, timeout=180)
-    except Exception:
+    except Exception as exc:
+        LAST_DETECT_ERROR = "检测进程启动失败：%s" % exc
         LOG.exception("检测脚本执行失败")
         return None
     if r.returncode != 0:
+        err = r.stderr.decode("utf-8", errors="replace").strip()[:300]
+        LAST_DETECT_ERROR = "检测脚本退出码 %s%s" % (r.returncode, ("：" + err) if err else "")
         LOG.error("检测脚本退出码 %s: %s", r.returncode,
                   r.stderr.decode("utf-8", errors="replace")[:500])
         return None
     out_text = r.stdout.decode("utf-8", errors="replace").strip()
     b64 = out_text.splitlines()[-1].strip() if out_text else ""
-    payload = base64.b64decode(b64) if b64 else b""
+    payload = b""
+    if b64:
+        try:
+            payload = base64.b64decode(b64)
+        except Exception:
+            payload = b""
     if not payload:
+        LAST_DETECT_ERROR = "检测脚本没有返回数据"
         LOG.error("检测脚本无输出: %s", r.stderr.decode("utf-8", errors="replace")[:500])
         return None
-    return json.loads(payload.decode("utf-8"))
+    try:
+        cfg = json.loads(payload.decode("utf-8"))
+    except Exception as exc:
+        LAST_DETECT_ERROR = "检测结果解析失败：%s" % exc
+        LOG.exception("检测结果解析失败")
+        return None
+    if not isinstance(cfg, dict) or not cfg:
+        LAST_DETECT_ERROR = "检测结果为空"
+        return None
+    return cfg
+
+
+def load_last_result(max_age_hours=None):
+    """读上次检测缓存（只认同机）。返回 dict(cfg, at, at_dt, age_hours, stale)；无/坏/换机返回 None。"""
+    limit = LAST_RESULT_MAX_AGE_HOURS if max_age_hours is None else max_age_hours
+    try:
+        path = os.path.join(_data_root(), "last_result.json")
+        with open(path, "r", encoding="utf-8") as f:
+            cache = json.load(f)
+        if not isinstance(cache, dict) or not isinstance(cache.get("cfg"), dict):
+            return None
+        if cache.get("host") != socket.gethostname():
+            return None
+        at_txt = str(cache.get("at") or "")
+        at_dt = datetime.strptime(at_txt, "%Y-%m-%d %H:%M:%S")
+        age_h = (datetime.now() - at_dt).total_seconds() / 3600.0
+        return {"cfg": cache["cfg"], "at": at_txt, "at_dt": at_dt,
+                "age_hours": age_h, "stale": age_h > limit}
+    except Exception:
+        return None
 
 # ================= 显卡 / 驱动展示口径 =================
 SKIP_GPU_KEYS = ("Virtual", "GameViewer", "Remote Display", "Basic Microsoft", "Continuous")
@@ -596,7 +662,7 @@ except Exception:
     HAS_TK = False
 
 # ================= 视觉主题 =================
-VERSION = "v3.2.1"
+VERSION = "v3.2.2"
 APP_NAME    = "电脑智评"
 APP_NAME_EN = "PCInsight"
 APP_TAGLINE = "配置评测 · 硬件天梯 · 升级方案"
@@ -3225,11 +3291,16 @@ class App:
             self.tree_hw.delete(*self.tree_hw.get_children())
             core_scores = []
             for i, (name, val, score, note, color) in enumerate(rows):
-                tag = "good" if score >= 8 else ("mid" if score >= 5.5 else
-                                                 ("warn" if score >= 4 else "bad"))
-                self.tree_hw.insert("", "end", values=(name, val, f"{score:.1f}", note),
+                if score is None:
+                    # 规格不足未评级：显示「—」，不编造分数
+                    tag, stxt = "mid", "—"
+                else:
+                    tag = "good" if score >= 8 else ("mid" if score >= 5.5 else
+                                                     ("warn" if score >= 4 else "bad"))
+                    stxt = f"{score:.1f}"
+                self.tree_hw.insert("", "end", values=(name, val, stxt, note),
                                     tags=(tag, "z1" if i % 2 else "z0"))
-                if name in ("CPU", "显卡", "内存", "硬盘"):
+                if name in ("CPU", "显卡", "内存", "硬盘") and score is not None:
                     core_scores.append(score)
             bottleneck = build_report.detect_bottleneck(rows)
             self._rows_n = len(rows)
@@ -3411,16 +3482,33 @@ class App:
     def _update_periphs_tab(self):
         try:
             self.tree_pe.delete(*self.tree_pe.get_children())
-            if not self.periphs:
-                # 安装版默认不带本机外设（发行包不含私有数据），空表要说明怎么补
+            try:
+                import periph_eval
+                rows = periph_eval.combined_items(self.cfg or {}, self.periphs or [])
+                ctx = periph_eval.build_context(self.cfg or {}, rows)
+            except Exception:
+                periph_eval, rows, ctx = None, list(self.periphs or []), None
+            if not rows:
+                # 外设因人而异：没有文件就是空表，说明怎么补
                 self.tree_pe.insert("", "end", values=(
                     "—", "尚未录入外设：点右上方「添加」录入电源 / 机箱 / 散热器 / 显示器", "", "—", ""),
                     tags=("z0",))
-            for i, p in enumerate(self.periphs):
+            for i, p in enumerate(rows):
+                score, note = None, p.get("note", "") or ""
+                if periph_eval is not None:
+                    try:
+                        score, note = periph_eval.judge(p.get("part", ""), p.get("spec", ""),
+                                                        p.get("model", ""), ctx)
+                    except Exception:
+                        score, note = None, note
+                model = p.get("model", "")
+                if p.get("auto"):
+                    model = (model + "（自动检测）").strip()
                 self.tree_pe.insert("", "end",
-                                    values=(p.get("part", ""), p.get("model", ""),
-                                            p.get("spec", ""), p.get("score", 5),
-                                            p.get("note", "")),
+                                    values=(p.get("part", ""), model,
+                                            p.get("spec", ""),
+                                            "%.1f" % score if score is not None else "—",
+                                            note),
                                     tags=("z1" if i % 2 else "z0",))
         except Exception:
             LOG.exception("外设表渲染失败")
@@ -3817,18 +3905,14 @@ class App:
 
     def _prefill_last_result(self):
         """启动瞬间先用上次检测结果显示首屏，不必等 PowerShell 跑完。
-        只在同一台机器、且缓存不超过 7 天时使用；随后 _auto_detect 会用真实结果覆盖。"""
+        只在同一台机器、且缓存未过期（LAST_RESULT_MAX_AGE_HOURS）时使用；
+        随后 _auto_detect 会用真实结果覆盖。"""
         try:
-            with open(LAST_RESULT_PATH, "r", encoding="utf-8") as f:
-                cache = json.load(f)
-            if not isinstance(cache, dict) or not isinstance(cache.get("cfg"), dict):
+            info = load_last_result()
+            if not info or info.get("stale"):
                 return
-            if cache.get("host") != socket.gethostname():
-                return
-            at = datetime.strptime(str(cache.get("at", "")), "%Y-%m-%d %H:%M:%S")
-            if (datetime.now() - at).days > 7:
-                return
-            self.cfg = cache["cfg"]
+            at = info["at_dt"]
+            self.cfg = info["cfg"]
             self._render_overview()
             try:
                 self._update_perf_tab()
@@ -3838,8 +3922,6 @@ class App:
                 text=f"上次检测 {at.strftime('%m-%d %H:%M')}（正在后台刷新）\n"
                      f"{getattr(self, '_rows_n', 0)} 项评测 · {len(self.periphs)} 项外设")
             self.set_status("已显示上次检测结果，正在后台刷新…")
-        except FileNotFoundError:
-            pass
         except Exception:
             LOG.exception("读取上次检测结果失败（不影响本次检测）")
 
@@ -3849,11 +3931,13 @@ class App:
             payload = {"host": socket.gethostname(),
                        "at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
                        "cfg": cfg}
-            os.makedirs(APP_DATA_DIR, exist_ok=True)
-            tmp = LAST_RESULT_PATH + ".tmp"
+            root = _data_root()
+            os.makedirs(root, exist_ok=True)
+            target = os.path.join(root, "last_result.json")
+            tmp = target + ".tmp"
             with open(tmp, "w", encoding="utf-8") as f:
                 json.dump(payload, f, ensure_ascii=False)
-            os.replace(tmp, LAST_RESULT_PATH)
+            os.replace(tmp, target)
         except Exception:
             LOG.exception("检测结果缓存写入失败")
 
