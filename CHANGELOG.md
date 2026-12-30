@@ -15,6 +15,7 @@
 - `scripts/price_live.py`：修复 ZOL 分类路径（`ssd` → `solid_state_drive`、散热器 → `cooling_product`）与详情页路径正则 `[a-z]+` → `[a-z_]+`，带下划线的详情页不再识别失败。
 - `scripts/fetch_live.py` 与 `scripts/fetch_shop.py`：新增条目自动登记后台刷新目标与电商搜索词（从内置 `data/prices.json` 读取），不再需要逐条手工维护；当前 106 个刷新目标、115 个电商查询覆盖。移除与既有条目共用 ZOL 详情页的重复内存型号，避免串仓。
 - 新条目均带 `source=ZOL参考报价`、`zol_ref`、`live_url`、`live_fetched_at`、`price_basis`；无历史样本的 `low / high` 留空，不编历史价。
+- `scripts/tier/data.py`：行情库并入天梯时每条改用自身 `live_fetched_at` 作为采集日（不再统一套用库级 `updated`，避免旧参考价被当成当日价压过本机电商实时价），采集日跨时区超前本机时不显示负天数；对应调整 `tests/test_tier_live_prices.py` 的日期基准。
 
 ### 三、硬件数据库修复与扩充
 
@@ -26,7 +27,7 @@
 
 - 新增 4 条 Web UI 用例（行情板块与总量、扩展硬件库分页与详情、`limit=3000` 不截断、状态导出与改状态回写）；同步行情扩容后的旧门禁（硬编码 42 条改为下限与动态总数、刷新目标与电商查询自动登记覆盖）。
 - 全量回归 **741 passed / 20 subtests**；`node --check scripts/webui/assets/app.js` 通过。
-- 双构建：`release\v3.2.4\PCInsight.exe` 13,276,047 B `9C3DD9A7844E05D4…`；`PCInsight-Setup.exe` 23,407,805 B `A29BE211AD544E4B…`。
+- 双构建：`release\v3.2.4\PCInsight.exe` 13,274,737 B `0F6ED570D6F6B62D…`；`PCInsight-Setup.exe` 23,404,376 B `F80375B9E33DC8EB…`。
 - 静默装机 `D:\PCInsight`，装机版 SHA256 与构建一致、FileVersion 3.2.4.0、`--version` 输出 `v3.2.4`；备份保留两代（v3.2.3、v3.2.4），更早一代（v3.2.2）已删。
 - README / CHANGELOG / 启动问题说明 / 最终检查 同步。
 

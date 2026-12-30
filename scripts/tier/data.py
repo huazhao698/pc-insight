@@ -411,7 +411,8 @@ class TierData(object):
         """快照距今天数；无法解析返回 None"""
         try:
             d = datetime.strptime(str(p.get("date") or "")[:10], "%Y-%m-%d")
-            return (datetime.now() - d).days
+            # 采集日可能因时区比本机日期晚一天，不显示负天数
+            return max(0, (datetime.now() - d).days)
         except Exception:
             return None
 
@@ -546,8 +547,10 @@ class TierData(object):
                 if not isinstance(it, dict) or not it.get("cur"):
                     continue
                 ptype, sname, store = _live_type(it.get("price_basis"))
-                date = (it.get("updated") or cat.get("updated")
-                        or meta.get("updated") or "")
+                # 每条行情有自己的抓取时间（旧条目 12-19、本次扩容 12-31），
+                # 不能统一用库级 updated，否则老价会被当成当日价压过本机电商实时价
+                date = (it.get("live_fetched_at") or it.get("updated")
+                        or cat.get("updated") or meta.get("updated") or "")
                 rec = {"date": str(date)[:10], "price": int(it["cur"]),
                        "platform": it.get("source") or sname, "store": store,
                        "source_type": "retailer" if ptype == "retail_listing" else "media",

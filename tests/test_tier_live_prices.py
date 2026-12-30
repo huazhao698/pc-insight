@@ -22,9 +22,17 @@ sys.path.insert(0, os.path.join(ROOT, "scripts"))
 
 from tier.data import TierData  # noqa: E402
 
-# 用「今天」而不是写死日期：行情库的现价日会随版本更新（meta.updated），
-# 写死 2026-12-22 会让「同一天电商价压过媒体价」变成跨日比较而失效。
-TODAY = date.today().isoformat()
+# 与行情库的最新采集日对齐（而不是读机器本地日期）：CI 在 UTC 晚上跑时本地日期
+# 会比北京时间慢一天，写 date.today() 会把「同一天」测成跨日比较。
+with open(os.path.join(ROOT, "data", "prices.json"), "r", encoding="utf-8-sig") as _f:
+    _PRICES = json.load(_f)
+_LIVE_DATES = [
+    str(it.get("live_fetched_at") or "")[:10]
+    for cat in _PRICES.get("categories") or []
+    for it in cat.get("items") or []
+    if it.get("live_fetched_at")
+]
+TODAY = max(_LIVE_DATES) if _LIVE_DATES else str((_PRICES.get("meta") or {}).get("updated") or "")[:10]
 
 
 def _shop(tmp, items, ended=None):
